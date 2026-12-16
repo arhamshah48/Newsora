@@ -198,15 +198,17 @@ export default function BriefingComposer() {
               : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} office{offices.length === 1 ? "" : "s"}{source === "account" ? " (admin account)" : " (this browser)"}</> : null}
           </div>
         </div>
-        <button className="btn h-9 text-xs" onClick={() => q.refetch()} disabled={q.isFetching}>
+        <button className="btn press h-9 text-xs" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={clsx("h-3.5 w-3.5", q.isFetching && "animate-spin")} /> Refresh suggestions
         </button>
         <button className="btn h-9 text-xs" onClick={startOver}><RotateCcw className="h-3.5 w-3.5" /> Start over</button>
-        <button className="btn h-9 text-xs" onClick={() => copy("text")}>
-          {copied === "text" ? <Check className="h-3.5 w-3.5 text-accent" /> : <ClipboardCopy className="h-3.5 w-3.5" />} Copy as text
+        <button className="btn press h-9 text-xs" onClick={() => copy("text")}>
+          {copied === "text" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn text-accent" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+          {copied === "text" ? "Copied" : "Copy as text"}
         </button>
-        <button className="btn-primary h-9 text-xs" onClick={() => copy("html")}>
-          {copied === "html" ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />} {copied === "html" ? "Copied — paste into your email" : "Copy email"}
+        <button className={clsx("btn-primary press h-9 text-xs transition-colors duration-300", copied === "html" && "bg-emerald-500")} onClick={() => copy("html")}>
+          {copied === "html" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+          <span aria-live="polite">{copied === "html" ? "Copied. Paste it into your email" : "Copy email"}</span>
         </button>
       </div>
 
@@ -247,7 +249,7 @@ export default function BriefingComposer() {
           </section>
 
           {d.rows.map((row) => (
-            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} loading={q.isFetching && !byOffice.has(row.officeId)}
+            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} roadSources={q.data?.roadSources ?? []} loading={q.isFetching && !byOffice.has(row.officeId)}
                           onChange={(p) => updateRow(row.officeId, p)}
                           onReset={() => { const b = byOffice.get(row.officeId); if (b) updateRow(row.officeId, fillRow(row, b)); }} />
           ))}
@@ -279,8 +281,8 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="shrink-0 rounded-md p-2 text-faint hover:bg-raised hover:text-ink">{children}</button>;
 }
 
-function OfficeEditor({ row, data, loading, onChange, onReset }: {
-  row: BriefingRow; data: BriefingOffice | undefined; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
+function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
+  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
 }) {
   const w = data?.weather;
   const chips = useMemo(() => {
@@ -335,8 +337,10 @@ function OfficeEditor({ row, data, loading, onChange, onReset }: {
             ))}
           </span>
           {data && data.disruptions.length === 0 && (
-            <span className="mt-1 flex items-center gap-1 text-[11px] text-faint">
-              <TriangleAlert className="h-3 w-3" aria-hidden /> No incidents in our feeds near this office. Road closure feeds cover Toronto and BC only, so check 511 for other areas.
+            <span className="mt-1 block text-[11px] leading-snug text-faint">
+              <TriangleAlert className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />No incidents in our feeds near this office.{" "}
+              {roadSources.length ? `Road closures come from ${roadSources.join(", ")}.` : "No road closure feed is reporting right now."}
+              {" "}For other areas, check the local 511 site.
             </span>
           )}
         </Field>

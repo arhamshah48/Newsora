@@ -112,4 +112,4 @@ export interface BriefingWeather {
 export interface BriefingLink { title: string; publisher: string; url: string; publishedAt: string }
 export interface BriefingDisruption { text: string; kind: "WEATHER" | "ROAD" | "POLICE" | "DISASTER" | "NEWS"; severity: number; publisher: string; url: string | null; distanceKm: number | null }
 export interface BriefingOffice { id: string; weather: BriefingWeather | null; news: BriefingLink[]; disruptions: BriefingDisruption[] }
-export interface Briefing { generatedAt: string; offices: BriefingOffice[]; national: BriefingLink[] }
+export interface Briefing { generatedAt: string; offices: BriefingOffice[]; national: BriefingLink[]; roadSources: string[] }

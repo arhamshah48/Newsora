@@ -170,10 +170,12 @@ function disruptionsFor(o: Office, all: Awaited<ReturnType<typeof incidents>>["i
 
 // ---------------------------------------------------------------- assembly
 
+const ROAD_SOURCES = new Set(["Ontario 511", "City of Toronto", "DriveBC"]);
+
 export async function briefing(input: z.infer<typeof BriefingRequest>): Promise<Briefing> {
   const offices: Office[] = input.offices.map((o) => ({ id: o.id, name: o.name, address: null, city: o.city ?? null, lat: o.lat, lon: o.lon, radiusKm: o.radiusKm }));
   const [feed, national] = await Promise.all([
-    offices.length ? incidents(0) : Promise.resolve({ incidents: [] } as unknown as Awaited<ReturnType<typeof incidents>>),
+    offices.length ? incidents(0) : Promise.resolve({ incidents: [], sources: [] } as unknown as Awaited<ReturnType<typeof incidents>>),
     nationalStories("CA", 24, 10).catch(() => []),
   ]);
   const perOffice: BriefingOffice[] = await Promise.all(offices.map(async (o) => {
@@ -186,6 +188,7 @@ export async function briefing(input: z.infer<typeof BriefingRequest>): Promise<
   return {
     generatedAt: new Date().toISOString(),
     offices: perOffice,
+    roadSources: (feed.sources ?? []).filter((s) => ROAD_SOURCES.has(s.name) && s.healthy).map((s) => s.name),
     national: national.flatMap((s) => {
       const url = s.lead?.url ? safeHttpUrl(s.lead.url) : null;
       return url ? [{ title: s.headline, publisher: s.lead?.publisher ?? s.publishers[0] ?? "", url, publishedAt: s.lastUpdatedAt }] : [];

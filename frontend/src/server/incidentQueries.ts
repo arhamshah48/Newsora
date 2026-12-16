@@ -28,7 +28,7 @@ export async function incidents(hours: number): Promise<IncidentFeed> {
     db<{ name: string; last_success_at: Date | null; consecutive_failures: number }[]>`
       select name, max(last_success_at) as last_success_at, min(consecutive_failures) as consecutive_failures
       from news_source
-      where active and source_type in ('TPS_C4S', 'ECCC_ALERTS', 'OPEN511', 'TORONTO_ROADS', 'USGS', 'GDACS')
+      where active and source_type in ('TPS_C4S', 'ECCC_ALERTS', 'OPEN511', 'ON511', 'TORONTO_ROADS', 'USGS', 'GDACS')
       group by name order by name`,
   ]);
   const list: Incident[] = rows.map((r) => ({

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
 import type { Incident, IncidentKind } from "@/lib/types";
@@ -29,15 +29,35 @@ function SeverityBadge({ s }: { s: Incident["severity"] }) {
 
 function fmtKm(km: number) { return km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`; }
 
-function IncidentRow({ i, onClick, selected, extra }: { i: Incident; onClick: () => void; selected: boolean; extra?: React.ReactNode }) {
+/** Ids that appeared since the previous refresh (never on first load), cleared after a few seconds. */
+function useFreshIds(incidents: Incident[]): Set<string> {
+  const seen = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!incidents.length) return;
+    const ids = new Set(incidents.map((i) => i.id));
+    const prev = seen.current;
+    seen.current = ids;
+    if (!prev) return;
+    const added = new Set([...ids].filter((id) => !prev.has(id)));
+    if (!added.size) return;
+    setFresh(added);
+    const t = setTimeout(() => setFresh(new Set()), 6000);
+    return () => clearTimeout(t);
+  }, [incidents]);
+  return fresh;
+}
+
+function IncidentRow({ i, onClick, selected, extra, fresh = false }: { i: Incident; onClick: () => void; selected: boolean; extra?: React.ReactNode; fresh?: boolean }) {
   const k = KIND[i.kind];
   const Icon = k.icon;
   return (
-    <li>
+    <li className={clsx(fresh && "animate-riseIn")}>
       <button onClick={onClick}
-              className={clsx("flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
-                selected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:border-faint")}>
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${k.color}22`, color: k.color }}>
+              className={clsx("press flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
+                selected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:border-faint", fresh && "animate-flashIn")}>
+        <span className={clsx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", i.severity === 4 && i.active && "radar-ping")}
+              style={{ backgroundColor: `${k.color}22`, color: k.color }}>
           <Icon className="h-3.5 w-3.5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
@@ -48,6 +68,7 @@ function IncidentRow({ i, onClick, selected, extra }: { i: Incident; onClick: ()
           {i.area && <span className="mt-0.5 block truncate text-xs text-muted">{i.area}</span>}
           {extra}
           <span className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
+            {fresh && <span className="rounded bg-accent/15 px-1 font-medium text-accent">New</span>}
             <span>{i.publisher}</span>
             {(i.updatedAt ?? i.startsAt) && <>·<TimeAgo iso={i.updatedAt ?? i.startsAt} /></>}
             {!i.active && <span className="rounded bg-raised px-1">cleared</span>}
@@ -81,8 +102,8 @@ function NotifyToggle() {
   );
 }
 
-function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices }: {
-  alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void; hasOffices: boolean;
+function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices, fresh }: {
+  alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void; hasOffices: boolean; fresh: Set<string>;
 }) {
   const { settings, update } = useAlertSettings();
   if (!hasOffices) {
@@ -128,7 +149,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices }: {
       ) : (
         <ul className="space-y-2">
           {alerts.map((a) => (
-            <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)}
+            <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)} fresh={fresh.has(a.incident.id)}
               extra={<span className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
                 <Building2 className="h-3 w-3" aria-hidden />
                 {a.inside ? `${a.office.name} is inside this alert area` : `${fmtKm(a.distanceKm)} from ${a.office.name}`}
@@ -140,7 +161,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices }: {
   );
 }
 
-function IncidentsTab({ incidents, onOpen, selectedId }: { incidents: Incident[]; onOpen: (i: Incident) => void; selectedId: string | null }) {
+function IncidentsTab({ incidents, onOpen, selectedId, fresh }: { incidents: Incident[]; onOpen: (i: Incident) => void; selectedId: string | null; fresh: Set<string> }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"recent" | "severity">("recent");
   const list = useMemo(() => {
@@ -165,7 +186,7 @@ function IncidentsTab({ incidents, onOpen, selectedId }: { incidents: Incident[]
       </div>
       {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
         <ul className="space-y-2">
-          {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} />)}
+          {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)} />)}
         </ul>
       )}
       {incidents.length > 200 && list.length === 200 && <p className="text-center text-[11px] text-faint">Showing 200 of {incidents.length}. Narrow the filters to see more.</p>}
@@ -190,6 +211,9 @@ export default function Dashboard() {
   const { data, isLoading, isError, dataUpdatedAt } = useIncidents(showCleared ? 24 : 0);
   const alerts = useAlerts();
   const all = useMemo(() => data?.incidents ?? [], [data]);
+  const fresh = useFreshIds(all);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const counts = useMemo(() => {
     const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, DISASTER: 0 };
     for (const i of all) if (i.active && i.severity >= mapMinSev) c[i.kind]++;
@@ -208,6 +232,12 @@ export default function Dashboard() {
   };
   const focusOffice = (o: Office) => setFocus({ lat: o.lat, lon: o.lon, zoom: 12, nonce: Date.now() });
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
+  const tabs = [["alerts", "Alerts", alerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][];
+  // One underline that slides between tabs; re-measured when the counts change the tab widths.
+  useLayoutEffect(() => {
+    const el = tabRefs.current[tab];
+    if (el) setIndicator({ left: el.offsetLeft + 8, width: el.offsetWidth - 16 });
+  }, [tab, alerts.length, visible.length, offices.length]);
   const unhealthy = (data?.sources ?? []).filter((s) => !s.healthy);
 
   return (
@@ -223,7 +253,7 @@ export default function Dashboard() {
             return (
               <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
                       title={`Source: ${k.source}`}
-                      className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs shadow-sm backdrop-blur transition-colors",
+                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs shadow-sm backdrop-blur transition-colors",
                         kinds[k.kind] ? "border-line bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
                 <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
                 {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
@@ -266,18 +296,20 @@ export default function Dashboard() {
               `${all.filter((i) => i.active).length} active incidents across Canada${severe ? ` · ${severe} severe near you` : ""}`}
           </p>
         </div>
-        <div role="tablist" className="flex border-b border-line px-2">
-          {([["alerts", "Alerts", alerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][]).map(([t, label, n]) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                    className={clsx("relative px-3 py-2.5 text-xs font-medium", tab === t ? "text-ink" : "text-muted hover:text-ink")}>
-              {label} <span className={clsx("ml-0.5 tabular-nums", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
-              {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-accent" />}
+        <div role="tablist" className="relative flex border-b border-line px-2">
+          {tabs.map(([t, label, n]) => (
+            <button key={t} ref={(el) => { tabRefs.current[t] = el; }} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+                    className={clsx("px-3 py-2.5 text-xs font-medium transition-colors", tab === t ? "text-ink" : "text-muted hover:text-ink")}>
+              {label}{" "}
+              <span key={n} className={clsx("ml-0.5 inline-block tabular-nums animate-popIn", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
             </button>
           ))}
+          {indicator && <span aria-hidden className="absolute -bottom-px left-0 h-0.5 rounded bg-accent transition-[transform,width] duration-300 ease-out"
+                              style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }} />}
         </div>
-        <div className="flex-1 overflow-y-auto p-4">
-          {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} hasOffices={offices.length > 0} goOffices={() => setTab("offices")} />}
-          {tab === "incidents" && <IncidentsTab incidents={visible} onOpen={open} selectedId={selectedId} />}
+        <div key={tab} className="flex-1 animate-riseIn overflow-y-auto p-4">
+          {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} hasOffices={offices.length > 0} goOffices={() => setTab("offices")} fresh={fresh} />}
+          {tab === "incidents" && <IncidentsTab incidents={visible} onOpen={open} selectedId={selectedId} fresh={fresh} />}
           {tab === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
                                               onFocusOffice={focusOffice} alertCounts={alertCounts} />}
           <div className="mt-6 space-y-3 border-t border-line pt-4">
@@ -287,7 +319,7 @@ export default function Dashboard() {
             </Link>
             <p className="text-[11px] leading-relaxed text-faint">
               Sources: Toronto Police Service calls for service (initial reports, unconfirmed), Environment Canada weather alerts,
-              DriveBC and City of Toronto road events, USGS and GDACS. Police calls cover Toronto only.
+              Ontario 511 (when enabled), DriveBC and City of Toronto road events, USGS and GDACS. Police calls cover Toronto only.
               {unhealthy.length > 0 && <span className="text-developing"> Not responding right now: {unhealthy.map((s) => s.name).join(", ")}.</span>}
             </p>
           </div>

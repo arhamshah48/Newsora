@@ -121,7 +121,7 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
         ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
         : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
-      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, DriveBC, City of Toronto, USGS, GDACS" },
+      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, Ontario 511, DriveBC, City of Toronto, USGS, GDACS" },
       dragRotate: false,
       pitchWithRotate: false,
     });
@@ -161,8 +161,11 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
       map.addLayer({ id: "cluster-count", type: "symbol", source: "points", filter: ["has", "point_count"],
         layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
         paint: { "text-color": "#ffffff" } });
-      map.addLayer({ id: "point-halo", type: "circle", source: "points", filter: ["all", ["!", ["has", "point_count"]], ["==", ["get", "severity"], 4]],
-        paint: { "circle-color": kindColor, "circle-radius": 16, "circle-opacity": 0.22, "circle-blur": 0.5 } });
+      // Radar rings on severe incidents; radius and opacity are animated below.
+      map.addLayer({ id: "point-halo", type: "circle", source: "points",
+        filter: ["all", ["!", ["has", "point_count"]], [">=", ["get", "severity"], 3], ["get", "active"]],
+        paint: { "circle-color": "transparent", "circle-radius": 16, "circle-stroke-color": kindColor, "circle-stroke-width": 2,
+          "circle-stroke-opacity": 0.3, "circle-pitch-alignment": "map" } });
       map.addLayer({ id: "point", type: "circle", source: "points", filter: ["!", ["has", "point_count"]],
         paint: {
           "circle-color": kindColor,
@@ -174,6 +177,8 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
       map.addLayer({ id: "point-selected", type: "circle", source: "points", filter: ["==", ["get", "id"], ""],
         paint: { "circle-radius": 13, "circle-color": "transparent", "circle-stroke-width": 2.5, "circle-stroke-color": "#38bdf8" } });
 
+      map.addLayer({ id: "office-pulse", type: "circle", source: "office-pins",
+        paint: { "circle-color": "transparent", "circle-radius": 10, "circle-stroke-color": "#38bdf8", "circle-stroke-width": 2, "circle-stroke-opacity": 0.4 } });
       map.addLayer({ id: "office-pin", type: "circle", source: "office-pins",
         paint: { "circle-radius": 7, "circle-color": "#38bdf8", "circle-stroke-width": 2.5, "circle-stroke-color": officeStroke } });
       map.addLayer({ id: "office-label", type: "symbol", source: "office-pins",
@@ -212,6 +217,31 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     return () => { popupRef.current?.remove(); map.remove(); mapRef.current = null; setReady(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
+
+  // Radar pulse: the one continuous motion on the page. Throttled to ~30 fps, paused while the tab is hidden,
+  // and left as a static ring when the visitor prefers reduced motion.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0, last = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden || t - last < 33) return;
+      last = t;
+      const ease = (p: number) => 1 - Math.pow(1 - p, 3);
+      const a = ease((t % 2400) / 2400);
+      const b = ease(((t + 1200) % 2400) / 2400);
+      try {
+        map.setPaintProperty("office-pulse", "circle-radius", 8 + a * 26);
+        map.setPaintProperty("office-pulse", "circle-stroke-opacity", 0.55 * (1 - a));
+        map.setPaintProperty("point-halo", "circle-radius", ["+", ["match", ["get", "severity"], 4, 9, 7], b * 18]);
+        map.setPaintProperty("point-halo", "circle-stroke-opacity", 0.6 * (1 - b));
+      } catch { /* style is being replaced */ }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready]);
 
   useEffect(() => {
     const map = mapRef.current;

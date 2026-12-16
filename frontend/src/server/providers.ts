@@ -21,7 +21,7 @@ const ACCEPT = "application/rss+xml, application/atom+xml, application/xml, appl
 interface HttpResponse { status: number; body: Buffer; etag: string | null; lastModified: string | null }
 
 /** GET with timeout, size cap, conditional request, retry with backoff for 5xx/network errors, Retry-After on 429/503. */
-export async function httpGet(url: string, opts: { etag?: string | null; lastModified?: string | null; headers?: Record<string, string> } = {}): Promise<HttpResponse> {
+export async function httpGet(url: string, opts: { etag?: string | null; lastModified?: string | null; headers?: Record<string, string>; maxBytes?: number } = {}): Promise<HttpResponse> {
   const u = new URL(url);
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new ProviderError("Unsupported URL scheme");
   let last: ProviderError | null = null;
@@ -45,7 +45,7 @@ export async function httpGet(url: string, opts: { etag?: string | null; lastMod
         if (res.status < 500) throw err; // client errors are not retried
         last = err;
       } else {
-        const body = await readCapped(res, config.ingestion.maxResponseBytes);
+        const body = await readCapped(res, opts.maxBytes ?? config.ingestion.maxResponseBytes);
         return { status: res.status, body, etag: res.headers.get("etag"), lastModified: res.headers.get("last-modified") };
       }
     } catch (e) {

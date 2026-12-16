@@ -39,6 +39,8 @@ export const config = {
   },
   providers: {
     newsApiKey: process.env.NEWSAPI_KEY ?? "",
+    // Ontario 511 developer key (free, from 511on.ca). Server-only: appended to the request at fetch time, never stored.
+    ontario511Key: (process.env.ONTARIO_511_KEY ?? "").trim(),
     newsApiCountries: (process.env.NEWSAPI_COUNTRIES ?? "us,gb,ca,in,au").split(",").map((s) => s.trim()).filter(Boolean),
   },
   rateLimitPerMinute: num(process.env.RATE_LIMIT_PER_MINUTE, 240),

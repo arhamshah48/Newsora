@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
 import { CATEGORIES } from "@/lib/taxonomy";
 import PageHeader from "@/components/pages/PageHeader";
@@ -46,6 +46,9 @@ function SearchInner() {
     for (const f of FIELDS) if (form[f]) u.set(f, form[f].slice(0, 200));
     router.push(`/search?${u.toString()}`);
   };
+  const activeFilters = (["category", "country", "publisher", "from", "to"] as const).filter((k) => form[k]).length + (form.sort === "latest" ? 1 : 0);
+  const [filtersOpen, setFiltersOpen] = useState(() => FIELDS.some((f) => f !== "q" && !!current[f]));
+  const clearFilters = () => setForm((s) => ({ ...s, category: "", country: "", publisher: "", from: "", to: "", sort: "" }));
   const set = (k: keyof Filters) => (e: { target: { value: string } }) => setForm((s) => ({ ...s, [k]: e.target.value }));
   const items = results.data?.pages.flatMap((p) => p.items) ?? [];
   const matched = results.data?.pages[0]?.matchedCountry;
@@ -57,37 +60,51 @@ function SearchInner() {
       <PageHeader title="Search">Search headlines, descriptions, topics, countries, companies, people and organizations.</PageHeader>
       <form onSubmit={submit} className="space-y-3" role="search">
         <div className="flex gap-2">
-          <label className="relative flex-1">
+          <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search news</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
-            <input value={form.q} onChange={set("q")} maxLength={200} autoFocus placeholder="e.g. central bank rates, Japan earthquake, OpenAI"
-                   className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-ink placeholder:text-faint focus:border-accent focus:outline-none" />
+            <input value={form.q} onChange={set("q")} maxLength={200} autoFocus placeholder="Try “Ontario storm” or “interest rates”"
+                   className="h-11 w-full min-w-0 rounded-md border border-line bg-surface pl-9 pr-3 text-ink placeholder:text-faint focus:border-accent focus:outline-none" />
           </label>
-          <button className="btn-primary px-5" type="submit">Search</button>
+          <button className="btn-primary press h-11 shrink-0 px-5" type="submit">Search</button>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
-          <Select label="Category" value={form.category} onChange={set("category")}>
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-          </Select>
-          <Select label="Country" value={form.country} onChange={set("country")}>
-            <option value="">All countries</option>
-            {countries?.map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
-          </Select>
-          <Select label="Publisher" value={form.publisher} onChange={set("publisher")}>
-            <option value="">All publishers</option>
-            {publishers?.map((p) => <option key={p} value={p}>{p}</option>)}
-          </Select>
-          <label className="text-2xs text-faint">From
-            <input type="date" value={form.from} onChange={set("from")} className="mt-0.5 block w-full rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" />
-          </label>
-          <label className="text-2xs text-faint">To
-            <input type="date" value={form.to} onChange={set("to")} className="mt-0.5 block w-full rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" />
-          </label>
-          <Select label="Sort by" value={form.sort || "relevance"} onChange={set("sort")}>
-            <option value="relevance">Relevance</option>
-            <option value="latest">Latest</option>
-          </Select>
+        <div className="flex items-center gap-2 md:hidden">
+          <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} aria-controls="search-filters"
+                  className="btn press">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filters
+            {activeFilters > 0 && <span key={activeFilters} className="animate-popIn rounded-full bg-accent px-1.5 text-2xs font-semibold text-black">{activeFilters}</span>}
+            <ChevronDown className={`h-4 w-4 text-faint transition-transform duration-300 ${filtersOpen ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {activeFilters > 0 && <button type="button" className="text-sm text-accent" onClick={clearFilters}>Clear</button>}
+        </div>
+        <div id="search-filters"
+             className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out md:grid-rows-[1fr] md:opacity-100 ${filtersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+          <div className={`min-h-0 overflow-hidden ${filtersOpen ? "" : "max-md:invisible"}`}>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-3 p-px pb-1 md:grid-cols-6">
+              <Select label="Category" value={form.category} onChange={set("category")}>
+                <option value="">All categories</option>
+                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </Select>
+              <Select label="Country" value={form.country} onChange={set("country")}>
+                <option value="">All countries</option>
+                {countries?.map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
+              </Select>
+              <Select label="Publisher" value={form.publisher} onChange={set("publisher")}>
+                <option value="">All publishers</option>
+                {publishers?.map((p) => <option key={p} value={p}>{p}</option>)}
+              </Select>
+              <Select label="Sort by" value={form.sort || "relevance"} onChange={set("sort")}>
+                <option value="relevance">Relevance</option>
+                <option value="latest">Latest</option>
+              </Select>
+              <label className="field-label">From
+                <input type="date" value={form.from} max={form.to || undefined} onChange={set("from")} className="field" />
+              </label>
+              <label className="field-label">To
+                <input type="date" value={form.to} min={form.from || undefined} onChange={set("to")} className="field" />
+              </label>
+            </div>
+          </div>
         </div>
       </form>
 
@@ -123,8 +140,8 @@ function SearchInner() {
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (e: { target: { value: string } }) => void; children: React.ReactNode }) {
   return (
-    <label className="text-2xs text-faint">{label}
-      <select value={value} onChange={onChange} className="mt-0.5 block w-full rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink">{children}</select>
+    <label className="field-label">{label}
+      <select value={value} onChange={onChange} className="field">{children}</select>
     </label>
   );
 }

@@ -20,7 +20,7 @@ GDACS disaster alerts ─┘    backoff,        │ → rank (breaking/developin
 
 - **Daily briefing (`/briefing`).** Drafts the morning email for your offices: current weather and today's forecast from Environment Canada, local headlines that name each office's town, nearby disruptions (weather warnings, road and police incidents, closure headlines), and top national stories. Every line is editable, there are one-click suggestions, and **Copy email** puts a formatted table on the clipboard that pastes straight into Outlook or Gmail (**Copy as text** for plain text). Today's draft and your greeting/links are remembered in the browser.
 - **Admin sign-in.** Set `ADMIN_PASSWORD` (at least 12 characters) and the Offices tab shows an *Admin sign-in* box. Signed in, offices are saved on the server (table `office`) and follow you to any browser; offices already in a browser can be moved over in one click. Visitors who are not signed in keep using offices stored only in their own browser and never see yours.
-- **Live map & office alerts (home page).** A map-first dashboard of live incidents in Canada, built from official open feeds: Toronto Police calls for service, Environment Canada weather alerts, DriveBC road events, City of Toronto road closures, plus USGS/GDACS disasters. Add your office locations (address search or a click on the map) with an alert radius. The panel lists incidents near each office, the map draws the radius, and optional browser notifications fire for new alerts while a tab is open. Offices are stored only in that browser (localStorage). The news front page is at `/news`.
+- **Live map & office alerts (home page).** A map-first dashboard of live incidents in Canada, built from official open feeds: Toronto Police calls for service, Environment Canada weather alerts, Ontario 511 closures and collisions (with a free developer key), DriveBC road events, City of Toronto road closures, plus USGS/GDACS disasters. Add your office locations (address search or a click on the map) with an alert radius. The panel lists incidents near each office, the map draws the radius, and optional browser notifications fire for new alerts while a tab is open. Offices are stored only in that browser (localStorage). The news front page is at `/news`.
 
 - **Background collection.** A server-side scheduler keeps collecting news whether or not anyone has the site open. High-priority feeds run every 3 min, general feeds every 12 min, trending every 30 min, and archival daily. Every interval is configurable.
 - **Live updates without reloading.** The backend pushes an `update` event over Server-Sent Events after each successful ingestion, and React Query refetches the affected views. If SSE is unavailable, the page polls `/api/status` every 60 s.
@@ -81,6 +81,7 @@ the API (`frontend/src/app/api`), and Postgres lives in Supabase.
    | `ADMIN_PASSWORD` | Optional (12+ characters, mark it Sensitive). Turns on admin sign-in so offices are saved on the server. Changing it signs everyone out. |
    | `ANTHROPIC_API_KEY` | Optional. Enables AI summaries (`ANTHROPIC_MODEL` defaults to `claude-opus-5-5`). |
    | `NEWSAPI_KEY` | Optional. Registers NewsAPI sources. |
+   | `ONTARIO_511_KEY` | Optional, free (mark it Sensitive). A developer key from 511on.ca (sign up, then request a key on the Developers page). Adds Ontario 511 closures and collisions to the map, alerts and daily briefing. It is sent only from the server, at request time, and is never stored. |
 3. **Schedule.** Vercel Hobby crons run at most once a day (`vercel.json` keeps one as a backstop), so
    Supabase `pg_cron` + `pg_net` calls the ingestion endpoint every 5 minutes. Keep the secret in Vault:
    ```sql
@@ -140,6 +141,7 @@ All backend settings come from environment variables. Defaults are in `backend/s
 | `ANTHROPIC_MODEL` | `claude-opus-5-5` | Claude model ID |
 | `AI_MAX_SUMMARIES_PER_RUN` | 40 | Cost cap per run |
 | `AI_MAX_SAME_EVENT_CHECKS_PER_RUN` | 40 | Cost cap for borderline clustering checks |
+| `ONTARIO_511_KEY` | *(empty)* | Enables the Ontario 511 event feed (fetched every 5 minutes; the API allows 10 calls a minute) |
 | `NEWSAPI_KEY` / `NEWSAPI_COUNTRIES` | *(empty)* / `us,gb,ca,in,au` | Enables NewsAPI top headlines |
 | `BREAKING_MIN_PUBLISHERS` | 3 | Independent publishers required for "breaking" |
 | `ADMIN_TOKEN` | *(empty = admin API off)* | `X-Admin-Token` header for `/api/admin/*` |
@@ -161,6 +163,7 @@ Sources are rows in the `news_source` table, seeded by `V3__seed_sources.sql` wi
 | GDACS RSS | Disaster alerts with coordinates | Joint UN/EC system; attribute GDACS |
 | Toronto Police Service – Calls for Service (ArcGIS open data) | Call type, time, nearest cross streets, division, coordinates | Published as open data on the Toronto Police Public Safety Data Portal; confirm its terms before commercial use. These are initial calls, not confirmed by police; the UI says so. |
 | Environment Canada weather alerts (`api.weather.gc.ca`) | Alert name, area polygon, colour level, expiry | Open Government Licence – Canada; attribute Environment and Climate Change Canada |
+| Ontario 511 | Collisions, incidents and full closures (lane-restriction roadwork is skipped) | Ontario 511 developer terms; Open Government Licence – Ontario |
 | DriveBC Open511 | Active road events (incidents, closures, construction) | Open Government Licence – British Columbia |
 | City of Toronto road restrictions | Unplanned and high-impact closures | Open Government Licence – Toronto |
 | OpenFreeMap (basemap tiles for the live map) | Vector tiles | Free, no key; OpenStreetMap data © OpenStreetMap contributors |

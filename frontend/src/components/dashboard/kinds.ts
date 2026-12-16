@@ -4,7 +4,7 @@ import type { IncidentKind } from "@/lib/types";
 export const KINDS: { kind: IncidentKind; label: string; color: string; icon: LucideIcon; source: string }[] = [
   { kind: "POLICE", label: "Police", color: "#60a5fa", icon: Siren, source: "Toronto Police Service" },
   { kind: "WEATHER", label: "Weather", color: "#c084fc", icon: CloudLightning, source: "Environment Canada" },
-  { kind: "ROAD", label: "Roads", color: "#fb923c", icon: Construction, source: "DriveBC, City of Toronto" },
+  { kind: "ROAD", label: "Roads", color: "#fb923c", icon: Construction, source: "Ontario 511, DriveBC, City of Toronto" },
   { kind: "DISASTER", label: "Quakes & disasters", color: "#f87171", icon: Activity, source: "USGS, GDACS" },
 ];
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.kind, k])) as Record<IncidentKind, (typeof KINDS)[number]>;

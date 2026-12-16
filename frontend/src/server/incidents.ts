@@ -1,4 +1,5 @@
 import type { Sql } from "./db";
+import { config } from "./config";
 import { httpGet, ProviderError, type SourceRow } from "./providers";
 import { plainText, safeHttpUrl, truncate } from "./text";
 
@@ -8,7 +9,7 @@ import { plainText, safeHttpUrl, truncate } from "./text";
  * Feed contents are untrusted: every string is reduced to plain text and every number is range-checked.
  */
 
-export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS"]);
+export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS", "ON511"]);
 
 export type IncidentKind = "POLICE" | "WEATHER" | "ROAD";
 type Geometry = { type: "Polygon" | "MultiPolygon" | "LineString"; coordinates: unknown };
@@ -233,9 +234,102 @@ export function parseTorontoRoads(body: Buffer, now = Date.now()): IncidentItem[
   return out;
 }
 
+// ---------------------------------------------------------------- Ontario 511 (MTO and municipalities)
+
+/** Decodes a Google encoded polyline (precision 5) into [lon, lat] pairs; malformed input yields what was valid so far. */
+export function decodePolyline(enc: string, maxPoints = 5000): [number, number][] {
+  const out: [number, number][] = [];
+  let i = 0, lat = 0, lon = 0;
+  const next = (): number | null => {
+    let result = 0, shift = 0, b: number;
+    do {
+      if (i >= enc.length || shift > 30) return null;
+      b = enc.charCodeAt(i++) - 63;
+      if (b < 0 || b > 63) return null;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (i < enc.length && out.length < maxPoints) {
+    const dLat = next(), dLon = next();
+    if (dLat == null || dLon == null) break;
+    lat += dLat; lon += dLon;
+    const y = lat / 1e5, x = lon / 1e5;
+    if (!okLat(y) || !okLon(x)) break;
+    out.push([x, y]);
+  }
+  return out;
+}
+
+const unix = (v: unknown): Date | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? new Date(v * 1000) : null);
+const ROAD_ABBR = /\b(Hwy|Qew|Dvp|Ehs)\b/gi;
+
+export function parseOntario511(body: Buffer, now = Date.now()): IncidentItem[] {
+  const text = body.toString("utf8").trim();
+  if (text.startsWith("<")) {
+    // The API answers errors (for example a missing or wrong key) as a small XML document.
+    throw new ProviderError(/invalid key/i.test(text) ? "Ontario 511 rejected the developer key" : "Ontario 511 returned a non-JSON response");
+  }
+  let rows: unknown;
+  try { rows = JSON.parse(text); } catch { throw new ProviderError("Invalid Ontario 511 JSON"); }
+  if (!Array.isArray(rows)) throw new ProviderError("Unexpected Ontario 511 response");
+  const out: IncidentItem[] = [];
+  for (const e of rows as Node[]) {
+    const type = String(e.EventType ?? "");
+    const full = e.IsFullClosure === true;
+    // Lane-restriction roadwork is constant across the province; keep incidents, closures and full roadwork closures.
+    if (type === "roadwork" && !full) continue;
+    if (type !== "roadwork" && type !== "closures" && type !== "accidentsAndIncidents") continue;
+    const start = unix(e.StartDate), end = unix(e.PlannedEndDate);
+    if (start && start.getTime() > now + 6 * 3600_000) continue; // not started yet
+    if (end && end.getTime() < now) continue;
+    const id = str(e.ID, 40);
+    if (!id) continue;
+    let lat = e.Latitude, lon = e.Longitude;
+    let geometry: Geometry | null = null;
+    const poly = typeof e.EncodedPolyline === "string" && e.EncodedPolyline.length < 20000 ? decodePolyline(e.EncodedPolyline) : [];
+    const line = poly.length >= 2 ? thin(poly, 60) : null;
+    if (line) geometry = { type: "LineString", coordinates: line };
+    if (!okLat(lat) || !okLon(lon)) {
+      if (!line) continue;
+      [lon, lat] = line[Math.floor(line.length / 2)];
+    }
+    // Ontario only: anything else is bad data.
+    if ((lat as number) < 41.5 || (lat as number) > 57 || (lon as number) < -95.5 || (lon as number) > -74) continue;
+    const road = (str(e.RoadwayName, 120) ?? "road").replace(ROAD_ABBR, (m) => m.toUpperCase());
+    const dir = str(e.DirectionOfTravel, 30);
+    const where = dir && !/unknown|all directions|both/i.test(dir) ? `${road} ${dir.toLowerCase()}` : road;
+    const sub = str(e.EventSubType, 60);
+    const incident = type === "accidentsAndIncidents";
+    const label = incident ? (sub ? titleCase(sub.replace(/([a-z])([A-Z])/g, "$1 $2")) : "Incident") : full ? "Closure" : "Lane closure";
+    const title = full ? `${where} closed${incident && sub ? ` (${label.toLowerCase()})` : ""}` : `${label} on ${where}`;
+    const lanes = str(e.LanesAffected, 120);
+    const description = [str(e.Description, 1200), str(e.Comment, 400), lanes && !full ? `Lanes: ${lanes}` : null]
+      .filter(Boolean).join(" ") || null;
+    out.push({
+      key: `on511:${id}`, kind: "ROAD", subtype: incident ? "Incident" : full ? "Road closed" : "Closure",
+      title, description,
+      severity: incident ? (full ? 3 : 2) : full ? 2 : 1,
+      lat: lat as number, lon: lon as number, geometry,
+      area: str(e.Organization, 120), province: "ON", url: "https://511on.ca/map",
+      startsAt: start, endsAt: end, updatedAt: unix(e.LastUpdated) ?? unix(e.Reported),
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- fetch + store
 
 export async function fetchIncidents(s: SourceRow): Promise<IncidentItem[]> {
+  if (s.source_type === "ON511") {
+    const key = config.providers.ontario511Key;
+    if (!key) throw new ProviderError("ONTARIO_511_KEY not configured");
+    const u = new URL(s.feed_url);
+    u.searchParams.set("key", key); // added at request time only; never stored, logged or returned
+    const r = await httpGet(u.toString(), { headers: { Accept: "application/json" }, maxBytes: 15_000_000 });
+    return parseOntario511(r.body);
+  }
   const r = await httpGet(s.feed_url, { headers: { Accept: "application/json" } });
   switch (s.source_type) {
     case "TPS_C4S": return parseTorontoPolice(r.body);
