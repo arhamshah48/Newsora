@@ -210,9 +210,9 @@ export default function BriefingComposer() {
         </button>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* Editor */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="rounded-lg border border-line bg-surface">
             <button className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-ink" onClick={() => setShowTemplate(!showTemplate)}>
               <Settings2 className="h-4 w-4 text-accent" aria-hidden /> Greeting, intro and reference links
@@ -260,7 +260,7 @@ export default function BriefingComposer() {
         </div>
 
         {/* Preview */}
-        <div className="xl:sticky xl:top-20 xl:self-start">
+        <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
           <div className="mb-2 flex items-center justify-between text-xs text-muted">
             <span>Preview — this is what pastes into your email</span>
           </div>
