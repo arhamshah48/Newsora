@@ -24,17 +24,21 @@ export async function geocode(query: string): Promise<GeocodeResult[]> {
     url.searchParams.set("format", "jsonv2");
     url.searchParams.set("limit", "5");
     url.searchParams.set("countrycodes", "ca,us");
+    url.searchParams.set("addressdetails", "1");
     const res = await fetch(url, {
       headers: { "User-Agent": config.ingestion.userAgent, Accept: "application/json", "Accept-Language": "en" },
       signal: AbortSignal.timeout(8000), cache: "no-store",
     });
     if (!res.ok) throw new Error(`Address lookup failed (${res.status})`);
-    const body = (await res.json()) as { display_name?: unknown; lat?: unknown; lon?: unknown }[];
+    const body = (await res.json()) as { display_name?: unknown; lat?: unknown; lon?: unknown; address?: Record<string, unknown> }[];
     const results: GeocodeResult[] = [];
     for (const r of Array.isArray(body) ? body : []) {
       const lat = Number(r.lat), lon = Number(r.lon);
       const label = typeof r.display_name === "string" ? plainText(r.display_name, 200) : null;
-      if (label && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) results.push({ label, lat, lon });
+      const a = r.address && typeof r.address === "object" ? r.address : {};
+      const place = [a.city, a.town, a.village, a.municipality, a.suburb].find((v) => typeof v === "string") as string | undefined;
+      const city = place ? plainText(place, 80) : null;
+      if (label && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) results.push({ label, lat, lon, city });
     }
     if (cache.size > 500) cache.clear();
     cache.set(key, { at: Date.now(), results });

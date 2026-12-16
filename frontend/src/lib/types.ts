@@ -101,4 +101,15 @@ export interface Incident {
   active: boolean;
 }
 export interface IncidentFeed { incidents: Incident[]; generatedAt: string; sources: { name: string; healthy: boolean; lastSuccessAt: string | null }[] }
-export interface GeocodeResult { label: string; lat: number; lon: number }
+export interface GeocodeResult { label: string; lat: number; lon: number; city?: string | null }
+
+// ---------------------------------------------------------------- daily briefing
+export interface BriefingWeather {
+  place: string; url: string | null; station: string | null; observedAt: string | null;
+  temperatureC: number | null; condition: string | null; windDir: string | null; windKmh: number | null; gustKmh: number | null;
+  forecastPeriod: string | null; forecastSummary: string | null; forecastText: string | null; warnings: string[];
+}
+export interface BriefingLink { title: string; publisher: string; url: string; publishedAt: string }
+export interface BriefingDisruption { text: string; kind: "WEATHER" | "ROAD" | "POLICE" | "DISASTER" | "NEWS"; severity: number; publisher: string; url: string | null; distanceKm: number | null }
+export interface BriefingOffice { id: string; weather: BriefingWeather | null; news: BriefingLink[]; disruptions: BriefingDisruption[] }
+export interface Briefing { generatedAt: string; offices: BriefingOffice[]; national: BriefingLink[] }

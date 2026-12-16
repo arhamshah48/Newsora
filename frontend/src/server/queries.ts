@@ -397,6 +397,12 @@ export async function country(code: string): Promise<CountryPage> {
   };
 }
 
+/** Top stories about one country over the last `hours`, for the daily briefing's national section. */
+export async function nationalStories(code: string, hours: number, limit: number): Promise<Story[]> {
+  const db = sql();
+  return mapStories(db, await topByCountries(db, [code], hoursAgo(hours), limit));
+}
+
 export async function region(slug: string): Promise<RegionPage> {
   const db = sql();
   const name = REGION_NAMES[slug];

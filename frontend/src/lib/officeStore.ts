@@ -1,12 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createStore } from "./storage";
 import type { Office } from "./alerts";
 
 /**
- * Offices and alert settings are kept only in this browser (no accounts), like saved stories.
- * Nothing about them is sent to the server: matching happens on this device.
+ * Offices live in one of two places. Visitors keep them only in this browser (like saved stories),
+ * and alert matching happens on their device. The site administrator, once signed in, keeps them on
+ * the server so they follow them to any browser. Alert settings always stay in the browser.
  */
 
 export interface AlertSettings {
@@ -24,7 +26,7 @@ const officeStore = createStore<Office[]>("wnp.offices.v1", [], (v) =>
     ? (v as Office[]).filter((o) => o && typeof o.id === "string" && typeof o.name === "string"
         && finite(o.lat, -90, 90) && finite(o.lon, -180, 180) && finite(o.radiusKm, 0.1, 500))
         .map((o) => ({ id: o.id, name: o.name.slice(0, 80), address: typeof o.address === "string" ? o.address.slice(0, 200) : null,
-          lat: o.lat, lon: o.lon, radiusKm: o.radiusKm }))
+          city: typeof o.city === "string" ? o.city.slice(0, 80) : null, lat: o.lat, lon: o.lon, radiusKm: o.radiusKm }))
         .slice(0, 50)
     : []);
 
@@ -42,13 +44,75 @@ const seenStore = createStore<Record<string, number>>("wnp.alertsSeen.v1", {}, (
 
 export const newOfficeId = () => `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
+export interface AuthState { configured: boolean; admin: boolean }
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init, credentials: "same-origin",
+    headers: { Accept: "application/json", ...(init?.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((body && typeof body.error === "string" && body.error) || `Request failed (${res.status})`);
+  return body as T;
+}
+
+/** Whether admin sign-in exists on this site, and whether this browser is signed in. */
+export function useAuth() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["auth"], queryFn: () => call<AuthState>("/auth"), staleTime: 5 * 60_000, retry: 1 });
+  const after = (s: AuthState) => { qc.setQueryData(["auth"], s); qc.removeQueries({ queryKey: ["offices"] }); };
+  const login = useMutation({ mutationFn: (password: string) => call<AuthState>("/auth", { method: "POST", body: JSON.stringify({ password }) }), onSuccess: after });
+  const logout = useMutation({ mutationFn: () => call<AuthState>("/auth", { method: "DELETE" }), onSuccess: after });
+  return { configured: q.data?.configured ?? false, admin: q.data?.admin ?? false, loading: q.isLoading, login, logout };
+}
+
+const officeBody = (o: Partial<Office>) => JSON.stringify({
+  ...(o.name !== undefined && { name: o.name }), ...(o.address !== undefined && { address: o.address }),
+  ...(o.city !== undefined && { city: o.city }), ...(o.lat !== undefined && { lat: o.lat }),
+  ...(o.lon !== undefined && { lon: o.lon }), ...(o.radiusKm !== undefined && { radiusKm: o.radiusKm }),
+});
+
+/**
+ * The office list in use: the admin's saved offices when signed in, otherwise this browser's.
+ * add() resolves to the stored office (with its server id when saved to the account).
+ */
 export function useOffices() {
-  const offices = useSyncExternalStore(officeStore.subscribe, officeStore.read, officeStore.serverSnapshot);
+  const qc = useQueryClient();
+  const { admin } = useAuth();
+  const local = useSyncExternalStore(officeStore.subscribe, officeStore.read, officeStore.serverSnapshot);
+  const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: admin, staleTime: 60_000 });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["offices"] });
+
+  if (admin) {
+    return {
+      offices: server.data ?? [],
+      source: "account" as const,
+      loading: server.isLoading,
+      localCount: local.length,
+      add: async (o: Office) => { const saved = await call<Office>("/offices", { method: "POST", body: officeBody(o) }); await refresh(); return saved; },
+      update: async (id: string, patch: Partial<Office>) => {
+        qc.setQueryData<Office[]>(["offices"], (cur) => cur?.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+        try { await call<Office>(`/offices/${encodeURIComponent(id)}`, { method: "PATCH", body: officeBody(patch) }); } finally { await refresh(); }
+      },
+      remove: async (id: string) => { await call(`/offices/${encodeURIComponent(id)}`, { method: "DELETE" }); await refresh(); },
+      /** Copies this browser's offices into the account, then clears them from the browser. */
+      importLocal: async () => {
+        if (!local.length) return;
+        await call<Office[]>("/offices/import", { method: "POST", body: JSON.stringify(local.map((o) => JSON.parse(officeBody(o)))) });
+        officeStore.write([]);
+        await refresh();
+      },
+    };
+  }
   return {
-    offices,
-    add: (o: Office) => officeStore.write([...officeStore.read(), o].slice(0, 50)),
-    update: (id: string, patch: Partial<Office>) => officeStore.write(officeStore.read().map((o) => (o.id === id ? { ...o, ...patch } : o))),
-    remove: (id: string) => officeStore.write(officeStore.read().filter((o) => o.id !== id)),
+    offices: local,
+    source: "browser" as const,
+    loading: false,
+    localCount: local.length,
+    add: async (o: Office) => { officeStore.write([...officeStore.read(), o].slice(0, 50)); return o; },
+    update: async (id: string, patch: Partial<Office>) => officeStore.write(officeStore.read().map((o) => (o.id === id ? { ...o, ...patch } : o))),
+    remove: async (id: string) => officeStore.write(officeStore.read().filter((o) => o.id !== id)),
+    importLocal: async () => {},
   };
 }
 

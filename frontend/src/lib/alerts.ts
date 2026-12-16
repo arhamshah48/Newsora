@@ -1,7 +1,7 @@
 import type { Incident } from "./types";
 
 /** An office the user watches. Stored only in this browser. */
-export interface Office { id: string; name: string; address: string | null; lat: number; lon: number; radiusKm: number }
+export interface Office { id: string; name: string; address: string | null; city?: string | null; lat: number; lon: number; radiusKm: number }
 
 export interface Alert {
   key: string;            // stable per incident + office, used to avoid repeat notifications

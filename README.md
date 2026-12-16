@@ -18,6 +18,8 @@ GDACS disaster alerts ─┘    backoff,        │ → rank (breaking/developin
 
 ## Features
 
+- **Daily briefing (`/briefing`).** Drafts the morning email for your offices: current weather and today's forecast from Environment Canada, local headlines that name each office's town, nearby disruptions (weather warnings, road and police incidents, closure headlines), and top national stories. Every line is editable, there are one-click suggestions, and **Copy email** puts a formatted table on the clipboard that pastes straight into Outlook or Gmail (**Copy as text** for plain text). Today's draft and your greeting/links are remembered in the browser.
+- **Admin sign-in.** Set `ADMIN_PASSWORD` (at least 12 characters) and the Offices tab shows an *Admin sign-in* box. Signed in, offices are saved on the server (table `office`) and follow you to any browser; offices already in a browser can be moved over in one click. Visitors who are not signed in keep using offices stored only in their own browser and never see yours.
 - **Live map & office alerts (home page).** A map-first dashboard of live incidents in Canada, built from official open feeds: Toronto Police calls for service, Environment Canada weather alerts, DriveBC road events, City of Toronto road closures, plus USGS/GDACS disasters. Add your office locations (address search or a click on the map) with an alert radius. The panel lists incidents near each office, the map draws the radius, and optional browser notifications fire for new alerts while a tab is open. Offices are stored only in that browser (localStorage). The news front page is at `/news`.
 
 - **Background collection.** A server-side scheduler keeps collecting news whether or not anyone has the site open. High-priority feeds run every 3 min, general feeds every 12 min, trending every 30 min, and archival daily. Every interval is configurable.
@@ -76,6 +78,7 @@ the API (`frontend/src/app/api`), and Postgres lives in Supabase.
    | `DATABASE_URL` | Transaction pooler URL: `postgresql://wnp_app.<project-ref>:<password>@<pooler-host>:6543/postgres`. Copy the host from Supabase's **Connect → Transaction pooler**; it differs between projects (`aws-0-…`, `aws-1-…`, `aws-2-…`). |
    | `CRON_SECRET` | Random string of at least 16 characters. Required by `/api/cron/ingest`. |
    | `ADMIN_TOKEN` | Optional. Enables `/api/admin/*`. |
+   | `ADMIN_PASSWORD` | Optional (12+ characters, mark it Sensitive). Turns on admin sign-in so offices are saved on the server. Changing it signs everyone out. |
    | `ANTHROPIC_API_KEY` | Optional. Enables AI summaries (`ANTHROPIC_MODEL` defaults to `claude-opus-5-5`). |
    | `NEWSAPI_KEY` | Optional. Registers NewsAPI sources. |
 3. **Schedule.** Vercel Hobby crons run at most once a day (`vercel.json` keeps one as a backstop), so
@@ -162,6 +165,9 @@ Sources are rows in the `news_source` table, seeded by `V3__seed_sources.sql` wi
 | City of Toronto road restrictions | Unplanned and high-impact closures | Open Government Licence – Toronto |
 | OpenFreeMap (basemap tiles for the live map) | Vector tiles | Free, no key; OpenStreetMap data © OpenStreetMap contributors |
 | Nominatim (office address search) | Geocoding, ≤1 request/s, cached 24 h, server-side only | OpenStreetMap Foundation usage policy |
+
+| Environment Canada city pages (`api.weather.gc.ca`, citypageweather-realtime) | Current conditions and today's forecast for the briefing | Open Government Licence – Canada |
+| Local publisher RSS (insauga, CityNews Toronto/Montreal/Kitchener, Global News Toronto/Montreal/Kitchener, CambridgeToday, Courrier Laval, Le Journal de Montréal) | Headline, link, date for local news in the briefing | Same headline-and-link use as the other publisher feeds; check each publisher's feed terms before commercial use |
 
 Not used: X/Twitter (API access is paid and scraping breaks its terms); Ontario and other provinces' 511 feeds (they need a free developer key, a possible next step); TTC service alerts (no documented public licence).
 
