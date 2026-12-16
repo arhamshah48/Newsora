@@ -1,10 +1,11 @@
 import {
   Home, Newspaper, Zap, Globe2, Clock, TrendingUp, Landmark, Briefcase, Cpu, Bot, ShieldCheck, FlaskConical,
-  HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth,
+  HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth, Radar,
 } from "lucide-react";
 
 export const MAIN_NAV = [
-  { href: "/", label: "Home", icon: Home },
+  { href: "/", label: "Live Map & Alerts", icon: Radar },
+  { href: "/news", label: "News", icon: Home },
   { href: "/top", label: "Top Stories", icon: Newspaper },
   { href: "/breaking", label: "Breaking News", icon: Zap },
   { href: "/explore", label: "Explore World", icon: Globe2 },

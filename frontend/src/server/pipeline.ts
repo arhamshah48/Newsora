@@ -8,6 +8,7 @@ import {
   joinCsv, normalizeTitle, plainText, safeHttpUrl, sentences, splitCsv, STOPWORDS, stripPublisherSuffix, truncate, urlHash,
 } from "./text";
 import { fetchSource, ProviderError, type FetchedItem, type SourceRow } from "./providers";
+import { fetchIncidents, INCIDENT_SOURCE_TYPES, storeIncidents } from "./incidents";
 import { aiEnabled, analyzeCluster, sameEvent, validateInsight, type ArticleBrief, type ValidatedInsight } from "./ai";
 
 /*
@@ -43,7 +44,7 @@ interface ClusterRow {
 }
 
 export interface RunResult {
-  ran: boolean; reason?: string; sourcesOk: number; sourcesFailed: number; newArticles: number; newHazards: number;
+  ran: boolean; reason?: string; sourcesOk: number; sourcesFailed: number; newArticles: number; newHazards: number; newIncidents: number;
   processed: number; summarized: number; trending: boolean; archival: boolean; ms: number;
 }
 
@@ -709,6 +710,7 @@ async function archive(db: Sql) {
   await db`delete from story_cluster c where last_updated_at < ${ago(config.ingestion.deleteAfterDays * 24 * HOUR)}
            and not exists (select 1 from article a where a.story_cluster_id = c.id)`;
   await db`delete from ingestion_run where started_at < ${ago(30 * 24 * HOUR)}`;
+  await db`delete from incident where not active and last_seen < ${ago(7 * 24 * HOUR)}`;
 }
 
 // ---------------------------------------------------------------- run
@@ -729,7 +731,7 @@ export async function runPipeline(opts: { budgetMs: number; all?: boolean; highO
   const hardDeadline = started + opts.budgetMs;
   const db = sql();
   const holder = randomUUID();
-  const result: RunResult = { ran: false, sourcesOk: 0, sourcesFailed: 0, newArticles: 0, newHazards: 0, processed: 0,
+  const result: RunResult = { ran: false, sourcesOk: 0, sourcesFailed: 0, newArticles: 0, newHazards: 0, newIncidents: 0, processed: 0,
     summarized: 0, trending: false, archival: false, ms: 0 };
   if (!(await acquireLock(db, holder, Math.ceil(opts.budgetMs / 1000) + 30))) {
     return { ...result, reason: "another run is in progress", ms: Date.now() - started };
@@ -753,6 +755,13 @@ export async function runPipeline(opts: { budgetMs: number; all?: boolean; highO
     await mapLimit(sources, config.ingestion.concurrency, async (s) => {
       if (Date.now() > fetchDeadline) return;
       try {
+        if (INCIDENT_SOURCE_TYPES.has(s.source_type)) {
+          const incidents = await fetchIncidents(s);
+          result.newIncidents += await storeIncidents(db, s, incidents);
+          await recordSuccess(db, s, incidents.length, null, null);
+          result.sourcesOk++;
+          return;
+        }
         const out = await fetchSource(s);
         const articles = out.items.filter((i) => !i.hazard);
         for (const h of out.items.filter((i) => i.hazard)) if (await upsertHazard(db, h)) result.newHazards++;

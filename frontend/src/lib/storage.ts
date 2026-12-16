@@ -44,7 +44,7 @@ export const DEFAULT_PREFS: Preferences = {
   tickerPaused: false,
 };
 
-function createStore<T>(key: string, fallback: T, validate: (v: unknown) => T) {
+export function createStore<T>(key: string, fallback: T, validate: (v: unknown) => T) {
   let cache: T = fallback;
   let loaded = false;
   const listeners = new Set<() => void>();

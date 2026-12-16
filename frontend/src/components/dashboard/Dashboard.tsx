@@ -1,0 +1,298 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import clsx from "clsx";
+import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
+import type { Incident, IncidentKind } from "@/lib/types";
+import type { Alert, Office } from "@/lib/alerts";
+import { useAlertSettings, useOffices } from "@/lib/officeStore";
+import { usePrefs } from "@/lib/storage";
+import TimeAgo from "@/components/ui/TimeAgo";
+import { KIND, KINDS, SEVERITY } from "./kinds";
+import { useAlerts, useIncidents } from "./useIncidents";
+import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
+import type { MapFocus } from "./LiveMap";
+
+const LiveMap = dynamic(() => import("./LiveMap"), {
+  ssr: false,
+  loading: () => <div className="skeleton h-full w-full rounded-none" />,
+});
+
+type Tab = "alerts" | "incidents" | "offices";
+
+function SeverityBadge({ s }: { s: Incident["severity"] }) {
+  const v = SEVERITY[s]!;
+  return <span className={clsx("shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide", v.className)}>{v.label}</span>;
+}
+
+function fmtKm(km: number) { return km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`; }
+
+function IncidentRow({ i, onClick, selected, extra }: { i: Incident; onClick: () => void; selected: boolean; extra?: React.ReactNode }) {
+  const k = KIND[i.kind];
+  const Icon = k.icon;
+  return (
+    <li>
+      <button onClick={onClick}
+              className={clsx("flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
+                selected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:border-faint")}>
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${k.color}22`, color: k.color }}>
+          <Icon className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-2">
+            <span className={clsx("text-[13px] font-medium leading-snug text-ink", !i.active && "opacity-60")}>{i.title}</span>
+            <SeverityBadge s={i.severity} />
+          </span>
+          {i.area && <span className="mt-0.5 block truncate text-xs text-muted">{i.area}</span>}
+          {extra}
+          <span className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
+            <span>{i.publisher}</span>
+            {(i.updatedAt ?? i.startsAt) && <>·<TimeAgo iso={i.updatedAt ?? i.startsAt} /></>}
+            {!i.active && <span className="rounded bg-raised px-1">cleared</span>}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function NotifyToggle() {
+  const { settings, update } = useAlertSettings();
+  const [denied, setDenied] = useState(false);
+  const supported = typeof window !== "undefined" && "Notification" in window;
+  const on = settings.notify && supported && Notification.permission === "granted";
+  const toggle = async () => {
+    if (!supported) return;
+    if (on) { update({ notify: false }); return; }
+    const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    if (p === "granted") { update({ notify: true }); setDenied(false); } else setDenied(true);
+  };
+  if (!supported) return <span className="text-[11px] text-faint">Notifications aren&apos;t supported in this browser</span>;
+  return (
+    <div className="flex flex-col items-end">
+      <button onClick={toggle} className={clsx("chip", on && "border-accent/60 text-accent")} aria-pressed={on}>
+        {on ? <BellRing className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
+        {on ? "Notifications on" : "Notify me"}
+      </button>
+      {denied && <span className="mt-1 text-[11px] text-developing">Allow notifications for this site in your browser settings.</span>}
+    </div>
+  );
+}
+
+function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices }: {
+  alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void; hasOffices: boolean;
+}) {
+  const { settings, update } = useAlertSettings();
+  if (!hasOffices) {
+    return (
+      <div className="rounded-md border border-dashed border-line p-5 text-center">
+        <Building2 className="mx-auto h-8 w-8 text-accent" aria-hidden />
+        <h3 className="mt-2 text-sm font-semibold text-ink">Watch your office locations</h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          Add an office and a radius. Police calls, weather warnings, road closures and earthquakes that reach it show up here, and can notify you.
+        </p>
+        <button onClick={goOffices} className="btn-primary mt-4 text-xs">Add an office</button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-xs text-muted">
+          <ListFilter className="h-3.5 w-3.5" /> Show
+          <select value={settings.minSeverity} onChange={(e) => update({ minSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
+                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
+            <option value={1}>Everything</option><option value={2}>Minor and up</option>
+            <option value={3}>Moderate and up</option><option value={4}>Severe only</option>
+          </select>
+        </label>
+        <NotifyToggle />
+      </div>
+      {settings.notify && (
+        <label className="flex items-center gap-2 text-[11px] text-faint">
+          Notify for
+          <select value={settings.notifyMinSeverity} onChange={(e) => update({ notifyMinSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
+                  className="h-6 rounded border border-line bg-surface px-1 text-[11px] text-ink">
+            <option value={2}>minor and up</option><option value={3}>moderate and up</option><option value={4}>severe only</option>
+          </select>
+          while this site is open in a tab
+        </label>
+      )}
+      {alerts.length === 0 ? (
+        <p className="rounded-md border border-line bg-surface p-4 text-center text-xs text-muted">
+          <Bell className="mx-auto mb-1.5 h-5 w-5 text-emerald-500" aria-hidden />
+          All clear. Nothing at this level near your offices right now.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {alerts.map((a) => (
+            <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)}
+              extra={<span className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
+                <Building2 className="h-3 w-3" aria-hidden />
+                {a.inside ? `${a.office.name} is inside this alert area` : `${fmtKm(a.distanceKm)} from ${a.office.name}`}
+              </span>} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function IncidentsTab({ incidents, onOpen, selectedId }: { incidents: Incident[]; onOpen: (i: Incident) => void; selectedId: string | null }) {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<"recent" | "severity">("recent");
+  const list = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const f = needle ? incidents.filter((i) => `${i.title} ${i.area ?? ""} ${i.description ?? ""} ${i.publisher}`.toLowerCase().includes(needle)) : incidents;
+    const t = (i: Incident) => Date.parse(i.updatedAt ?? i.startsAt ?? i.firstSeen) || 0;
+    return [...f].sort((a, b) => (sort === "severity" ? b.severity - a.severity || t(b) - t(a) : t(b) - t(a))).slice(0, 200);
+  }, [incidents, q, sort]);
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">Filter incidents</span>
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by street, type, area…" maxLength={100}
+                 className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-xs text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
+        </label>
+        <select value={sort} onChange={(e) => setSort(e.target.value as "recent" | "severity")} aria-label="Sort"
+                className="h-8 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
+          <option value="recent">Newest</option><option value="severity">Most severe</option>
+        </select>
+      </div>
+      {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
+        <ul className="space-y-2">
+          {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} />)}
+        </ul>
+      )}
+      {incidents.length > 200 && list.length === 200 && <p className="text-center text-[11px] text-faint">Showing 200 of {incidents.length}. Narrow the filters to see more.</p>}
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const { prefs } = usePrefs();
+  const theme = prefs.theme === "light" ? "light" : "dark";
+  const { offices } = useOffices();
+  const [kinds, setKinds] = useState<Record<IncidentKind, boolean>>({ POLICE: true, WEATHER: true, ROAD: true, DISASTER: true });
+  const [mapMinSev, setMapMinSev] = useState(2);
+  const [showCleared, setShowCleared] = useState(false);
+  const [tab, setTab] = useState<Tab>("alerts");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [pickMode, setPickMode] = useState(false);
+  const [pending, setPending] = useState<PendingOffice | null>(null);
+  const [fitOffices, setFitOffices] = useState(0);
+
+  const { data, isLoading, isError, dataUpdatedAt } = useIncidents(showCleared ? 24 : 0);
+  const alerts = useAlerts();
+  const all = useMemo(() => data?.incidents ?? [], [data]);
+  const counts = useMemo(() => {
+    const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, DISASTER: 0 };
+    for (const i of all) if (i.active && i.severity >= mapMinSev) c[i.kind]++;
+    return c;
+  }, [all, mapMinSev]);
+  const visible = useMemo(() => all.filter((i) => kinds[i.kind] && i.severity >= mapMinSev), [all, kinds, mapMinSev]);
+  const alertCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const a of alerts) m.set(a.office.id, (m.get(a.office.id) ?? 0) + 1);
+    return m;
+  }, [alerts]);
+
+  const open = (i: Incident) => {
+    setSelectedId(i.id);
+    setFocus({ lat: i.lat, lon: i.lon, zoom: i.kind === "WEATHER" ? 7 : 13.5, incidentId: i.id, nonce: Date.now() });
+  };
+  const focusOffice = (o: Office) => setFocus({ lat: o.lat, lon: o.lon, zoom: 12, nonce: Date.now() });
+  const severe = alerts.filter((a) => a.incident.severity === 4).length;
+  const unhealthy = (data?.sources ?? []).filter((s) => !s.healthy);
+
+  return (
+    <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
+      <h1 className="sr-only">Live incident map and office alerts</h1>
+      <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
+        <LiveMap key={theme} theme={theme} incidents={visible} offices={offices} selectedId={selectedId} onSelect={setSelectedId}
+                 pickMode={pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
+                 focus={focus} fitOffices={fitOffices} />
+        <div className="scrollbar-none pointer-events-none absolute inset-x-0 top-0 flex items-start gap-1.5 overflow-x-auto p-3 md:flex-wrap">
+          {KINDS.map((k) => {
+            const Icon = k.icon;
+            return (
+              <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
+                      title={`Source: ${k.source}`}
+                      className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs shadow-sm backdrop-blur transition-colors",
+                        kinds[k.kind] ? "border-line bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
+                <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
+                {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
+              </button>
+            );
+          })}
+          <select value={mapMinSev} onChange={(e) => setMapMinSev(Number(e.target.value))} aria-label="Minimum severity on map"
+                  className="pointer-events-auto h-[26px] shrink-0 rounded-full border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
+            <option value={1}>All levels</option><option value={2}>Minor +</option><option value={3}>Moderate +</option><option value={4}>Severe</option>
+          </select>
+          <button onClick={() => setShowCleared((v) => !v)} aria-pressed={showCleared}
+                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs backdrop-blur",
+                    showCleared ? "border-accent/60 bg-surface/90 text-accent" : "border-line bg-surface/90 text-muted")}>
+            <History className="h-3.5 w-3.5" aria-hidden /> Last 24 h
+          </button>
+          {offices.length > 0 && (
+            <button onClick={() => setFitOffices((n) => n + 1)}
+                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
+              <Building2 className="h-3.5 w-3.5" aria-hidden /> My offices
+            </button>
+          )}
+        </div>
+        {pickMode && (
+          <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-full border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
+            Click the map where the office is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
+          </div>
+        )}
+      </div>
+
+      <aside className="flex min-h-0 flex-col border-line bg-bg lg:w-[400px] lg:border-l" aria-label="Alerts and incidents">
+        <div className="border-b border-line px-4 py-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink">
+              {offices.length ? (alerts.length ? `${alerts.length} alert${alerts.length === 1 ? "" : "s"} near your offices` : "Your offices are clear") : "Live incidents"}
+            </h2>
+            {dataUpdatedAt > 0 && <span className="text-[11px] text-faint">Checked <TimeAgo iso={new Date(dataUpdatedAt).toISOString()} /></span>}
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
+            {isLoading ? "Loading incidents…" : isError ? "Can't reach the incident service right now." :
+              `${all.filter((i) => i.active).length} active incidents across Canada${severe ? ` · ${severe} severe near you` : ""}`}
+          </p>
+        </div>
+        <div role="tablist" className="flex border-b border-line px-2">
+          {([["alerts", "Alerts", alerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][]).map(([t, label, n]) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+                    className={clsx("relative px-3 py-2.5 text-xs font-medium", tab === t ? "text-ink" : "text-muted hover:text-ink")}>
+              {label} <span className={clsx("ml-0.5 tabular-nums", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
+              {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-accent" />}
+            </button>
+          ))}
+        </div>
+        <div className="flex-1 overflow-y-auto p-4">
+          {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} hasOffices={offices.length > 0} goOffices={() => setTab("offices")} />}
+          {tab === "incidents" && <IncidentsTab incidents={visible} onOpen={open} selectedId={selectedId} />}
+          {tab === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
+                                              onFocusOffice={focusOffice} alertCounts={alertCounts} />}
+          <div className="mt-6 space-y-3 border-t border-line pt-4">
+            <Link href="/news" className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
+              <span className="inline-flex items-center gap-2"><Newspaper className="h-4 w-4 text-accent" /> Today&apos;s headlines</span>
+              <ChevronRight className="h-4 w-4 text-faint" />
+            </Link>
+            <p className="text-[11px] leading-relaxed text-faint">
+              Sources: Toronto Police Service calls for service (initial reports, unconfirmed), Environment Canada weather alerts,
+              DriveBC and City of Toronto road events, USGS and GDACS. Police calls cover Toronto only.
+              {unhealthy.length > 0 && <span className="text-developing"> Not responding right now: {unhealthy.map((s) => s.name).join(", ")}.</span>}
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tan
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import AlertNotifier from "@/components/dashboard/AlertNotifier";
 
 interface LiveState { connected: boolean; lastPush: number | null }
 const LiveContext = createContext<LiveState>({ connected: false, lastPush: null });
@@ -64,6 +65,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <ThemeSync />
+      <AlertNotifier />
       <LiveUpdates>{children}</LiveUpdates>
     </QueryClientProvider>
   );

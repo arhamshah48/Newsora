@@ -90,3 +90,15 @@ export interface Status {
 }
 export interface Page<T> { items: T[]; page: number; size: number; hasMore: boolean }
 export interface SearchResult { items: Article[]; page: number; hasMore: boolean; matchedCountry: string | null }
+
+export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "DISASTER";
+export interface IncidentGeometry { type: "Polygon" | "MultiPolygon" | "LineString"; coordinates: unknown }
+export interface Incident {
+  id: string; kind: IncidentKind; subtype: string | null; title: string; description: string | null;
+  severity: 1 | 2 | 3 | 4; lat: number; lon: number; geometry: IncidentGeometry | null;
+  bbox: [number, number, number, number] | null; area: string | null; province: string | null; url: string | null;
+  publisher: string; startsAt: string | null; endsAt: string | null; updatedAt: string | null; firstSeen: string;
+  active: boolean;
+}
+export interface IncidentFeed { incidents: Incident[]; generatedAt: string; sources: { name: string; healthy: boolean; lastSuccessAt: string | null }[] }
+export interface GeocodeResult { label: string; lat: number; lon: number }

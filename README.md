@@ -18,6 +18,8 @@ GDACS disaster alerts ─┘    backoff,        │ → rank (breaking/developin
 
 ## Features
 
+- **Live map & office alerts (home page).** A map-first dashboard of live incidents in Canada, built from official open feeds: Toronto Police calls for service, Environment Canada weather alerts, DriveBC road events, City of Toronto road closures, plus USGS/GDACS disasters. Add your office locations (address search or a click on the map) with an alert radius. The panel lists incidents near each office, the map draws the radius, and optional browser notifications fire for new alerts while a tab is open. Offices are stored only in that browser (localStorage). The news front page is at `/news`.
+
 - **Background collection.** A server-side scheduler keeps collecting news whether or not anyone has the site open. High-priority feeds run every 3 min, general feeds every 12 min, trending every 30 min, and archival daily. Every interval is configurable.
 - **Live updates without reloading.** The backend pushes an `update` event over Server-Sent Events after each successful ingestion, and React Query refetches the affected views. If SSE is unavailable, the page polls `/api/status` every 60 s.
 - **Honest timestamps.** "Last updated" is the finish time of the last ingestion run in which at least one source responded. If every source fails, the header says *Updates delayed*. It never shows a fake refresh time.
@@ -154,6 +156,16 @@ Sources are rows in the `news_source` table, seeded by `V3__seed_sources.sql` wi
 | NewsAPI.org | Top headlines | The free plan is for development only; production needs a paid plan |
 | USGS Earthquake feed (M4.5+, past day) | Coordinates, magnitude | U.S. public domain |
 | GDACS RSS | Disaster alerts with coordinates | Joint UN/EC system; attribute GDACS |
+| Toronto Police Service – Calls for Service (ArcGIS open data) | Call type, time, nearest cross streets, division, coordinates | Published as open data on the Toronto Police Public Safety Data Portal; confirm its terms before commercial use. These are initial calls, not confirmed by police; the UI says so. |
+| Environment Canada weather alerts (`api.weather.gc.ca`) | Alert name, area polygon, colour level, expiry | Open Government Licence – Canada; attribute Environment and Climate Change Canada |
+| DriveBC Open511 | Active road events (incidents, closures, construction) | Open Government Licence – British Columbia |
+| City of Toronto road restrictions | Unplanned and high-impact closures | Open Government Licence – Toronto |
+| OpenFreeMap (basemap tiles for the live map) | Vector tiles | Free, no key; OpenStreetMap data © OpenStreetMap contributors |
+| Nominatim (office address search) | Geocoding, ≤1 request/s, cached 24 h, server-side only | OpenStreetMap Foundation usage policy |
+
+Not used: X/Twitter (API access is paid and scraping breaks its terms); Ontario and other provinces' 511 feeds (they need a free developer key, a possible next step); TTC service alerts (no documented public licence).
+
+Incident endpoints: `GET /api/incidents?hours=0..48` returns active incidents (plus those seen in the last N hours) and feed health; `GET /api/geocode?q=…` proxies address search. Incidents are snapshot feeds: each run upserts the latest items and marks missing ones inactive (table `incident`, migration `005_incidents.sql`).
 
 WhatsNewPeeps never scrapes article pages and never stores or displays full article text. It shows headlines, short descriptions or AI summaries, and always links to the original publisher. Images are hot-linked over https with `referrerpolicy="no-referrer"` and are not re-hosted.
 
@@ -182,7 +194,7 @@ Public status: `GET /api/status` returns the last successful update, staleness, 
 - Feed and article content is treated as untrusted data. In AI prompts it is wrapped in a delimited block, with an explicit instruction never to follow instructions found inside it.
 - Request parameters are validated with bean-validation patterns. SQL uses bound parameters only.
 - Per-IP rate limiting. The `/api/admin` endpoints use a constant-time token comparison. Error responses are generic.
-- The frontend sends a strict CSP (`script-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`) and the usual hardening headers.
+- The frontend sends a strict CSP (`script-src 'self'`, `connect-src 'self' https://tiles.openfreemap.org`, `frame-ancestors 'none'`) and the usual hardening headers.
 
 ## Reliability
 

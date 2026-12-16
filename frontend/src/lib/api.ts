@@ -1,6 +1,6 @@
 import type {
   ArticleDetail, CategoryPage, CategoryRef, CountryPage, CountryRef, Home, MapData, Page, RegionPage,
-  SearchResult, Status, Story, StoryDetail, TickerItem, Topic, Article,
+  SearchResult, Status, Story, StoryDetail, TickerItem, Topic, Article, IncidentFeed, GeocodeResult,
 } from "./types";
 
 export class ApiError extends Error {
@@ -27,6 +27,8 @@ function qs(params: Record<string, string | number | undefined | null>) {
 export const api = {
   home: (s?: AbortSignal) => get<Home>("/home", s),
   status: (s?: AbortSignal) => get<Status>("/status", s),
+  incidents: (hours: number, s?: AbortSignal) => get<IncidentFeed>(`/incidents${qs({ hours: hours || undefined })}`, s),
+  geocode: (q: string, s?: AbortSignal) => get<{ results: GeocodeResult[] }>(`/geocode${qs({ q })}`, s),
   breaking: () => get<TickerItem[]>("/breaking"),
   developing: () => get<Story[]>("/stories/developing"),
   topStories: (page = 0, size = 20) => get<Page<Story>>(`/stories/top${qs({ page, size })}`),

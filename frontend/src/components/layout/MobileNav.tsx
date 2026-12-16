@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Bookmark, Globe2, Home, Menu, Search } from "lucide-react";
+import { Globe2, Menu, Newspaper, Radar, Search } from "lucide-react";
 
 const ITEMS = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/explore", label: "Explore", icon: Globe2 },
+  { href: "/", label: "Live", icon: Radar },
+  { href: "/news", label: "News", icon: Newspaper },
+  { href: "/explore", label: "World", icon: Globe2 },
   { href: "/search", label: "Search", icon: Search },
-  { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/more", label: "More", icon: Menu },
 ];
 

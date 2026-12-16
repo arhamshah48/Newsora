@@ -17,7 +17,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      "connect-src 'self' https://tiles.openfreemap.org",
       "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
