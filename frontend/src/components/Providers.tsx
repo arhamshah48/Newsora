@@ -10,48 +10,35 @@ const LiveContext = createContext<LiveState>({ connected: false, lastPush: null 
 export const useLive = () => useContext(LiveContext);
 
 /**
- * Keeps the UI current without page reloads: an SSE connection receives "update" events from the
- * backend after each successful ingestion; a status poll is the fallback if SSE is blocked by a proxy.
+ * Keeps the UI current without page reloads. The status endpoint is polled; when the time of the last
+ * successful collection moves, every cached query is refetched. (Polling rather than a held-open
+ * stream, so it works on serverless hosting.)
  */
 function LiveUpdates({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const { prefs } = usePrefs();
-  const [state, setState] = useState<LiveState>({ connected: false, lastPush: null });
+  const [lastPush, setLastPush] = useState<number | null>(null);
   const lastSeen = useRef<string | null | undefined>(undefined);
 
   const status = useQuery({
     queryKey: ["status"],
     queryFn: ({ signal }) => api.status(signal),
-    refetchInterval: prefs.autoUpdate ? 60_000 : false,
+    refetchInterval: prefs.autoUpdate ? 30_000 : false,
+    refetchIntervalInBackground: false,
   });
 
-  // Fallback: if the backend's last successful update moved, refetch everything.
   useEffect(() => {
     const ts = status.data?.lastSuccessfulUpdate;
     if (status.data === undefined) return;
     if (lastSeen.current !== undefined && ts !== lastSeen.current && prefs.autoUpdate) {
+      setLastPush(Date.now());
       qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "status" });
     }
     lastSeen.current = ts ?? null;
   }, [status.data, qc, prefs.autoUpdate]);
 
-  useEffect(() => {
-    if (!prefs.autoUpdate || typeof EventSource === "undefined") {
-      setState((s) => ({ ...s, connected: false }));
-      return;
-    }
-    const url = process.env.NEXT_PUBLIC_STREAM_URL || "/api/stream";
-    const es = new EventSource(url);
-    es.addEventListener("hello", () => setState((s) => ({ ...s, connected: true })));
-    es.addEventListener("update", () => {
-      setState({ connected: true, lastPush: Date.now() });
-      qc.invalidateQueries();
-    });
-    es.onerror = () => setState((s) => ({ ...s, connected: false })); // EventSource retries automatically
-    return () => es.close();
-  }, [prefs.autoUpdate, qc]);
-
-  return <LiveContext.Provider value={state}>{children}</LiveContext.Provider>;
+  const connected = prefs.autoUpdate && status.isSuccess && !status.isError;
+  return <LiveContext.Provider value={{ connected, lastPush }}>{children}</LiveContext.Provider>;
 }
 
 function ThemeSync() {

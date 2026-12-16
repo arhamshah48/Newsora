@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
-const backend = process.env.BACKEND_URL || "http://localhost:8080";
+// When BACKEND_URL is set (Docker / self-hosting with the Spring Boot backend), /api is proxied to it.
+// Otherwise the built-in Next.js API routes (src/app/api) serve the API, as on Vercel.
+const backend = process.env.BACKEND_URL;
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -25,13 +27,11 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
-  output: "standalone",
+  output: process.env.VERCEL ? undefined : "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
-  // Keep proxied Server-Sent Events unbuffered.
-  compress: false,
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
+    return backend ? { beforeFiles: [{ source: "/api/:path*", destination: `${backend}/api/:path*` }] } : [];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
