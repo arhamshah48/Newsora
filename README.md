@@ -1,0 +1,157 @@
+# WhatsNewPeeps
+
+**The World. What's New. All in One Place.**
+
+WhatsNewPeeps is a global news aggregator. It collects headlines from real publishers around the clock, groups reports of the same event into stories, ranks them, and presents them on a dark, editorial dashboard with an interactive world map. It has no accounts, logins or subscriptions. Saved stories and preferences stay in the reader's browser.
+
+```
+Publishers' RSS feeds ─┐
+GDELT DOC API ─────────┤                   ┌──────────────── Spring Boot backend ────────────────┐
+NewsAPI (optional) ────┼──► HttpFetcher ──► │ store → enrich (geo, categories, entities, excerpt) │
+USGS earthquakes ──────┤   (retries,        │ → cluster (dedupe + same-event) → AI summaries      │
+GDACS disaster alerts ─┘    backoff,        │ → rank (breaking/developing) → map markers → trend  │
+                            ETag)           └──────────┬───────────────────────────┬──────────────┘
+                                                       │ PostgreSQL (full-text)    │ SSE "update"
+                                               REST /api/*                  /api/stream
+                                                       └────────► Next.js frontend ◄┘
+```
+
+## Features
+
+- **Background collection.** A server-side scheduler keeps collecting news whether or not anyone has the site open. High-priority feeds run every 3 min, general feeds every 12 min, trending every 30 min, and archival daily. Every interval is configurable.
+- **Live updates without reloading.** The backend pushes an `update` event over Server-Sent Events after each successful ingestion, and React Query refetches the affected views. If SSE is unavailable, the page polls `/api/status` every 60 s.
+- **Honest timestamps.** "Last updated" is the finish time of the last ingestion run in which at least one source responded. If every source fails, the header says *Updates delayed*. It never shows a fake refresh time.
+- **Story clustering.** Duplicates are detected by canonical URL, source ID, and same-publisher title. Reports of the same event are grouped using PostgreSQL full-text candidates and a token/cosine similarity score. Borderline pairs can optionally go to the LLM for a same-event check. "Covered by N sources" counts distinct publishers.
+- **Breaking and developing.** A story is **breaking** only when at least 3 independent publishers report it within 3 h, it is under 6 h old, and it is either severe or covered by at least 5 publishers. **Developing** means new reports keep arriving. The ticker shows only genuinely breaking stories; otherwise it says *No major breaking developments right now*.
+- **AI summaries** (optional, Claude). The model returns 2–4 sentence structured JSON, along with categories, countries, organizations, people, keywords and a developing flag. It sees only headlines and descriptions, all treated as untrusted data. Output is validated: only known categories and ISO codes, length limits, and **any number not present in the sources rejects the summary**. Without a key, or when validation fails, the UI shows the publisher's own excerpt, labelled *Publisher excerpt*. AI text is always labelled *AI summary*.
+- **Map.** MapLibre GL with Natural Earth boundaries served locally (no tile server). Countries are shaded by news activity. There are six toggleable layers: major, breaking, natural disasters, weather, economic, cyber. USGS and GDACS markers use official coordinates (shown with a white ring). Everything else is a **country-level** marker; locations are never guessed. Clicking a country opens its news panel.
+- **Pages.** Home, Top Stories, Breaking, Explore World, Latest, Trending, 14 categories, 8 regions, every country (`/country/jp`), story detail with a coverage timeline (new reports since the summary are flagged), article detail, search with filters, Saved, Settings, About.
+- **Search.** PostgreSQL weighted full-text search over titles, keywords, organizations, people and descriptions. Country names in the query are matched to country tags. Filters: category, country, publisher, date range; ordering by relevance or latest.
+- **Local-only personalization.** Theme, density, preferred categories and countries, hidden publishers, auto-update, and breaking-news browser notifications.
+
+## Repository layout
+
+```
+backend/    Spring Boot 3.5 (Java 21) – ingestion, processing, REST + SSE, Flyway migrations
+frontend/   Next.js 15 (App Router, React 19, TypeScript, Tailwind, React Query, MapLibre)
+tools/      build_geo.py (country gazetteer + GeoJSON from Natural Earth), e2e/ fixture harness
+docker-compose.yml, .env.example
+```
+
+## Quick start (Docker)
+
+```bash
+cp .env.example .env    # set POSTGRES_PASSWORD; optionally ANTHROPIC_API_KEY, NEWSAPI_KEY, ADMIN_TOKEN
+docker compose up --build
+```
+
+Open http://localhost:3000. The first ingestion run starts a few seconds after the backend boots, and the page fills in automatically.
+
+Only the frontend port is published. The browser talks to the backend through the frontend's `/api` proxy, so API keys never reach the client.
+
+## Local development
+
+Requirements: Java 21, Maven, Node 20+, PostgreSQL 16.
+
+```bash
+createdb whatsnewpeeps && psql -c "create user whatsnewpeeps with password 'whatsnewpeeps'" && psql -c "grant all on database whatsnewpeeps to whatsnewpeeps"
+cd backend && mvn spring-boot:run          # http://localhost:8080 (Flyway creates the schema)
+cd frontend && npm install && npm run dev  # http://localhost:3000, proxies /api to BACKEND_URL (default http://localhost:8080)
+```
+
+Tests:
+
+```bash
+cd backend && mvn test           # parsing (incl. XXE/malicious feeds), sanitization, URL safety, geo, categorization, clustering, AI validator
+cd frontend && npm run typecheck && npm test && npm run build
+```
+
+## Configuration
+
+All backend settings come from environment variables. Defaults are in `backend/src/main/resources/application.yml`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` / `DATABASE_USER` / `DATABASE_PASSWORD` | local `whatsnewpeeps` | PostgreSQL connection |
+| `DATABASE_POOL_SIZE` | 15 | Hikari pool size |
+| `PORT` | 8080 | Backend HTTP port |
+| `SCHEDULER_ENABLED` | true | Turn background collection on or off |
+| `HIGH_PRIORITY_INTERVAL_MS` | 180000 | Breaking-news feeds, GDELT, USGS, GDACS |
+| `GENERAL_INTERVAL_MS` | 720000 | All other feeds |
+| `TRENDING_INTERVAL_MS` | 1800000 | Trending recalculation |
+| `MAINTENANCE_INTERVAL_MS` | 900000 | Re-rank, catch up on summaries, rebuild map |
+| `ARCHIVAL_CRON` | `0 30 3 * * *` | Daily archival job |
+| `ARCHIVE_AFTER_DAYS` / `DELETE_AFTER_DAYS` | 7 / 60 | Hide from feeds / delete |
+| `ANTHROPIC_API_KEY` | *(empty)* | Enables AI summaries and categorization |
+| `ANTHROPIC_MODEL` | `claude-opus-5-5` | Claude model ID |
+| `AI_MAX_SUMMARIES_PER_RUN` | 40 | Cost cap per run |
+| `AI_MAX_SAME_EVENT_CHECKS_PER_RUN` | 40 | Cost cap for borderline clustering checks |
+| `NEWSAPI_KEY` / `NEWSAPI_COUNTRIES` | *(empty)* / `us,gb,ca,in,au` | Enables NewsAPI top headlines |
+| `BREAKING_MIN_PUBLISHERS` | 3 | Independent publishers required for "breaking" |
+| `ADMIN_TOKEN` | *(empty = admin API off)* | `X-Admin-Token` header for `/api/admin/*` |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | CORS origins (only needed if the browser calls the backend directly) |
+| `RATE_LIMIT_PER_MINUTE` | 240 | Per-IP API rate limit |
+
+Frontend: `BACKEND_URL` is the target of the `/api` rewrite and is fixed **at build time** (Docker build arg). Optionally set `NEXT_PUBLIC_STREAM_URL` to connect the SSE stream directly to the backend instead of through the proxy.
+
+## News sources and licensing
+
+Sources are rows in the `news_source` table, seeded by `V3__seed_sources.sql` with 58 feeds. They can be managed at runtime through the admin API.
+
+| Provider | What we use | Notes |
+|---|---|---|
+| Publisher RSS (BBC, Guardian, Al Jazeera, NYT, NPR, CBC, Global News, The Hindu, Indian Express, Hindustan Times, ABC Australia, CNBC, TechCrunch, Ars Technica, BleepingComputer, NASA) | Headline, short description, link, image URL, date | Publishers provide RSS for this kind of headline-and-link use. Check each publisher's feed terms before commercial deployment, and remove any feed whose terms don't fit your use. |
+| GDELT DOC 2.0 API | Article list (title, URL, domain, date) | Open data with attribution to the GDELT Project |
+| NewsAPI.org | Top headlines | The free plan is for development only; production needs a paid plan |
+| USGS Earthquake feed (M4.5+, past day) | Coordinates, magnitude | U.S. public domain |
+| GDACS RSS | Disaster alerts with coordinates | Joint UN/EC system; attribute GDACS |
+
+WhatsNewPeeps never scrapes article pages and never stores or displays full article text. It shows headlines, short descriptions or AI summaries, and always links to the original publisher. Images are hot-linked over https with `referrerpolicy="no-referrer"` and are not re-hosted.
+
+### Admin API
+
+Enabled only when `ADMIN_TOKEN` is set.
+
+```bash
+curl -H "X-Admin-Token: $ADMIN_TOKEN" localhost:8080/api/admin/sources                    # list + health
+curl -X POST -H "X-Admin-Token: $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+     -d '{"name":"Example","website":"https://example.com","feedUrl":"https://example.com/rss","sourceType":"RSS","priority":"NORMAL","credibilityWeight":0.8}' \
+     localhost:8080/api/admin/sources                                                      # add
+curl -X PATCH -H "X-Admin-Token: $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"active":false}' \
+     localhost:8080/api/admin/sources/12                                                   # disable
+curl -X POST -H "X-Admin-Token: $ADMIN_TOKEN" localhost:8080/api/admin/ingest             # run all sources now
+```
+
+Public status: `GET /api/status` returns the last successful update, staleness, provider health and AI state.
+
+## Security
+
+- External API calls happen only in the backend. Keys come from the environment and never appear in frontend code or responses.
+- Feed XML is parsed with DOCTYPE and external entities disabled (XXE-safe). Responses are capped at 5 MB.
+- All feed text is converted to plain text with Jsoup. React renders it as text only, with no `dangerouslySetInnerHTML`. Map popups are built with `textContent`.
+- Only `http(s)` URLs without credentials are stored and rendered. Image URLs must be https. External links use `rel="noopener noreferrer nofollow"`.
+- Feed and article content is treated as untrusted data. In AI prompts it is wrapped in a delimited block, with an explicit instruction never to follow instructions found inside it.
+- Request parameters are validated with bean-validation patterns. SQL uses bound parameters only.
+- Per-IP rate limiting. The `/api/admin` endpoints use a constant-time token comparison. Error responses are generic.
+- The frontend sends a strict CSP (`script-src 'self'`, `connect-src 'self'`, `frame-ancestors 'none'`) and the usual hardening headers.
+
+## Reliability
+
+Each source tracks its last attempt, last success, last error, consecutive failures and an exponential backoff window. Failures in one provider never block the others. The HTTP layer retries transient errors, honours `Retry-After` on 429/503, and uses ETag/Last-Modified conditional requests. When the AI provider rate-limits or rejects the key, AI calls pause and summaries fall back to excerpts. They are never invented.
+
+## End-to-end test harness
+
+`tools/e2e` runs the full pipeline offline against clearly labelled synthetic feeds. Every fixture title starts with `[TEST]`. Use it only in a separate database.
+
+```bash
+python3 tools/e2e/make_feeds.py /tmp/feeds && (cd /tmp/feeds && python3 -m http.server 8099 --bind 127.0.0.1) &
+createdb whatsnewpeeps_e2e
+DATABASE_URL=jdbc:postgresql://localhost:5432/whatsnewpeeps_e2e SCHEDULER_ENABLED=false java -jar backend/target/*.jar  # migrate, then stop
+psql whatsnewpeeps_e2e -f tools/e2e/setup_db.sql        # disables real sources, adds the 3 fixture feeds
+DATABASE_URL=... PORT=8081 HIGH_PRIORITY_INTERVAL_MS=20000 java -jar backend/target/*.jar
+python3 tools/e2e/make_feeds.py /tmp/feeds --extra       # adds a new item: watch it appear in the open page without reloading
+```
+
+## Regenerating map data
+
+`tools/build_geo.py` builds `backend/src/main/resources/geo/countries.json` (237 countries with aliases, demonyms, capitals and major cities, used for country tagging) and `frontend/public/geo/countries.geojson` from Natural Earth 1:50m Admin 0 boundaries (public domain).

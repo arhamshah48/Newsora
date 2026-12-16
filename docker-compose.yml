@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whatsnewpeeps}
+      POSTGRES_USER: ${POSTGRES_USER:-whatsnewpeeps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-whatsnewpeeps}
+      DATABASE_USER: ${POSTGRES_USER:-whatsnewpeeps}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      PORT: 8080
+    # Not published: the browser reaches the API only through the frontend's /api proxy.
+    expose: ["8080"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

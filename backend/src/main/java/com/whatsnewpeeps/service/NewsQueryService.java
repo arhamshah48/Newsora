@@ -171,7 +171,9 @@ public class NewsQueryService {
 
     public List<StoryDto> breakingAndDeveloping() {
         List<StoryCluster> list = new ArrayList<>(clusters.breaking(PageRequest.of(0, 20)));
-        for (StoryCluster c : clusters.developing(hoursAgo(24), PageRequest.of(0, 30))) if (!list.contains(c)) list.add(c);
+        Set<Long> seen = new HashSet<>();
+        list.forEach(c -> seen.add(c.id));
+        for (StoryCluster c : clusters.developing(hoursAgo(24), PageRequest.of(0, 30))) if (seen.add(c.id)) list.add(c);
         return mapper.stories(list);
     }
 

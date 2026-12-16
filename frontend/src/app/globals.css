@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. Dark is the default; .light switches palettes. RGB triplets for Tailwind alpha support. */
+:root {
+  --bg: 10 12 15;
+  --surface: 17 20 25;
+  --raised: 24 28 34;
+  --line: 37 42 50;
+  --ink: 238 241 245;
+  --muted: 154 163 174;
+  --faint: 105 114 126;
+  --accent: 56 189 248;
+  --breaking: 239 68 68;
+  --developing: 245 158 11;
+  color-scheme: dark;
+}
+.light {
+  --bg: 250 250 249;
+  --surface: 255 255 255;
+  --raised: 244 245 246;
+  --line: 226 228 232;
+  --ink: 17 20 24;
+  --muted: 82 90 102;
+  --faint: 128 136 148;
+  --accent: 2 132 199;
+  --breaking: 220 38 38;
+  --developing: 180 105 6;
+  color-scheme: light;
+}
+
+html, body { background: rgb(var(--bg)); color: rgb(var(--ink)); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-md; }
+  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[0.12em] text-muted; }
+  .headline { @apply font-serif font-semibold tracking-tight text-ink; }
+  .link-quiet { @apply hover:text-accent transition-colors; }
+  .btn { @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink hover:bg-raised transition-colors disabled:opacity-50; }
+  .btn-primary { @apply inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-black hover:opacity-90 transition-opacity; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-muted hover:text-ink hover:border-faint transition-colors; }
+  .skeleton { @apply rounded bg-raised; background-image: linear-gradient(90deg, transparent, rgb(var(--line) / .6), transparent); background-size: 400px 100%; background-repeat: no-repeat; animation: shimmer 1.4s linear infinite; }
+}
+
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* MapLibre popup restyle */
+.maplibregl-popup-content { background: rgb(var(--surface)) !important; color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 6px !important; padding: 10px 12px !important; box-shadow: 0 8px 24px rgb(0 0 0 / .35) !important; font-family: var(--font-sans); }
+.maplibregl-popup-tip { display: none !important; }
+.maplibregl-popup-close-button { color: rgb(var(--muted)); font-size: 16px; right: 4px !important; top: 2px !important; }
+.maplibregl-ctrl-group { background: rgb(var(--surface)) !important; border: 1px solid rgb(var(--line)); box-shadow: none !important; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid rgb(var(--line)) !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(var(--map-ctrl-invert, 1)); }
+.light .maplibregl-ctrl-group button .maplibregl-ctrl-icon { --map-ctrl-invert: 0; }
+.maplibregl-ctrl-attrib { background: rgb(var(--surface) / .8) !important; color: rgb(var(--faint)); font-size: 10px; }
+.maplibregl-ctrl-attrib a { color: rgb(var(--muted)) !important; }

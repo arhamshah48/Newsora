@@ -62,9 +62,10 @@ public class DtoMapper {
         Map<Long, List<Article>> members = articles.findByStoryClusterIdIn(ids).stream()
                 .collect(Collectors.groupingBy(a -> a.storyClusterId));
         Map<Long, Double> cred = sources.findAll().stream().collect(Collectors.toMap(s -> s.id, s -> s.credibilityWeight));
-        Map<Long, StoryCluster> byId = list.stream().collect(Collectors.toMap(c -> c.id, Function.identity(), (x, y) -> x));
+        Map<Long, StoryCluster> byId = list.stream().collect(Collectors.toMap(c -> c.id, Function.identity(), (x, y) -> x, java.util.LinkedHashMap::new));
         List<Article> leads = new ArrayList<>();
         Map<Long, Article> leadByCluster = new HashMap<>();
+        list = new ArrayList<>(byId.values());
         for (StoryCluster c : list) {
             List<Article> m = new ArrayList<>(members.getOrDefault(c.id, List.of()));
             if (m.isEmpty()) continue;
@@ -73,7 +74,7 @@ public class DtoMapper {
             leadByCluster.put(c.id, lead);
             leads.add(lead);
         }
-        Map<Long, ArticleDto> leadDtos = articles(leads).stream().collect(Collectors.toMap(ArticleDto::id, Function.identity()));
+        Map<Long, ArticleDto> leadDtos = articles(leads).stream().collect(Collectors.toMap(ArticleDto::id, Function.identity(), (x, y) -> x));
         List<StoryDto> out = new ArrayList<>();
         for (StoryCluster c : list) {
             List<Article> m = members.getOrDefault(c.id, List.of());
