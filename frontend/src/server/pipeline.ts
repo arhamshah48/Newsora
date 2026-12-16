@@ -317,8 +317,8 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
   let target: number | null = null;
   if (q) {
     const since = new Date(a.published_at.getTime() - config.ranking.clusterWindowHours * HOUR);
-    const candidates = await db<{ id: number; title: string; description: string | null; publisher: string; published_at: Date; story_cluster_id: number }[]>`
-      select id, title, description, publisher, published_at, story_cluster_id from article
+    const candidates = await db<{ id: number; title: string; description: string | null; publisher: string; published_at: Date; story_cluster_id: number; country: string | null }[]>`
+      select id, title, description, publisher, published_at, story_cluster_id, country from article
       where published_at > ${since} and id <> ${a.id} and story_cluster_id is not null
         and search_tsv @@ to_tsquery('english', ${q})
       order by ts_rank(search_tsv, to_tsquery('english', ${q})) desc limit 40`;
@@ -329,6 +329,7 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
       const s = similarity(sig, signature(c.title, c.description, GEO_TOKENS));
       if (s > best) { best = s; bestRow = c; }
     }
+    if (bestRow && !(await coherent(db, sig, best, fields.country, bestRow))) bestRow = null;
     if (bestRow) {
       if (best >= config.ranking.clusterThreshold) {
         target = bestRow.story_cluster_id;
@@ -349,6 +350,19 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
             ${fields.summary}, ${fields.summary ? "EXCERPT" : null})
     returning id`;
   return row.id;
+}
+
+/**
+ * Guards against chaining (A~B, B~C, so A joins C's story although A and C are different events):
+ * the report must also share distinctive terms with the story's current headline, and reports centred
+ * on different countries need a much stronger match.
+ */
+async function coherent(db: Sql, sig: ReturnType<typeof signature>, best: number, country: string | null,
+  candidate: { story_cluster_id: number; country: string | null }): Promise<boolean> {
+  if (country && candidate.country && country !== candidate.country && best < 0.6) return false;
+  const [c] = await db<{ primary_headline: string }[]>`select primary_headline from story_cluster where id = ${candidate.story_cluster_id}`;
+  if (!c) return false;
+  return similarity(sig, signature(c.primary_headline, null, GEO_TOKENS)) > 0;
 }
 
 function mostCommon<T>(items: T[], f: (t: T) => string | null | undefined): string | null {

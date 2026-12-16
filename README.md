@@ -32,8 +32,11 @@ GDACS disaster alerts ─┘    backoff,        │ → rank (breaking/developin
 ## Repository layout
 
 ```
-backend/    Spring Boot 3.5 (Java 21) – ingestion, processing, REST + SSE, Flyway migrations
 frontend/   Next.js 15 (App Router, React 19, TypeScript, Tailwind, React Query, MapLibre)
+  src/app/api/   API route handlers (the serverless backend used on Vercel)
+  src/server/    ingestion pipeline, queries, providers, AI, Postgres access (server-only)
+  db/migrations/ SQL schema + seed data for the serverless backend (schema "wnp")
+backend/    Spring Boot 3.5 (Java 21) – the same pipeline as a long-running service (Docker / self-hosting)
 tools/      build_geo.py (country gazetteer + GeoJSON from Natural Earth), e2e/ fixture harness
 docker-compose.yml, .env.example
 ```
@@ -48,6 +51,52 @@ docker compose up --build
 Open http://localhost:3000. The first ingestion run starts a few seconds after the backend boots, and the page fills in automatically.
 
 Only the frontend port is published. The browser talks to the backend through the frontend's `/api` proxy, so API keys never reach the client.
+
+## Deploying to Vercel + Supabase
+
+The production deployment runs entirely on Vercel and Supabase: the Next.js app serves both pages and
+the API (`frontend/src/app/api`), and Postgres lives in Supabase.
+
+1. **Database.** In a Supabase project, apply `frontend/db/migrations/*.sql` in order. Tables go in a
+   private schema `wnp` that the Supabase Data API does not expose. Create a login role for the app
+   with access to that schema only:
+   ```sql
+   create role wnp_app login password '<long random password>';
+   grant usage on schema wnp to wnp_app;
+   grant select, insert, update, delete on all tables in schema wnp to wnp_app;
+   grant usage, select, update on all sequences in schema wnp to wnp_app;
+   alter role wnp_app set search_path = wnp;
+   ```
+2. **Vercel project.** Import the repository with root directory `frontend`, then set environment
+   variables (Production):
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | Transaction pooler URL: `postgresql://wnp_app.<project-ref>:<password>@<pooler-host>:6543/postgres`. Copy the host from Supabase's **Connect → Transaction pooler**; it differs between projects (`aws-0-…`, `aws-1-…`, `aws-2-…`). |
+   | `CRON_SECRET` | Random string of at least 16 characters. Required by `/api/cron/ingest`. |
+   | `ADMIN_TOKEN` | Optional. Enables `/api/admin/*`. |
+   | `ANTHROPIC_API_KEY` | Optional. Enables AI summaries (`ANTHROPIC_MODEL` defaults to `claude-opus-5-5`). |
+   | `NEWSAPI_KEY` | Optional. Registers NewsAPI sources. |
+3. **Schedule.** Vercel Hobby crons run at most once a day (`vercel.json` keeps one as a backstop), so
+   Supabase `pg_cron` + `pg_net` calls the ingestion endpoint every 5 minutes. Keep the secret in Vault:
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   select vault.create_secret('<CRON_SECRET>', 'wnp_cron_secret');
+   select cron.schedule('wnp-ingest', '*/5 * * * *', $$
+     select net.http_post(
+       url := 'https://<your-app>.vercel.app/api/cron/ingest',
+       headers := jsonb_build_object('Content-Type', 'application/json',
+         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'wnp_cron_secret')),
+       body := '{}'::jsonb, timeout_milliseconds := 300000);
+   $$);
+   ```
+
+Each call fetches only the sources whose interval has elapsed (high-priority every 3 minutes, others
+every 12), processes new articles within a time budget, and re-ranks stories. Trending is recalculated
+every 30 minutes and archival runs daily. A row lock in `wnp.job_lock` prevents overlapping runs. The
+browser polls `/api/status` every 30 seconds and refetches when a new collection has finished.
+
+Free Supabase projects can be paused after a period of low activity; the 5-minute ingestion should keep the database in use, but check the project if updates stop.
 
 ## Local development
 
