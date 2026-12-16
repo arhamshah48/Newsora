@@ -1,0 +1,93 @@
+# WhatsNewPeeps backend configuration. Every value can be overridden with an environment variable
+# (Spring relaxed binding, e.g. app.schedule.general-ms -> APP_SCHEDULE_GENERAL_MS). See README.
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+  compression:
+    enabled: true
+    mime-types: application/json
+  shutdown: graceful
+
+spring:
+  application:
+    name: whatsnewpeeps
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/whatsnewpeeps}
+    username: ${DATABASE_USER:whatsnewpeeps}
+    password: ${DATABASE_PASSWORD:whatsnewpeeps}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:15}
+      minimum-idle: 2
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  cache:
+    cache-names: home,trending,category,country,region,map
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=60s
+  task:
+    scheduling:
+      pool:
+        size: 4
+  mvc:
+    async:
+      request-timeout: -1
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  schedule:
+    enabled: ${SCHEDULER_ENABLED:true}
+    initial-delay-ms: 5000
+    high-priority-ms: ${HIGH_PRIORITY_INTERVAL_MS:180000}   # 3 min: wire/top-story feeds + hazard feeds
+    general-ms: ${GENERAL_INTERVAL_MS:720000}               # 12 min: everything else
+    trending-ms: ${TRENDING_INTERVAL_MS:1800000}            # 30 min
+    maintenance-ms: ${MAINTENANCE_INTERVAL_MS:900000}       # 15 min: re-rank, breaking expiry, AI catch-up
+    archival-cron: ${ARCHIVAL_CRON:0 30 3 * * *}            # daily
+  ingestion:
+    fetch-threads: 6
+    max-retries: 3
+    max-items-per-feed: 60
+    max-item-age-hours: 72
+    archive-after-days: ${ARCHIVE_AFTER_DAYS:7}
+    delete-after-days: ${DELETE_AFTER_DAYS:60}
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-opus-5-5}
+    max-cluster-summaries-per-run: ${AI_MAX_SUMMARIES_PER_RUN:40}
+    max-same-event-checks-per-run: ${AI_MAX_SAME_EVENT_CHECKS_PER_RUN:40}
+  ranking:
+    breaking-min-publishers: ${BREAKING_MIN_PUBLISHERS:3}
+    breaking-window-hours: 3
+    breaking-max-age-hours: 6
+    cluster-threshold: 0.42
+    cluster-borderline: 0.30
+    cluster-window-hours: 48
+  security:
+    admin-token: ${ADMIN_TOKEN:}
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
+    requests-per-minute: ${RATE_LIMIT_PER_MINUTE:240}
+  providers:
+    news-api-key: ${NEWSAPI_KEY:}
+    news-api-countries: ${NEWSAPI_COUNTRIES:us,gb,ca,in,au}
+
+logging:
+  level:
+    com.whatsnewpeeps: INFO
+    org.hibernate.SQL: WARN

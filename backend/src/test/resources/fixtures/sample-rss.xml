@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST FIXTURE: synthetic feed used only by unit tests. Not real news. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Fixture Feed</title>
+    <link>https://example.org</link>
+    <description>Synthetic test feed</description>
+    <item>
+      <title>Test headline about a flood in Kenya</title>
+      <link>https://example.org/news/1?utm_source=rss</link>
+      <guid>fixture-1</guid>
+      <description><![CDATA[<p>Synthetic description. <script>alert('x')</script><b>Bold</b> text.</p>]]></description>
+      <pubDate>Wed, 16 Dec 2026 10:00:00 GMT</pubDate>
+      <media:thumbnail url="https://example.org/small.jpg" width="240"/>
+      <media:thumbnail url="https://example.org/large.jpg" width="1024"/>
+    </item>
+    <item>
+      <title>Second synthetic item</title>
+      <link>https://example.org/news/2</link>
+      <description>Plain description.</description>
+      <enclosure url="https://example.org/enc.jpg" type="image/jpeg" length="1"/>
+    </item>
+  </channel>
+</rss>

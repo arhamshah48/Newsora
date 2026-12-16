@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST FIXTURE: synthetic GDACS-shaped feed. Not real alerts. -->
+<rss version="2.0" xmlns:gdacs="http://www.gdacs.org" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#">
+  <channel><title>GDACS fixture</title>
+    <item><title>Test cyclone alert</title><link>https://example.org/tc</link><guid>TC1</guid>
+      <pubDate>Wed, 16 Dec 2026 09:00:00 GMT</pubDate>
+      <gdacs:eventtype>TC</gdacs:eventtype><gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <geo:Point><geo:lat>-18.5</geo:lat><geo:long>47.5</geo:long></geo:Point></item>
+    <item><title>Test earthquake (skipped, USGS covers these)</title><link>https://example.org/eq</link><guid>EQ1</guid>
+      <gdacs:eventtype>EQ</gdacs:eventtype><gdacs:alertlevel>Green</gdacs:alertlevel>
+      <geo:Point><geo:lat>1</geo:lat><geo:long>2</geo:long></geo:Point></item>
+  </channel>
+</rss>

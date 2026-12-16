@@ -1,0 +1,2787 @@
+[
+{
+"iso2": "AD",
+"name": "Andorra",
+"region": "europe",
+"lat": 42.5476,
+"lon": 1.5394,
+"aliases": [
+"Andorra"
+]
+},
+{
+"iso2": "AE",
+"name": "United Arab Emirates",
+"region": "middle-east",
+"lat": 23.4663,
+"lon": 54.5473,
+"aliases": [
+"Abu Dhabi",
+"Dubai",
+"Emirati",
+"UAE",
+"United Arab Emirates"
+]
+},
+{
+"iso2": "AF",
+"name": "Afghanistan",
+"region": "asia-pacific",
+"lat": 34.1643,
+"lon": 66.4966,
+"aliases": [
+"Afghan",
+"Afghanistan",
+"Kabul",
+"Taliban"
+]
+},
+{
+"iso2": "AG",
+"name": "Antigua and Barbuda",
+"region": "latin-america",
+"lat": 17.3522,
+"lon": -61.7906,
+"aliases": [
+"Antigua and Barbuda"
+]
+},
+{
+"iso2": "AI",
+"name": "Anguilla",
+"region": "latin-america",
+"lat": 18.243,
+"lon": -63.0264,
+"aliases": [
+"Anguilla"
+]
+},
+{
+"iso2": "AL",
+"name": "Albania",
+"region": "europe",
+"lat": 40.6549,
+"lon": 20.1138,
+"aliases": [
+"Albania"
+]
+},
+{
+"iso2": "AM",
+"name": "Armenia",
+"region": "europe",
+"lat": 40.4591,
+"lon": 44.8006,
+"aliases": [
+"Armenia",
+"Armenian",
+"Yerevan"
+]
+},
+{
+"iso2": "AO",
+"name": "Angola",
+"region": "africa",
+"lat": -12.1828,
+"lon": 17.9842,
+"aliases": [
+"Angola"
+]
+},
+{
+"iso2": "AQ",
+"name": "Antarctica",
+"region": null,
+"lat": -79.8432,
+"lon": 35.8855,
+"aliases": [
+"Antarctica"
+]
+},
+{
+"iso2": "AR",
+"name": "Argentina",
+"region": "latin-america",
+"lat": -33.5012,
+"lon": -64.1733,
+"aliases": [
+"Argentina",
+"Argentine",
+"Argentinian",
+"Buenos Aires"
+]
+},
+{
+"iso2": "AS",
+"name": "American Samoa",
+"region": "asia-pacific",
+"lat": -14.3267,
+"lon": -170.7472,
+"aliases": [
+"American Samoa"
+]
+},
+{
+"iso2": "AT",
+"name": "Austria",
+"region": "europe",
+"lat": 47.5189,
+"lon": 14.1305,
+"aliases": [
+"Austria",
+"Austrian",
+"Vienna"
+]
+},
+{
+"iso2": "AU",
+"name": "Australia",
+"region": "asia-pacific",
+"lat": -24.1295,
+"lon": 134.0497,
+"aliases": [
+"Australia",
+"Australian",
+"Australians",
+"Brisbane",
+"Canberra",
+"Melbourne",
+"New South Wales",
+"Perth",
+"Queensland",
+"Sydney",
+"Victoria state"
+]
+},
+{
+"iso2": "AW",
+"name": "Aruba",
+"region": "latin-america",
+"lat": 12.5174,
+"lon": -69.9728,
+"aliases": [
+"Aruba"
+]
+},
+{
+"iso2": "AX",
+"name": "Åland",
+"region": "europe",
+"lat": 60.1565,
+"lon": 19.8697,
+"aliases": [
+"Åland"
+]
+},
+{
+"iso2": "AZ",
+"name": "Azerbaijan",
+"region": "europe",
+"lat": 40.4024,
+"lon": 47.211,
+"aliases": [
+"Azerbaijan",
+"Azerbaijani",
+"Baku"
+]
+},
+{
+"iso2": "BA",
+"name": "Bosnia and Herzegovina",
+"region": "europe",
+"lat": 44.0911,
+"lon": 18.0684,
+"aliases": [
+"Bosnia and Herzegovina"
+]
+},
+{
+"iso2": "BB",
+"name": "Barbados",
+"region": "latin-america",
+"lat": 13.1637,
+"lon": -59.569,
+"aliases": [
+"Barbados"
+]
+},
+{
+"iso2": "BD",
+"name": "Bangladesh",
+"region": "asia-pacific",
+"lat": 24.215,
+"lon": 89.685,
+"aliases": [
+"Bangladesh",
+"Bangladeshi",
+"Dhaka"
+]
+},
+{
+"iso2": "BE",
+"name": "Belgium",
+"region": "europe",
+"lat": 50.7854,
+"lon": 4.8004,
+"aliases": [
+"Belgian",
+"Belgium",
+"Brussels"
+]
+},
+{
+"iso2": "BF",
+"name": "Burkina Faso",
+"region": "africa",
+"lat": 12.673,
+"lon": -1.3639,
+"aliases": [
+"Burkina Faso"
+]
+},
+{
+"iso2": "BG",
+"name": "Bulgaria",
+"region": "europe",
+"lat": 42.5088,
+"lon": 25.1571,
+"aliases": [
+"Bulgaria"
+]
+},
+{
+"iso2": "BH",
+"name": "Bahrain",
+"region": "middle-east",
+"lat": 26.056,
+"lon": 50.5548,
+"aliases": [
+"Bahrain",
+"Bahraini"
+]
+},
+{
+"iso2": "BI",
+"name": "Burundi",
+"region": "africa",
+"lat": -3.3328,
+"lon": 29.9171,
+"aliases": [
+"Burundi"
+]
+},
+{
+"iso2": "BJ",
+"name": "Benin",
+"region": "africa",
+"lat": 10.3248,
+"lon": 2.352,
+"aliases": [
+"Benin"
+]
+},
+{
+"iso2": "BL",
+"name": "Saint Barthélemy",
+"region": "latin-america",
+"lat": 17.902,
+"lon": -62.8332,
+"aliases": [
+"Saint Barthélemy",
+"St-Barthélemy"
+]
+},
+{
+"iso2": "BM",
+"name": "Bermuda",
+"region": "latin-america",
+"lat": 32.2966,
+"lon": -64.7636,
+"aliases": [
+"Bermuda"
+]
+},
+{
+"iso2": "BN",
+"name": "Brunei",
+"region": "asia-pacific",
+"lat": 4.4483,
+"lon": 114.5519,
+"aliases": [
+"Brunei"
+]
+},
+{
+"iso2": "BO",
+"name": "Bolivia",
+"region": "latin-america",
+"lat": -16.666,
+"lon": -64.5934,
+"aliases": [
+"Bolivia",
+"Bolivian"
+]
+},
+{
+"iso2": "BR",
+"name": "Brazil",
+"region": "latin-america",
+"lat": -12.0987,
+"lon": -49.5594,
+"aliases": [
+"Brasilia",
+"Brasília",
+"Brazil",
+"Brazilian",
+"Rio de Janeiro",
+"Sao Paulo",
+"São Paulo"
+]
+},
+{
+"iso2": "BS",
+"name": "The Bahamas",
+"region": "latin-america",
+"lat": 26.4018,
+"lon": -77.1467,
+"aliases": [
+"Bahamas",
+"The Bahamas"
+]
+},
+{
+"iso2": "BT",
+"name": "Bhutan",
+"region": "asia-pacific",
+"lat": 27.5367,
+"lon": 90.0403,
+"aliases": [
+"Bhutan"
+]
+},
+{
+"iso2": "BW",
+"name": "Botswana",
+"region": "africa",
+"lat": -22.1026,
+"lon": 24.1792,
+"aliases": [
+"Botswana"
+]
+},
+{
+"iso2": "BY",
+"name": "Belarus",
+"region": "europe",
+"lat": 53.8219,
+"lon": 28.4177,
+"aliases": [
+"Belarus",
+"Belarusian",
+"Minsk"
+]
+},
+{
+"iso2": "BZ",
+"name": "Belize",
+"region": "latin-america",
+"lat": 17.2021,
+"lon": -88.713,
+"aliases": [
+"Belize"
+]
+},
+{
+"iso2": "CA",
+"name": "Canada",
+"region": "north-america",
+"lat": 60.3243,
+"lon": -101.9107,
+"aliases": [
+"Alberta",
+"British Columbia",
+"Calgary",
+"Canada",
+"Canadian",
+"Canadians",
+"Edmonton",
+"Halifax",
+"Manitoba",
+"Montreal",
+"New Brunswick",
+"Newfoundland",
+"Nova Scotia",
+"Ontario",
+"Ottawa",
+"Quebec",
+"Saskatchewan",
+"Toronto",
+"Vancouver",
+"Winnipeg"
+]
+},
+{
+"iso2": "CD",
+"name": "DR Congo",
+"region": "africa",
+"lat": -1.8582,
+"lon": 23.4588,
+"aliases": [
+"Congo",
+"DR Congo",
+"DRC",
+"Democratic Republic of Congo",
+"Democratic Republic of the Congo",
+"Goma",
+"Kinshasa"
+]
+},
+{
+"iso2": "CF",
+"name": "Central African Republic",
+"region": "africa",
+"lat": 6.9897,
+"lon": 20.9069,
+"aliases": [
+"Central African Republic"
+]
+},
+{
+"iso2": "CG",
+"name": "Republic of the Congo",
+"region": "africa",
+"lat": 0.1423,
+"lon": 15.9005,
+"aliases": [
+"Brazzaville",
+"Congo",
+"Congo-Brazzaville",
+"Republic of Congo",
+"Republic of the Congo"
+]
+},
+{
+"iso2": "CH",
+"name": "Switzerland",
+"region": "europe",
+"lat": 46.7191,
+"lon": 7.464,
+"aliases": [
+"Bern",
+"Davos",
+"Geneva",
+"Swiss",
+"Switzerland",
+"Zurich"
+]
+},
+{
+"iso2": "CI",
+"name": "Ivory Coast",
+"region": "africa",
+"lat": 7.4914,
+"lon": -5.5686,
+"aliases": [
+"Côte d'Ivoire",
+"Ivory Coast"
+]
+},
+{
+"iso2": "CK",
+"name": "Cook Islands",
+"region": "asia-pacific",
+"lat": -21.216,
+"lon": -159.7857,
+"aliases": [
+"Cook Islands"
+]
+},
+{
+"iso2": "CL",
+"name": "Chile",
+"region": "latin-america",
+"lat": -38.1518,
+"lon": -72.3189,
+"aliases": [
+"Chile",
+"Chilean",
+"Santiago"
+]
+},
+{
+"iso2": "CM",
+"name": "Cameroon",
+"region": "africa",
+"lat": 4.585,
+"lon": 12.4735,
+"aliases": [
+"Cameroon",
+"Cameroonian"
+]
+},
+{
+"iso2": "CN",
+"name": "People's Republic of China",
+"region": "asia-pacific",
+"lat": 32.4982,
+"lon": 106.3373,
+"aliases": [
+"Beijing",
+"China",
+"Chinese",
+"Guangzhou",
+"Hong Kong",
+"People's Republic of China",
+"Shanghai",
+"Shenzhen",
+"Tibet",
+"Wuhan",
+"Xinjiang"
+]
+},
+{
+"iso2": "CN-TW",
+"name": "Taiwan",
+"region": "asia-pacific",
+"lat": 23.6524,
+"lon": 120.8682,
+"aliases": [
+"Taiwan"
+]
+},
+{
+"iso2": "CO",
+"name": "Colombia",
+"region": "latin-america",
+"lat": 3.3731,
+"lon": -73.1743,
+"aliases": [
+"Bogota",
+"Bogotá",
+"Colombia",
+"Colombian"
+]
+},
+{
+"iso2": "CR",
+"name": "Costa Rica",
+"region": "latin-america",
+"lat": 10.0651,
+"lon": -84.0779,
+"aliases": [
+"Costa Rica"
+]
+},
+{
+"iso2": "CU",
+"name": "Cuba",
+"region": "latin-america",
+"lat": 21.334,
+"lon": -77.9759,
+"aliases": [
+"Cuba",
+"Cuban",
+"Havana"
+]
+},
+{
+"iso2": "CV",
+"name": "Cape Verde",
+"region": "africa",
+"lat": 15.0748,
+"lon": -23.6394,
+"aliases": [
+"Cabo Verde",
+"Cape Verde"
+]
+},
+{
+"iso2": "CW",
+"name": "Curaçao",
+"region": "latin-america",
+"lat": 12.145,
+"lon": -68.9206,
+"aliases": [
+"Curaçao"
+]
+},
+{
+"iso2": "CY",
+"name": "Cyprus",
+"region": "europe",
+"lat": 34.9133,
+"lon": 33.0842,
+"aliases": [
+"Cyprus"
+]
+},
+{
+"iso2": "CZ",
+"name": "Czechia",
+"region": "europe",
+"lat": 49.8824,
+"lon": 15.3776,
+"aliases": [
+"Czech",
+"Czech Republic",
+"Czechia",
+"Prague"
+]
+},
+{
+"iso2": "DE",
+"name": "Germany",
+"region": "europe",
+"lat": 50.9617,
+"lon": 9.6783,
+"aliases": [
+"Berlin",
+"Bundestag",
+"Frankfurt",
+"German",
+"Germans",
+"Germany",
+"Hamburg",
+"Munich"
+]
+},
+{
+"iso2": "DJ",
+"name": "Djibouti",
+"region": "africa",
+"lat": 11.9763,
+"lon": 42.4988,
+"aliases": [
+"Djibouti"
+]
+},
+{
+"iso2": "DK",
+"name": "Denmark",
+"region": "europe",
+"lat": 55.967,
+"lon": 9.0182,
+"aliases": [
+"Copenhagen",
+"Danish",
+"Denmark"
+]
+},
+{
+"iso2": "DM",
+"name": "Dominica",
+"region": "latin-america",
+"lat": 15.4588,
+"lon": -61.345,
+"aliases": [
+"Dominica"
+]
+},
+{
+"iso2": "DO",
+"name": "Dominican Republic",
+"region": "latin-america",
+"lat": 19.1041,
+"lon": -70.654,
+"aliases": [
+"Dominican Republic"
+]
+},
+{
+"iso2": "DZ",
+"name": "Algeria",
+"region": "africa",
+"lat": 27.3974,
+"lon": 2.8082,
+"aliases": [
+"Algeria",
+"Algerian",
+"Algiers"
+]
+},
+{
+"iso2": "EC",
+"name": "Ecuador",
+"region": "latin-america",
+"lat": -1.2591,
+"lon": -78.1884,
+"aliases": [
+"Ecuador",
+"Ecuadorian",
+"Quito"
+]
+},
+{
+"iso2": "EE",
+"name": "Estonia",
+"region": "europe",
+"lat": 58.7249,
+"lon": 25.8671,
+"aliases": [
+"Estonia"
+]
+},
+{
+"iso2": "EG",
+"name": "Egypt",
+"region": "middle-east",
+"lat": 26.1862,
+"lon": 29.4458,
+"aliases": [
+"Cairo",
+"Egypt",
+"Egyptian",
+"Suez"
+]
+},
+{
+"iso2": "EH",
+"name": "Western Sahara",
+"region": "africa",
+"lat": 23.9676,
+"lon": -12.6303,
+"aliases": [
+"Western Sahara"
+]
+},
+{
+"iso2": "ER",
+"name": "Eritrea",
+"region": "africa",
+"lat": 15.7874,
+"lon": 38.2856,
+"aliases": [
+"Eritrea"
+]
+},
+{
+"iso2": "ES",
+"name": "Spain",
+"region": "europe",
+"lat": 40.091,
+"lon": -3.4647,
+"aliases": [
+"Barcelona",
+"Catalonia",
+"Madrid",
+"Spain",
+"Spanish",
+"Valencia"
+]
+},
+{
+"iso2": "ET",
+"name": "Ethiopia",
+"region": "africa",
+"lat": 8.0328,
+"lon": 39.0886,
+"aliases": [
+"Addis Ababa",
+"Ethiopia",
+"Ethiopian",
+"Tigray"
+]
+},
+{
+"iso2": "FI",
+"name": "Finland",
+"region": "europe",
+"lat": 63.2524,
+"lon": 27.2764,
+"aliases": [
+"Finland",
+"Finnish",
+"Helsinki"
+]
+},
+{
+"iso2": "FJ",
+"name": "Fiji",
+"region": "asia-pacific",
+"lat": -17.8261,
+"lon": 177.9754,
+"aliases": [
+"Fiji"
+]
+},
+{
+"iso2": "FK",
+"name": "Falkland Islands",
+"region": "latin-america",
+"lat": -51.6089,
+"lon": -58.7386,
+"aliases": [
+"Falkland Islands"
+]
+},
+{
+"iso2": "FM",
+"name": "Federated States of Micronesia",
+"region": "asia-pacific",
+"lat": 6.8876,
+"lon": 158.234,
+"aliases": [
+"Federated States of Micronesia",
+"Micronesia"
+]
+},
+{
+"iso2": "FO",
+"name": "Faroe Islands",
+"region": "europe",
+"lat": 62.1856,
+"lon": -7.0584,
+"aliases": [
+"Faroe Islands"
+]
+},
+{
+"iso2": "FR",
+"name": "France",
+"region": "europe",
+"lat": 46.6961,
+"lon": 2.5523,
+"aliases": [
+"Elysee",
+"France",
+"French",
+"Lyon",
+"Marseille",
+"Paris",
+"Élysée"
+]
+},
+{
+"iso2": "GA",
+"name": "Gabon",
+"region": "africa",
+"lat": -0.4377,
+"lon": 11.8359,
+"aliases": [
+"Gabon"
+]
+},
+{
+"iso2": "GB",
+"name": "United Kingdom",
+"region": "europe",
+"lat": 54.4027,
+"lon": -2.1163,
+"aliases": [
+"Birmingham",
+"Britain",
+"British",
+"Downing Street",
+"Edinburgh",
+"England",
+"English",
+"Glasgow",
+"Liverpool",
+"London",
+"Manchester",
+"Northern Ireland",
+"Scotland",
+"Scottish",
+"U.K.",
+"UK",
+"United Kingdom",
+"Wales",
+"Welsh",
+"Westminster"
+]
+},
+{
+"iso2": "GD",
+"name": "Grenada",
+"region": "latin-america",
+"lat": 12.1132,
+"lon": -61.6805,
+"aliases": [
+"Grenada"
+]
+},
+{
+"iso2": "GE",
+"name": "Georgia",
+"region": "europe",
+"lat": 41.8701,
+"lon": 43.7357,
+"aliases": [
+"Tbilisi"
+]
+},
+{
+"iso2": "GG",
+"name": "Guernsey",
+"region": "europe",
+"lat": 49.4635,
+"lon": -2.5617,
+"aliases": [
+"Guernsey"
+]
+},
+{
+"iso2": "GH",
+"name": "Ghana",
+"region": "africa",
+"lat": 7.7176,
+"lon": -1.0369,
+"aliases": [
+"Accra",
+"Ghana",
+"Ghanaian"
+]
+},
+{
+"iso2": "GL",
+"name": "Greenland",
+"region": "europe",
+"lat": 74.3194,
+"lon": -39.3353,
+"aliases": [
+"Greenland",
+"Greenlandic",
+"Nuuk"
+]
+},
+{
+"iso2": "GM",
+"name": "The Gambia",
+"region": "africa",
+"lat": 13.6417,
+"lon": -14.9983,
+"aliases": [
+"Gambia",
+"The Gambia"
+]
+},
+{
+"iso2": "GN",
+"name": "Guinea",
+"region": "africa",
+"lat": 10.6185,
+"lon": -10.0164,
+"aliases": [
+"Guinea"
+]
+},
+{
+"iso2": "GQ",
+"name": "Equatorial Guinea",
+"region": "africa",
+"lat": 2.333,
+"lon": 8.9902,
+"aliases": [
+"Equatorial Guinea"
+]
+},
+{
+"iso2": "GR",
+"name": "Greece",
+"region": "europe",
+"lat": 39.4928,
+"lon": 21.7257,
+"aliases": [
+"Athens",
+"Greece",
+"Greek"
+]
+},
+{
+"iso2": "GS",
+"name": "South Georgia and the South Sandwich Islands",
+"region": "latin-america",
+"lat": -55.6834,
+"lon": -31.0632,
+"aliases": [
+"South Georgia and the South Sandwich Islands"
+]
+},
+{
+"iso2": "GT",
+"name": "Guatemala",
+"region": "latin-america",
+"lat": 14.9821,
+"lon": -90.4971,
+"aliases": [
+"Guatemala"
+]
+},
+{
+"iso2": "GU",
+"name": "Guam",
+"region": "asia-pacific",
+"lat": 13.3542,
+"lon": 144.7036,
+"aliases": [
+"Guam"
+]
+},
+{
+"iso2": "GW",
+"name": "Guinea-Bissau",
+"region": "africa",
+"lat": 12.1637,
+"lon": -14.5241,
+"aliases": [
+"Guinea-Bissau"
+]
+},
+{
+"iso2": "GY",
+"name": "Guyana",
+"region": "latin-america",
+"lat": 5.1243,
+"lon": -58.9426,
+"aliases": [
+"Guyana"
+]
+},
+{
+"iso2": "HK",
+"name": "Hong Kong",
+"region": "asia-pacific",
+"lat": 22.4488,
+"lon": 114.0978,
+"aliases": [
+"Hong Kong"
+]
+},
+{
+"iso2": "HM",
+"name": "Heard Island and McDonald Islands",
+"region": "africa",
+"lat": -53.1035,
+"lon": 73.5052,
+"aliases": [
+"Heard Island and McDonald Islands"
+]
+},
+{
+"iso2": "HN",
+"name": "Honduras",
+"region": "latin-america",
+"lat": 14.7948,
+"lon": -86.8876,
+"aliases": [
+"Honduras"
+]
+},
+{
+"iso2": "HR",
+"name": "Croatia",
+"region": "europe",
+"lat": 45.8058,
+"lon": 16.3724,
+"aliases": [
+"Croatia"
+]
+},
+{
+"iso2": "HT",
+"name": "Haiti",
+"region": "latin-america",
+"lat": 19.2638,
+"lon": -72.2241,
+"aliases": [
+"Haiti",
+"Haitian",
+"Port-au-Prince"
+]
+},
+{
+"iso2": "HU",
+"name": "Hungary",
+"region": "europe",
+"lat": 47.0868,
+"lon": 19.4479,
+"aliases": [
+"Budapest",
+"Hungarian",
+"Hungary"
+]
+},
+{
+"iso2": "ID",
+"name": "Indonesia",
+"region": "asia-pacific",
+"lat": -0.9544,
+"lon": 101.8929,
+"aliases": [
+"Bali",
+"Indonesia",
+"Indonesian",
+"Jakarta"
+]
+},
+{
+"iso2": "IE",
+"name": "Ireland",
+"region": "europe",
+"lat": 53.0787,
+"lon": -7.7986,
+"aliases": [
+"Dublin",
+"Ireland",
+"Irish"
+]
+},
+{
+"iso2": "IL",
+"name": "Israel",
+"region": "middle-east",
+"lat": 30.9111,
+"lon": 34.8479,
+"aliases": [
+"IDF",
+"Israel",
+"Israeli",
+"Israelis",
+"Jerusalem",
+"Knesset",
+"Tel Aviv"
+]
+},
+{
+"iso2": "IM",
+"name": "Isle of Man",
+"region": "europe",
+"lat": 54.2208,
+"lon": -4.5301,
+"aliases": [
+"Isle of Man"
+]
+},
+{
+"iso2": "IN",
+"name": "India",
+"region": "asia-pacific",
+"lat": 22.6869,
+"lon": 79.3581,
+"aliases": [
+"Ahmedabad",
+"Andhra Pradesh",
+"Assam",
+"Bangalore",
+"Bengaluru",
+"Bihar",
+"Chennai",
+"Delhi",
+"Gujarat",
+"Hyderabad",
+"India",
+"Indian",
+"Indians",
+"Jammu and Kashmir",
+"Karnataka",
+"Kashmir",
+"Kerala",
+"Kolkata",
+"Lok Sabha",
+"Maharashtra",
+"Manipur",
+"Mumbai",
+"New Delhi",
+"Odisha",
+"Pune",
+"Punjab",
+"Rajasthan",
+"Rajya Sabha",
+"Tamil Nadu",
+"Telangana",
+"Uttar Pradesh",
+"West Bengal"
+]
+},
+{
+"iso2": "IO",
+"name": "British Indian Ocean Territory",
+"region": "africa",
+"lat": -6.1908,
+"lon": 71.3483,
+"aliases": [
+"British Indian Ocean Territory"
+]
+},
+{
+"iso2": "IQ",
+"name": "Iraq",
+"region": "middle-east",
+"lat": 33.094,
+"lon": 43.2618,
+"aliases": [
+"Baghdad",
+"Iraq",
+"Iraqi",
+"Kurdistan",
+"Mosul"
+]
+},
+{
+"iso2": "IR",
+"name": "Iran",
+"region": "middle-east",
+"lat": 32.1662,
+"lon": 54.9315,
+"aliases": [
+"Iran",
+"Iranian",
+"Iranians",
+"Tehran"
+]
+},
+{
+"iso2": "IS",
+"name": "Iceland",
+"region": "europe",
+"lat": 64.7793,
+"lon": -18.6737,
+"aliases": [
+"Iceland",
+"Icelandic",
+"Reykjavik"
+]
+},
+{
+"iso2": "IT",
+"name": "Italy",
+"region": "europe",
+"lat": 44.7325,
+"lon": 11.0769,
+"aliases": [
+"Italian",
+"Italians",
+"Italy",
+"Milan",
+"Naples",
+"Rome",
+"Sicily",
+"Venice"
+]
+},
+{
+"iso2": "JE",
+"name": "Jersey",
+"region": "europe",
+"lat": 49.2208,
+"lon": -2.0901,
+"aliases": [
+"Jersey"
+]
+},
+{
+"iso2": "JM",
+"name": "Jamaica",
+"region": "latin-america",
+"lat": 18.1371,
+"lon": -77.3188,
+"aliases": [
+"Jamaica"
+]
+},
+{
+"iso2": "JO",
+"name": "Jordan",
+"region": "middle-east",
+"lat": 30.805,
+"lon": 36.376,
+"aliases": [
+"Amman",
+"Jordan",
+"Jordanian"
+]
+},
+{
+"iso2": "JP",
+"name": "Japan",
+"region": "asia-pacific",
+"lat": 36.1425,
+"lon": 138.4422,
+"aliases": [
+"Fukushima",
+"Japan",
+"Japanese",
+"Kyoto",
+"Osaka",
+"Tokyo"
+]
+},
+{
+"iso2": "KE",
+"name": "Kenya",
+"region": "africa",
+"lat": 0.549,
+"lon": 37.9076,
+"aliases": [
+"Kenya",
+"Kenyan",
+"Nairobi"
+]
+},
+{
+"iso2": "KG",
+"name": "Kyrgyzstan",
+"region": "asia-pacific",
+"lat": 41.6685,
+"lon": 74.5326,
+"aliases": [
+"Kyrgyzstan"
+]
+},
+{
+"iso2": "KH",
+"name": "Cambodia",
+"region": "asia-pacific",
+"lat": 12.6476,
+"lon": 104.5049,
+"aliases": [
+"Cambodia",
+"Cambodian",
+"Phnom Penh"
+]
+},
+{
+"iso2": "KI",
+"name": "Kiribati",
+"region": "asia-pacific",
+"lat": 1.8204,
+"lon": -157.3846,
+"aliases": [
+"Kiribati"
+]
+},
+{
+"iso2": "KM",
+"name": "Comoros",
+"region": "africa",
+"lat": -11.7277,
+"lon": 43.3181,
+"aliases": [
+"Comoros"
+]
+},
+{
+"iso2": "KN",
+"name": "Saint Kitts and Nevis",
+"region": "latin-america",
+"lat": 17.3366,
+"lon": -62.758,
+"aliases": [
+"Saint Kitts and Nevis"
+]
+},
+{
+"iso2": "KP",
+"name": "North Korea",
+"region": "asia-pacific",
+"lat": 39.8853,
+"lon": 126.4445,
+"aliases": [
+"North Korea",
+"North Korean",
+"Pyongyang"
+]
+},
+{
+"iso2": "KR",
+"name": "South Korea",
+"region": "asia-pacific",
+"lat": 36.3849,
+"lon": 128.1295,
+"aliases": [
+"Busan",
+"Seoul",
+"South Korea",
+"South Korean"
+]
+},
+{
+"iso2": "KW",
+"name": "Kuwait",
+"region": "middle-east",
+"lat": 29.4136,
+"lon": 47.314,
+"aliases": [
+"Kuwait",
+"Kuwaiti"
+]
+},
+{
+"iso2": "KY",
+"name": "Cayman Islands",
+"region": "latin-america",
+"lat": 19.3199,
+"lon": -81.2405,
+"aliases": [
+"Cayman Islands"
+]
+},
+{
+"iso2": "KZ",
+"name": "Kazakhstan",
+"region": "asia-pacific",
+"lat": 49.0541,
+"lon": 68.6855,
+"aliases": [
+"Astana",
+"Kazakh",
+"Kazakhstan"
+]
+},
+{
+"iso2": "LA",
+"name": "Laos",
+"region": "asia-pacific",
+"lat": 19.4318,
+"lon": 102.5339,
+"aliases": [
+"Laos"
+]
+},
+{
+"iso2": "LB",
+"name": "Lebanon",
+"region": "middle-east",
+"lat": 34.1334,
+"lon": 35.9929,
+"aliases": [
+"Beirut",
+"Hezbollah",
+"Lebanese",
+"Lebanon"
+]
+},
+{
+"iso2": "LC",
+"name": "Saint Lucia",
+"region": "latin-america",
+"lat": 13.8924,
+"lon": -60.9801,
+"aliases": [
+"Saint Lucia"
+]
+},
+{
+"iso2": "LI",
+"name": "Liechtenstein",
+"region": "europe",
+"lat": 47.1114,
+"lon": 9.5594,
+"aliases": [
+"Liechtenstein"
+]
+},
+{
+"iso2": "LK",
+"name": "Sri Lanka",
+"region": "asia-pacific",
+"lat": 7.5811,
+"lon": 80.7048,
+"aliases": [
+"Colombo",
+"Sri Lanka",
+"Sri Lankan"
+]
+},
+{
+"iso2": "LR",
+"name": "Liberia",
+"region": "africa",
+"lat": 6.4472,
+"lon": -9.4604,
+"aliases": [
+"Liberia"
+]
+},
+{
+"iso2": "LS",
+"name": "Lesotho",
+"region": "africa",
+"lat": -29.4802,
+"lon": 28.2466,
+"aliases": [
+"Lesotho"
+]
+},
+{
+"iso2": "LT",
+"name": "Lithuania",
+"region": "europe",
+"lat": 55.1037,
+"lon": 24.0899,
+"aliases": [
+"Lithuania"
+]
+},
+{
+"iso2": "LU",
+"name": "Luxembourg",
+"region": "europe",
+"lat": 49.7337,
+"lon": 6.0776,
+"aliases": [
+"Luxembourg"
+]
+},
+{
+"iso2": "LV",
+"name": "Latvia",
+"region": "europe",
+"lat": 57.0669,
+"lon": 25.4587,
+"aliases": [
+"Latvia"
+]
+},
+{
+"iso2": "LY",
+"name": "Libya",
+"region": "africa",
+"lat": 26.6389,
+"lon": 18.011,
+"aliases": [
+"Benghazi",
+"Libya",
+"Libyan",
+"Tripoli"
+]
+},
+{
+"iso2": "MA",
+"name": "Morocco",
+"region": "africa",
+"lat": 31.6507,
+"lon": -7.1873,
+"aliases": [
+"Casablanca",
+"Moroccan",
+"Morocco",
+"Rabat"
+]
+},
+{
+"iso2": "MC",
+"name": "Monaco",
+"region": "europe",
+"lat": 43.7397,
+"lon": 7.3983,
+"aliases": [
+"Monaco"
+]
+},
+{
+"iso2": "MD",
+"name": "Moldova",
+"region": "europe",
+"lat": 47.435,
+"lon": 28.4879,
+"aliases": [
+"Moldova",
+"Moldovan"
+]
+},
+{
+"iso2": "ME",
+"name": "Montenegro",
+"region": "europe",
+"lat": 42.8031,
+"lon": 19.1437,
+"aliases": [
+"Montenegro"
+]
+},
+{
+"iso2": "MF",
+"name": "Saint Martin",
+"region": "latin-america",
+"lat": 18.0813,
+"lon": -63.0494,
+"aliases": [
+"Saint Martin",
+"St-Martin"
+]
+},
+{
+"iso2": "MG",
+"name": "Madagascar",
+"region": "africa",
+"lat": -18.6283,
+"lon": 46.7042,
+"aliases": [
+"Madagascar"
+]
+},
+{
+"iso2": "MH",
+"name": "Marshall Islands",
+"region": "asia-pacific",
+"lat": 7.0826,
+"lon": 171.1936,
+"aliases": [
+"Marshall Islands"
+]
+},
+{
+"iso2": "MK",
+"name": "North Macedonia",
+"region": "europe",
+"lat": 41.5582,
+"lon": 21.5558,
+"aliases": [
+"North Macedonia"
+]
+},
+{
+"iso2": "ML",
+"name": "Mali",
+"region": "africa",
+"lat": 18.6927,
+"lon": -2.0385,
+"aliases": [
+"Bamako",
+"Mali",
+"Malian"
+]
+},
+{
+"iso2": "MM",
+"name": "Myanmar",
+"region": "asia-pacific",
+"lat": 21.5739,
+"lon": 95.8045,
+"aliases": [
+"Burma",
+"Burmese",
+"Myanmar",
+"Naypyidaw",
+"Yangon"
+]
+},
+{
+"iso2": "MN",
+"name": "Mongolia",
+"region": "asia-pacific",
+"lat": 45.9975,
+"lon": 104.1504,
+"aliases": [
+"Mongolia",
+"Mongolian"
+]
+},
+{
+"iso2": "MO",
+"name": "Macau",
+"region": "asia-pacific",
+"lat": 22.1297,
+"lon": 113.556,
+"aliases": [
+"Macao",
+"Macau"
+]
+},
+{
+"iso2": "MP",
+"name": "Northern Mariana Islands",
+"region": "asia-pacific",
+"lat": 15.1882,
+"lon": 145.7344,
+"aliases": [
+"Northern Mariana Islands"
+]
+},
+{
+"iso2": "MR",
+"name": "Mauritania",
+"region": "africa",
+"lat": 19.5871,
+"lon": -9.7403,
+"aliases": [
+"Mauritania"
+]
+},
+{
+"iso2": "MS",
+"name": "Montserrat",
+"region": "latin-america",
+"lat": 16.7372,
+"lon": -62.1883,
+"aliases": [
+"Montserrat"
+]
+},
+{
+"iso2": "MT",
+"name": "Malta",
+"region": "europe",
+"lat": 35.8929,
+"lon": 14.433,
+"aliases": [
+"Malta"
+]
+},
+{
+"iso2": "MU",
+"name": "Mauritius",
+"region": "africa",
+"lat": -20.2995,
+"lon": 57.5658,
+"aliases": [
+"Mauritius"
+]
+},
+{
+"iso2": "MV",
+"name": "Maldives",
+"region": "asia-pacific",
+"lat": 4.1744,
+"lon": 73.5076,
+"aliases": [
+"Maldives"
+]
+},
+{
+"iso2": "MW",
+"name": "Malawi",
+"region": "africa",
+"lat": -13.3867,
+"lon": 33.6081,
+"aliases": [
+"Malawi"
+]
+},
+{
+"iso2": "MX",
+"name": "Mexico",
+"region": "latin-america",
+"lat": 23.92,
+"lon": -102.2894,
+"aliases": [
+"Mexican",
+"Mexicans",
+"Mexico",
+"Mexico City"
+]
+},
+{
+"iso2": "MY",
+"name": "Malaysia",
+"region": "asia-pacific",
+"lat": 2.5287,
+"lon": 113.8371,
+"aliases": [
+"Kuala Lumpur",
+"Malaysia",
+"Malaysian"
+]
+},
+{
+"iso2": "MZ",
+"name": "Mozambique",
+"region": "africa",
+"lat": -13.9432,
+"lon": 37.8379,
+"aliases": [
+"Mozambican",
+"Mozambique"
+]
+},
+{
+"iso2": "NA",
+"name": "Namibia",
+"region": "africa",
+"lat": -20.5753,
+"lon": 17.1082,
+"aliases": [
+"Namibia"
+]
+},
+{
+"iso2": "NC",
+"name": "New Caledonia",
+"region": "asia-pacific",
+"lat": -21.0647,
+"lon": 165.084,
+"aliases": [
+"New Caledonia"
+]
+},
+{
+"iso2": "NE",
+"name": "Niger",
+"region": "africa",
+"lat": 17.4462,
+"lon": 9.5044,
+"aliases": [
+"Niamey",
+"Niger"
+]
+},
+{
+"iso2": "NF",
+"name": "Norfolk Island",
+"region": "asia-pacific",
+"lat": -29.033,
+"lon": 167.9545,
+"aliases": [
+"Norfolk Island"
+]
+},
+{
+"iso2": "NG",
+"name": "Nigeria",
+"region": "africa",
+"lat": 9.4398,
+"lon": 7.5032,
+"aliases": [
+"Abuja",
+"Lagos",
+"Nigeria",
+"Nigerian"
+]
+},
+{
+"iso2": "NI",
+"name": "Nicaragua",
+"region": "latin-america",
+"lat": 12.6707,
+"lon": -85.0693,
+"aliases": [
+"Nicaragua"
+]
+},
+{
+"iso2": "NL",
+"name": "Netherlands",
+"region": "europe",
+"lat": 52.4222,
+"lon": 5.6114,
+"aliases": [
+"Amsterdam",
+"Dutch",
+"Netherlands",
+"Rotterdam",
+"The Hague"
+]
+},
+{
+"iso2": "NO",
+"name": "Norway",
+"region": "europe",
+"lat": 61.3571,
+"lon": 9.68,
+"aliases": [
+"Norway",
+"Norwegian",
+"Oslo"
+]
+},
+{
+"iso2": "NP",
+"name": "Nepal",
+"region": "asia-pacific",
+"lat": 28.2979,
+"lon": 83.6399,
+"aliases": [
+"Kathmandu",
+"Nepal",
+"Nepalese",
+"Nepali"
+]
+},
+{
+"iso2": "NR",
+"name": "Nauru",
+"region": "asia-pacific",
+"lat": -0.5203,
+"lon": 166.9326,
+"aliases": [
+"Nauru"
+]
+},
+{
+"iso2": "NU",
+"name": "Niue",
+"region": "asia-pacific",
+"lat": -19.046,
+"lon": -169.8626,
+"aliases": [
+"Niue"
+]
+},
+{
+"iso2": "NZ",
+"name": "New Zealand",
+"region": "asia-pacific",
+"lat": -39.759,
+"lon": 172.787,
+"aliases": [
+"Auckland",
+"New Zealand",
+"Wellington"
+]
+},
+{
+"iso2": "OM",
+"name": "Oman",
+"region": "middle-east",
+"lat": 22.1204,
+"lon": 57.3366,
+"aliases": [
+"Muscat",
+"Oman",
+"Omani"
+]
+},
+{
+"iso2": "PA",
+"name": "Panama",
+"region": "latin-america",
+"lat": 8.722,
+"lon": -80.3521,
+"aliases": [
+"Panama"
+]
+},
+{
+"iso2": "PE",
+"name": "Peru",
+"region": "latin-america",
+"lat": -12.9767,
+"lon": -72.9002,
+"aliases": [
+"Lima",
+"Peru",
+"Peruvian"
+]
+},
+{
+"iso2": "PF",
+"name": "French Polynesia",
+"region": "asia-pacific",
+"lat": -17.6281,
+"lon": -149.4616,
+"aliases": [
+"French Polynesia"
+]
+},
+{
+"iso2": "PG",
+"name": "Papua New Guinea",
+"region": "asia-pacific",
+"lat": -5.6953,
+"lon": 143.9102,
+"aliases": [
+"Papua New Guinea"
+]
+},
+{
+"iso2": "PH",
+"name": "Philippines",
+"region": "asia-pacific",
+"lat": 11.198,
+"lon": 122.465,
+"aliases": [
+"Filipino",
+"Manila",
+"Philippine",
+"Philippines"
+]
+},
+{
+"iso2": "PK",
+"name": "Pakistan",
+"region": "asia-pacific",
+"lat": 29.3284,
+"lon": 68.5456,
+"aliases": [
+"Islamabad",
+"Karachi",
+"Lahore",
+"Pakistan",
+"Pakistani"
+]
+},
+{
+"iso2": "PL",
+"name": "Poland",
+"region": "europe",
+"lat": 51.9903,
+"lon": 19.4905,
+"aliases": [
+"Poland",
+"Polish",
+"Warsaw"
+]
+},
+{
+"iso2": "PM",
+"name": "Saint Pierre and Miquelon",
+"region": "latin-america",
+"lat": 47.0403,
+"lon": -56.3324,
+"aliases": [
+"Saint Pierre and Miquelon"
+]
+},
+{
+"iso2": "PN",
+"name": "Pitcairn Islands",
+"region": "asia-pacific",
+"lat": -24.3646,
+"lon": -128.3175,
+"aliases": [
+"Pitcairn Islands"
+]
+},
+{
+"iso2": "PR",
+"name": "Puerto Rico",
+"region": "latin-america",
+"lat": 18.2347,
+"lon": -66.4811,
+"aliases": [
+"Puerto Rico"
+]
+},
+{
+"iso2": "PS",
+"name": "Palestine",
+"region": "middle-east",
+"lat": 32.0474,
+"lon": 35.2913,
+"aliases": [
+"Gaza",
+"Hamas",
+"Palestine",
+"Palestinian",
+"Palestinians",
+"Ramallah",
+"West Bank"
+]
+},
+{
+"iso2": "PT",
+"name": "Portugal",
+"region": "europe",
+"lat": 39.6067,
+"lon": -8.2718,
+"aliases": [
+"Lisbon",
+"Portugal",
+"Portuguese"
+]
+},
+{
+"iso2": "PW",
+"name": "Palau",
+"region": "asia-pacific",
+"lat": 7.5183,
+"lon": 134.5802,
+"aliases": [
+"Palau"
+]
+},
+{
+"iso2": "PY",
+"name": "Paraguay",
+"region": "latin-america",
+"lat": -21.6745,
+"lon": -60.1464,
+"aliases": [
+"Paraguay"
+]
+},
+{
+"iso2": "QA",
+"name": "Qatar",
+"region": "middle-east",
+"lat": 25.2374,
+"lon": 51.1435,
+"aliases": [
+"Doha",
+"Qatar",
+"Qatari"
+]
+},
+{
+"iso2": "RO",
+"name": "Romania",
+"region": "europe",
+"lat": 45.7332,
+"lon": 24.9726,
+"aliases": [
+"Bucharest",
+"Romania",
+"Romanian"
+]
+},
+{
+"iso2": "RS",
+"name": "Serbia",
+"region": "europe",
+"lat": 44.1899,
+"lon": 20.788,
+"aliases": [
+"Belgrade",
+"Serbia",
+"Serbian"
+]
+},
+{
+"iso2": "RU",
+"name": "Russia",
+"region": "europe",
+"lat": 58.2494,
+"lon": 44.6865,
+"aliases": [
+"Kremlin",
+"Moscow",
+"Russia",
+"Russian",
+"Russians",
+"Siberia",
+"St Petersburg"
+]
+},
+{
+"iso2": "RW",
+"name": "Rwanda",
+"region": "africa",
+"lat": -1.8972,
+"lon": 30.1039,
+"aliases": [
+"Kigali",
+"Rwanda",
+"Rwandan"
+]
+},
+{
+"iso2": "SA",
+"name": "Saudi Arabia",
+"region": "middle-east",
+"lat": 23.8069,
+"lon": 44.6996,
+"aliases": [
+"Jeddah",
+"Mecca",
+"Riyadh",
+"Saudi",
+"Saudi Arabia"
+]
+},
+{
+"iso2": "SB",
+"name": "Solomon Islands",
+"region": "asia-pacific",
+"lat": -8.0295,
+"lon": 159.1705,
+"aliases": [
+"Solomon Islands"
+]
+},
+{
+"iso2": "SC",
+"name": "Seychelles",
+"region": "africa",
+"lat": -4.6767,
+"lon": 55.4802,
+"aliases": [
+"Seychelles"
+]
+},
+{
+"iso2": "SD",
+"name": "Sudan",
+"region": "africa",
+"lat": 16.3307,
+"lon": 29.2607,
+"aliases": [
+"Darfur",
+"Khartoum",
+"Sudan",
+"Sudanese"
+]
+},
+{
+"iso2": "SE",
+"name": "Sweden",
+"region": "europe",
+"lat": 65.8592,
+"lon": 19.0171,
+"aliases": [
+"Stockholm",
+"Sweden",
+"Swedish"
+]
+},
+{
+"iso2": "SG",
+"name": "Singapore",
+"region": "asia-pacific",
+"lat": 1.3666,
+"lon": 103.8169,
+"aliases": [
+"Singapore",
+"Singaporean"
+]
+},
+{
+"iso2": "SH",
+"name": "Saint Helena",
+"region": "africa",
+"lat": -15.9505,
+"lon": -5.7126,
+"aliases": [
+"Saint Helena"
+]
+},
+{
+"iso2": "SI",
+"name": "Slovenia",
+"region": "europe",
+"lat": 46.0608,
+"lon": 14.9153,
+"aliases": [
+"Slovenia"
+]
+},
+{
+"iso2": "SK",
+"name": "Slovakia",
+"region": "europe",
+"lat": 48.734,
+"lon": 19.0499,
+"aliases": [
+"Slovakia"
+]
+},
+{
+"iso2": "SL",
+"name": "Sierra Leone",
+"region": "africa",
+"lat": 8.6174,
+"lon": -11.7637,
+"aliases": [
+"Sierra Leone"
+]
+},
+{
+"iso2": "SM",
+"name": "San Marino",
+"region": "europe",
+"lat": 43.9339,
+"lon": 12.4412,
+"aliases": [
+"San Marino"
+]
+},
+{
+"iso2": "SN",
+"name": "Senegal",
+"region": "africa",
+"lat": 15.1381,
+"lon": -14.7786,
+"aliases": [
+"Dakar",
+"Senegal",
+"Senegalese"
+]
+},
+{
+"iso2": "SO",
+"name": "Somalia",
+"region": "africa",
+"lat": 3.5689,
+"lon": 45.1924,
+"aliases": [
+"Mogadishu",
+"Somali",
+"Somalia"
+]
+},
+{
+"iso2": "SR",
+"name": "Suriname",
+"region": "latin-america",
+"lat": 4.144,
+"lon": -55.9109,
+"aliases": [
+"Suriname"
+]
+},
+{
+"iso2": "SS",
+"name": "South Sudan",
+"region": "africa",
+"lat": 7.2305,
+"lon": 30.3902,
+"aliases": [
+"Juba",
+"South Sudan"
+]
+},
+{
+"iso2": "ST",
+"name": "São Tomé and Príncipe",
+"region": "africa",
+"lat": 0.9709,
+"lon": 7.021,
+"aliases": [
+"São Tomé and Principe",
+"São Tomé and Príncipe"
+]
+},
+{
+"iso2": "SV",
+"name": "El Salvador",
+"region": "latin-america",
+"lat": 13.6854,
+"lon": -88.8901,
+"aliases": [
+"El Salvador"
+]
+},
+{
+"iso2": "SX",
+"name": "Sint Maarten",
+"region": "latin-america",
+"lat": 18.0409,
+"lon": -63.0701,
+"aliases": [
+"Sint Maarten"
+]
+},
+{
+"iso2": "SY",
+"name": "Syria",
+"region": "middle-east",
+"lat": 35.0066,
+"lon": 38.2778,
+"aliases": [
+"Aleppo",
+"Damascus",
+"Syria",
+"Syrian",
+"Syrians"
+]
+},
+{
+"iso2": "SZ",
+"name": "Eswatini",
+"region": "africa",
+"lat": -26.5337,
+"lon": 31.4673,
+"aliases": [
+"Eswatini",
+"eSwatini"
+]
+},
+{
+"iso2": "TC",
+"name": "Turks and Caicos Islands",
+"region": "latin-america",
+"lat": 21.8166,
+"lon": -71.7527,
+"aliases": [
+"Turks and Caicos Islands"
+]
+},
+{
+"iso2": "TD",
+"name": "Chad",
+"region": "africa",
+"lat": 15.143,
+"lon": 18.645,
+"aliases": [
+"Chad",
+"Chadian",
+"N'Djamena"
+]
+},
+{
+"iso2": "TF",
+"name": "French Southern and Antarctic Lands",
+"region": "africa",
+"lat": -49.3037,
+"lon": 69.1221,
+"aliases": [
+"French Southern and Antarctic Lands"
+]
+},
+{
+"iso2": "TG",
+"name": "Togo",
+"region": "africa",
+"lat": 8.8072,
+"lon": 1.0581,
+"aliases": [
+"Togo"
+]
+},
+{
+"iso2": "TH",
+"name": "Thailand",
+"region": "asia-pacific",
+"lat": 15.4597,
+"lon": 101.0732,
+"aliases": [
+"Bangkok",
+"Thai",
+"Thailand"
+]
+},
+{
+"iso2": "TJ",
+"name": "Tajikistan",
+"region": "asia-pacific",
+"lat": 38.1998,
+"lon": 72.5873,
+"aliases": [
+"Tajikistan"
+]
+},
+{
+"iso2": "TL",
+"name": "East Timor",
+"region": "asia-pacific",
+"lat": -8.8037,
+"lon": 125.8547,
+"aliases": [
+"East Timor",
+"Timor-Leste"
+]
+},
+{
+"iso2": "TM",
+"name": "Turkmenistan",
+"region": "asia-pacific",
+"lat": 39.8552,
+"lon": 58.6766,
+"aliases": [
+"Turkmenistan"
+]
+},
+{
+"iso2": "TN",
+"name": "Tunisia",
+"region": "africa",
+"lat": 33.6873,
+"lon": 9.0079,
+"aliases": [
+"Tunis",
+"Tunisia",
+"Tunisian"
+]
+},
+{
+"iso2": "TO",
+"name": "Tonga",
+"region": "asia-pacific",
+"lat": -21.21,
+"lon": -175.163,
+"aliases": [
+"Tonga"
+]
+},
+{
+"iso2": "TR",
+"name": "Turkey",
+"region": "middle-east",
+"lat": 39.3454,
+"lon": 34.5083,
+"aliases": [
+"Ankara",
+"Erdogan",
+"Istanbul",
+"Turkey",
+"Turkish",
+"Türkiye"
+]
+},
+{
+"iso2": "TT",
+"name": "Trinidad and Tobago",
+"region": "latin-america",
+"lat": 10.9989,
+"lon": -60.9184,
+"aliases": [
+"Trinidad and Tobago"
+]
+},
+{
+"iso2": "TV",
+"name": "Tuvalu",
+"region": "asia-pacific",
+"lat": -8.5137,
+"lon": 179.2096,
+"aliases": [
+"Tuvalu"
+]
+},
+{
+"iso2": "TZ",
+"name": "Tanzania",
+"region": "africa",
+"lat": -6.0519,
+"lon": 34.9592,
+"aliases": [
+"Dar es Salaam",
+"Tanzania",
+"Tanzanian"
+]
+},
+{
+"iso2": "UA",
+"name": "Ukraine",
+"region": "europe",
+"lat": 49.7247,
+"lon": 32.1409,
+"aliases": [
+"Dnipro",
+"Donbas",
+"Kharkiv",
+"Kherson",
+"Kiev",
+"Kyiv",
+"Lviv",
+"Odesa",
+"Odessa",
+"Ukraine",
+"Ukrainian",
+"Ukrainians",
+"Zaporizhzhia"
+]
+},
+{
+"iso2": "UG",
+"name": "Uganda",
+"region": "africa",
+"lat": 1.9726,
+"lon": 32.9486,
+"aliases": [
+"Kampala",
+"Uganda",
+"Ugandan"
+]
+},
+{
+"iso2": "US",
+"name": "United States",
+"region": "north-america",
+"lat": 39.5385,
+"lon": -97.4826,
+"aliases": [
+"Alaska",
+"America",
+"American",
+"Americans",
+"Arizona",
+"Atlanta",
+"Boston",
+"California",
+"Capitol Hill",
+"Chicago",
+"Florida",
+"Hawaii",
+"Illinois",
+"Las Vegas",
+"Los Angeles",
+"Massachusetts",
+"Miami",
+"Michigan",
+"New York",
+"Ohio",
+"Pennsylvania",
+"Pentagon",
+"San Francisco",
+"Seattle",
+"Silicon Valley",
+"Texas",
+"U.S.",
+"US",
+"USA",
+"United States",
+"United States of America",
+"Wall Street",
+"Washington",
+"White House"
+]
+},
+{
+"iso2": "UY",
+"name": "Uruguay",
+"region": "latin-america",
+"lat": -32.9611,
+"lon": -55.9669,
+"aliases": [
+"Uruguay"
+]
+},
+{
+"iso2": "UZ",
+"name": "Uzbekistan",
+"region": "asia-pacific",
+"lat": 41.6936,
+"lon": 64.0054,
+"aliases": [
+"Uzbekistan"
+]
+},
+{
+"iso2": "VA",
+"name": "Vatican City",
+"region": "europe",
+"lat": 41.9033,
+"lon": 12.4534,
+"aliases": [
+"Vatican",
+"Vatican City"
+]
+},
+{
+"iso2": "VC",
+"name": "Saint Vincent and the Grenadines",
+"region": "latin-america",
+"lat": 13.0879,
+"lon": -61.3359,
+"aliases": [
+"Saint Vincent and the Grenadines"
+]
+},
+{
+"iso2": "VE",
+"name": "Venezuela",
+"region": "latin-america",
+"lat": 7.1825,
+"lon": -64.5994,
+"aliases": [
+"Caracas",
+"Venezuela",
+"Venezuelan"
+]
+},
+{
+"iso2": "VG",
+"name": "British Virgin Islands",
+"region": "latin-america",
+"lat": 18.4266,
+"lon": -64.6366,
+"aliases": [
+"British Virgin Islands"
+]
+},
+{
+"iso2": "VI",
+"name": "United States Virgin Islands",
+"region": "latin-america",
+"lat": 17.7467,
+"lon": -64.7792,
+"aliases": [
+"United States Virgin Islands"
+]
+},
+{
+"iso2": "VN",
+"name": "Vietnam",
+"region": "asia-pacific",
+"lat": 21.7154,
+"lon": 105.3873,
+"aliases": [
+"Hanoi",
+"Ho Chi Minh City",
+"Vietnam",
+"Vietnamese"
+]
+},
+{
+"iso2": "VU",
+"name": "Vanuatu",
+"region": "asia-pacific",
+"lat": -15.3715,
+"lon": 166.9088,
+"aliases": [
+"Vanuatu"
+]
+},
+{
+"iso2": "WF",
+"name": "Wallis and Futuna",
+"region": "asia-pacific",
+"lat": -14.2864,
+"lon": -178.1374,
+"aliases": [
+"Wallis and Futuna"
+]
+},
+{
+"iso2": "WS",
+"name": "Samoa",
+"region": "asia-pacific",
+"lat": -13.6391,
+"lon": -172.4382,
+"aliases": [
+"Samoa"
+]
+},
+{
+"iso2": "XK",
+"name": "Kosovo",
+"region": "europe",
+"lat": 42.5936,
+"lon": 20.8607,
+"aliases": [
+"Kosovo"
+]
+},
+{
+"iso2": "YE",
+"name": "Yemen",
+"region": "middle-east",
+"lat": 15.3282,
+"lon": 45.8744,
+"aliases": [
+"Aden",
+"Houthi",
+"Houthis",
+"Sanaa",
+"Yemen",
+"Yemeni"
+]
+},
+{
+"iso2": "ZA",
+"name": "South Africa",
+"region": "africa",
+"lat": -29.7088,
+"lon": 23.6657,
+"aliases": [
+"Cape Town",
+"Johannesburg",
+"Pretoria",
+"South Africa",
+"South African"
+]
+},
+{
+"iso2": "ZM",
+"name": "Zambia",
+"region": "africa",
+"lat": -14.6608,
+"lon": 26.3953,
+"aliases": [
+"Zambia"
+]
+},
+{
+"iso2": "ZW",
+"name": "Zimbabwe",
+"region": "africa",
+"lat": -18.9116,
+"lon": 29.9254,
+"aliases": [
+"Harare",
+"Zimbabwe",
+"Zimbabwean"
+]
+}
+]

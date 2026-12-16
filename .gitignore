@@ -1,0 +1,15 @@
+# build output
+backend/target/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.log
+# secrets
+.env
+.env.*
+!.env.example
+# editors
+.idea/
+.vscode/
+.DS_Store
