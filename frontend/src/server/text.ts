@@ -99,7 +99,8 @@ export const sha256 = (s: string) => createHash("sha256").update(s, "utf8").dige
 /** Absolute http(s) URL with a host and no credentials, else null. */
 export function safeHttpUrl(url: string | null | undefined): string | null {
   if (!url) return null;
-  const trimmed = url.trim();
+  // Feed values (and src attributes pulled from description HTML) can still carry entities such as &#038; or &amp;.
+  const trimmed = (url.includes("&") ? decode(url) : url).trim();
   if (!trimmed || trimmed.length > 2000) return null;
   try {
     const u = new URL(trimmed);
