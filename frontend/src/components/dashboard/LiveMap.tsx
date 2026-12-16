@@ -9,6 +9,7 @@ import { safeHref, timeAgo } from "@/lib/format";
 import { KIND, KINDS } from "./kinds";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
+export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
 export const CANADA_VIEW = { center: [-96, 55] as [number, number], zoom: 2.8 };
 
 export interface MapFocus { lat: number; lon: number; zoom?: number; incidentId?: string; nonce: number }
@@ -115,8 +116,10 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     const map = new maplibregl.Map({
       container: container.current,
       style: STYLE[theme],
-      center: offices.length ? [offices[0].lon, offices[0].lat] : CANADA_VIEW.center,
-      zoom: offices.length ? 10 : CANADA_VIEW.zoom,
+      // With no offices, fit southern Canada (where nearly everyone lives) to whatever screen size this is.
+      ...(offices.length
+        ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
+        : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
       attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, DriveBC, City of Toronto, USGS, GDACS" },
       dragRotate: false,
