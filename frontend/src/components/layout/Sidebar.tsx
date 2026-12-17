@@ -7,6 +7,7 @@ import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
 import { useAuth } from "@/lib/officeStore";
+import { flag } from "@/lib/format";
 import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV, type NavItem as Item } from "./nav";
 
 function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
@@ -15,7 +16,7 @@ function NavGroup({ title, items, collapsed, path }: { title?: string; items: It
       {title && !collapsed && <p className="eyebrow px-3 pb-1.5 pt-2 text-faint">{title}</p>}
       {title && collapsed && <div className="mx-3 my-2 border-t border-line" />}
       <ul className="space-y-0.5">
-        {items.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon, flag: country }) => {
           const active = href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
           return (
             <li key={href}>
@@ -30,7 +31,9 @@ function NavGroup({ title, items, collapsed, path }: { title?: string; items: It
                 )}
               >
                 {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] bg-brand" />}
-                <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-accent" : "text-faint group-hover:text-muted")} aria-hidden />
+                {country
+                  ? <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none" aria-hidden>{flag(country)}</span>
+                  : <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-accent" : "text-faint group-hover:text-muted")} aria-hidden />}
                 {!collapsed && <span className="truncate">{label}</span>}
               </Link>
             </li>

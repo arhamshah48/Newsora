@@ -5,7 +5,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 /** signedIn: shown only to a signed-in user (the page itself also asks for sign-in). */
-export interface NavItem { href: string; label: string; icon: LucideIcon; signedIn?: boolean }
+/** flag: ISO country code; the item shows that country's flag in place of its icon. */
+export interface NavItem { href: string; label: string; icon: LucideIcon; signedIn?: boolean; flag?: string }
 
 export const MAIN_NAV: NavItem[] = [
   { href: "/", label: "Live Map", icon: Radar },
@@ -36,9 +37,9 @@ export const CATEGORY_NAV: NavItem[] = [
 ];
 
 export const REGION_NAV: NavItem[] = [
-  { href: "/region/canada", label: "Canada", icon: MapPin },
-  { href: "/region/united-states", label: "United States", icon: MapPin },
-  { href: "/region/india", label: "India", icon: MapPin },
+  { href: "/region/canada", label: "Canada", icon: MapPin, flag: "CA" },
+  { href: "/region/united-states", label: "United States", icon: MapPin, flag: "US" },
+  { href: "/region/india", label: "India", icon: MapPin, flag: "IN" },
   { href: "/region/europe", label: "Europe", icon: MapPin },
   { href: "/region/middle-east", label: "Middle East", icon: MapPin },
   { href: "/region/asia-pacific", label: "Asia-Pacific", icon: MapPin },
