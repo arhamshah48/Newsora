@@ -55,23 +55,28 @@ function NotifyToggle() {
     const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
     if (p === "granted") { update({ notify: true }); setDenied(false); } else setDenied(true);
   };
-  if (!supported) return <span className="text-[11px] text-faint">Notifications aren&apos;t supported in this browser</span>;
+  if (!supported) return null;
   return (
-    <div className="flex flex-col items-end">
-      <button onClick={toggle} className={clsx("chip", on && "border-accent/60 text-accent")} aria-pressed={on}>
+    <>
+      <button onClick={toggle} aria-pressed={on} title={on ? "Turn notifications off" : "Notify me about new alerts"}
+              className={clsx("press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                on ? "border-accent/60 bg-accent/10 text-accent" : "border-line bg-surface text-muted hover:text-ink")}>
         {on ? <BellRing className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
-        {on ? "Notifications on" : "Notify me"}
+        {on ? "Notifying" : "Notify me"}
       </button>
-      {denied && <span className="mt-1 text-[11px] text-developing">Allow notifications for this site in your browser settings.</span>}
-    </div>
+      {denied && <p className="basis-full text-[11px] text-developing">Allow notifications for this site in your browser settings.</p>}
+    </>
   );
 }
+
+const selectCls = "h-8 min-w-0 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent/60 focus:outline-none";
 
 function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, fresh, kinds, setKinds }: {
   alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void;
   offices: Office[]; onOffice: (o: Office) => void; fresh: Set<string>; kinds: KindState; setKinds: (k: KindState) => void;
 }) {
   const { settings, update } = useAlertSettings();
+  const notifyOn = settings.notify && typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted";
   const counts = useMemo(() => countKinds(alerts, (a) => a.incident.kind), [alerts]);
   const shown = useMemo(() => alerts.filter((a) => kinds[a.incident.kind]), [alerts, kinds]);
   const perOffice = useMemo(() => {
@@ -92,43 +97,61 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
     );
   }
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-xs text-muted">
-          <ListFilter className="h-3.5 w-3.5" /> Show
-          <select value={settings.minSeverity} onChange={(e) => update({ minSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
-                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
-            <option value={1}>Everything</option><option value={2}>Minor and up</option>
-            <option value={3}>Moderate and up</option><option value={4}>Severe only</option>
-          </select>
-        </label>
-        <NotifyToggle />
+    <div className="space-y-4">
+      {/* Settings: what to list, and what to notify about. */}
+      <div className="space-y-2 rounded-lg border border-line bg-surface/70 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
+            <ListFilter className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="shrink-0">Show</span>
+            <select value={settings.minSeverity} onChange={(e) => update({ minSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
+                    className={clsx(selectCls, "flex-1")}>
+              <option value={1}>Everything</option><option value={2}>Minor and up</option>
+              <option value={3}>Moderate and up</option><option value={4}>Severe only</option>
+            </select>
+          </label>
+          <NotifyToggle />
+        </div>
+        {notifyOn && (
+          <label className="flex items-center gap-2 text-xs text-muted">
+            <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="shrink-0">Notify for</span>
+            <select value={settings.notifyMinSeverity} onChange={(e) => update({ notifyMinSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
+                    className={clsx(selectCls, "flex-1")}>
+              <option value={2}>Minor and up</option><option value={3}>Moderate and up</option><option value={4}>Severe only</option>
+            </select>
+          </label>
+        )}
+        {notifyOn && <p className="text-[11px] text-faint">Notifications arrive while this site is open in a tab.</p>}
       </div>
-      {settings.notify && (
-        <label className="flex items-center gap-2 text-[11px] text-faint">
-          Notify for
-          <select value={settings.notifyMinSeverity} onChange={(e) => update({ notifyMinSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
-                  className="h-6 rounded border border-line bg-surface px-1 text-[11px] text-ink">
-            <option value={2}>minor and up</option><option value={3}>moderate and up</option><option value={4}>severe only</option>
-          </select>
-          while this site is open in a tab
-        </label>
-      )}
+
       <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
-      <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-        {offices.map((o) => {
-          const n = perOffice.get(o.id) ?? 0;
-          return (
-            <button key={o.id} onClick={() => onOffice(o)} title={`See everything near ${o.name}`}
-                    className="press lift inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink hover:border-accent/50">
-              <Building2 className="h-3.5 w-3.5 text-accent" aria-hidden />
-              <span className="max-w-[9rem] truncate">{o.name}</span>
-              <span className={clsx("rounded-full px-1.5 text-[10px] tabular-nums", n ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>{n}</span>
-              <ChevronRight className="h-3 w-3 text-faint" aria-hidden />
-            </button>
-          );
-        })}
+
+      {/* Each office, with its alert count; opens the office view. */}
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        <div className="border-b border-line px-3 py-2 text-[11px] font-medium text-faint">Your offices</div>
+        <ul className="divide-y divide-line">
+          {offices.map((o) => {
+            const n = perOffice.get(o.id) ?? 0;
+            return (
+              <li key={o.id}>
+                <button onClick={() => onOffice(o)} title={`See everything near ${o.name}`}
+                        className="group flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-raised">
+                  <Building2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-medium text-ink">{o.name}</span>
+                    {o.address && <span className="block truncate text-[11px] text-faint">{o.address}</span>}
+                  </span>
+                  <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+                    n ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>
+                    {n} alert{n === 1 ? "" : "s"}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
+
       {shown.length === 0 ? (
         <p className="rounded-md border border-line bg-surface p-4 text-center text-xs text-muted">
           <Bell className="mx-auto mb-1.5 h-5 w-5 text-emerald-500" aria-hidden />
@@ -138,11 +161,10 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
         <ul className="stagger space-y-2">
           {shown.map((a) => (
             <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)} fresh={fresh.has(a.incident.id)}
-              extra={<button type="button" onClick={(e) => { e.stopPropagation(); onOffice(a.office); }}
-                             className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent hover:bg-accent/20">
-                <Building2 className="h-3 w-3" aria-hidden />
-                {a.inside ? `${a.office.name} is inside this alert area` : `${fmtKm(a.distanceKm)} from ${a.office.name}`}
-              </button>} />
+              extra={<span className="mt-1 inline-flex max-w-full items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
+                <Building2 className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{a.inside ? `${a.office.name} is inside this alert area` : `${fmtKm(a.distanceKm)} from ${a.office.name}`}</span>
+              </span>} />
           ))}
         </ul>
       )}
