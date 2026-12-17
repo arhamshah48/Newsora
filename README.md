@@ -85,7 +85,7 @@ the API (`frontend/src/app/api`), and Postgres lives in Supabase.
    | `ADMIN_PASSWORD` | Optional (12+ characters, mark it Sensitive). Turns on admin sign-in so offices are saved on the server. Changing it signs everyone out. |
    | `ANTHROPIC_API_KEY` | Optional. Enables AI summaries (`ANTHROPIC_MODEL` defaults to `claude-opus-5-5`). |
    | `NEWSAPI_KEY` | Optional. Registers NewsAPI sources. |
-   | `NEXT_PUBLIC_SITE_URL` | Optional. Public URL used for canonical, Open Graph and Twitter metadata. Defaults to `https://whatsnewpeeps.vercel.app`. |
+   | `NEXT_PUBLIC_SITE_URL` | Optional. Public URL used for canonical, Open Graph and Twitter metadata. Defaults to `https://newsora-app.vercel.app`. |
 3. **Schedule.** Vercel Hobby crons run at most once a day (`vercel.json` keeps one as a backstop), so
    Supabase `pg_cron` + `pg_net` calls the ingestion endpoint every 5 minutes. Keep the secret in Vault:
    ```sql
@@ -230,7 +230,7 @@ python3 tools/e2e/make_feeds.py /tmp/feeds --extra       # adds a new item: watc
 
 Newsora's identity, colours, typography and asset list are documented in [`docs/brand.md`](docs/brand.md). Logo and icon files live in `frontend/public/brand/`; regenerate them with the scripts in `frontend/tools/brand/`.
 
-Some technical names keep the old **WhatsNewPeeps** spelling on purpose, because renaming them would break existing data or deployments: the database schema `wnp` and role `wnp_app`, the local `whatsnewpeeps` database/user defaults, browser storage keys (`wnp.*`) and the `wnp_admin` cookie (renaming them would wipe saved offices and sign everyone out), the Java package `com.whatsnewpeeps` and its Maven coordinates, and the `whatsnewpeeps.vercel.app` domain.
+Some technical names keep the old **WhatsNewPeeps** spelling on purpose, because renaming them would break existing data or deployments: the database schema `wnp` and role `wnp_app`, the local `whatsnewpeeps` database/user defaults, browser storage keys (`wnp.*`) and the `wnp_admin` cookie (renaming them would wipe saved offices and sign everyone out), the Java package `com.whatsnewpeeps` and its Maven coordinates, and the old `whatsnewpeeps.vercel.app` address, which stays attached to the Vercel project (now named `newsora`, live at `newsora-app.vercel.app`) so existing links and the `pg_cron` ingestion job keep working.
 
 ## Regenerating map data
 
