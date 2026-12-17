@@ -17,6 +17,7 @@ import {
   type BriefingDraft, type BriefingItem, type BriefingRow,
 } from "@/lib/briefingEmail";
 import TimeAgo from "@/components/ui/TimeAgo";
+import NearbyIncidents from "./NearbyIncidents";
 
 // ---------------------------------------------------------------- persistence (this browser only)
 
@@ -251,7 +252,7 @@ export default function BriefingComposer() {
           </section>
 
           {d.rows.map((row) => (
-            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} roadSources={q.data?.roadSources ?? []}
+            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} office={offices.find((x) => x.id === row.officeId)} roadSources={q.data?.roadSources ?? []}
                           xAccounts={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? xAccountsAt(o.lat, o.lon) : []; })()}
                           utilities={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? utilitiesAt(o.lat, o.lon) : []; })()} loading={q.isFetching && !byOffice.has(row.officeId)}
                           onChange={(p) => updateRow(row.officeId, p)}
@@ -293,8 +294,8 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="shrink-0 rounded-md p-2 text-faint hover:bg-raised hover:text-ink">{children}</button>;
 }
 
-function OfficeEditor({ row, data, roadSources, xAccounts, utilities, loading, onChange, onReset }: {
-  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; xAccounts: XAccount[]; utilities: Utility[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
+function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, loading, onChange, onReset }: {
+  row: BriefingRow; data: BriefingOffice | undefined; office: Office | undefined; roadSources: string[]; xAccounts: XAccount[]; utilities: Utility[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
 }) {
   const w = data?.weather;
   const chips = useMemo(() => {
@@ -373,6 +374,7 @@ function OfficeEditor({ row, data, roadSources, xAccounts, utilities, loading, o
               {" "}For other areas, check the local 511 site.
             </span>
           )}
+          {office && <NearbyIncidents office={office} disruptions={row.disruptions} onAdd={append} />}
         </Field>
       </div>
     </section>

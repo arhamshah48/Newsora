@@ -241,6 +241,19 @@ export default function Dashboard() {
   };
   const changeRange = (km: number) => { setOfficeRange(km); if (office) openOffice(office, km); };
   const pickTab = (t: Tab) => { setTab(t); setOfficeId(null); };
+  // "Open on map" from the daily briefing links here with ?office=<id>; open that office's view once offices load.
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || !offices.length) return;
+    const id = new URLSearchParams(window.location.search).get("office");
+    if (!id) { linked.current = true; return; }
+    const o = offices.find((x) => x.id === id);
+    if (!o) return; // offices from the admin account may still be loading
+    linked.current = true;
+    openOffice(o);
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offices]);
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
   const tabs = [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][];
   // One underline that slides between tabs; re-measured when the counts change the tab widths.
