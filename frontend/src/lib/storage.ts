@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { DEFAULT_THEME, normalizeTheme, type ThemeId } from "./themes";
 
 /**
  * Local-only persistence (no accounts). Saved stories and preferences live in this browser's
@@ -21,7 +22,7 @@ export interface SavedItem {
 }
 
 export interface Preferences {
-  theme: "dark" | "light";
+  theme: ThemeId;
   categories: string[];
   countries: string[];
   publishers: string[];
@@ -33,7 +34,7 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFS: Preferences = {
-  theme: "dark",
+  theme: DEFAULT_THEME,
   categories: [],
   countries: [],
   publishers: [],
@@ -87,7 +88,7 @@ const prefsStore = createStore<Preferences>("wnp.prefs.v1", DEFAULT_PREFS, (v) =
   return {
     ...DEFAULT_PREFS,
     ...o,
-    theme: o.theme === "light" ? "light" : "dark",
+    theme: normalizeTheme(o.theme),
     density: o.density === "compact" ? "compact" : "comfortable",
     categories: Array.isArray(o.categories) ? o.categories.filter((s) => typeof s === "string") : [],
     countries: Array.isArray(o.countries) ? o.countries.filter((s) => typeof s === "string") : [],

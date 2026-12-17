@@ -2,49 +2,98 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens. Dark is the default; .light switches palettes. RGB triplets for Tailwind alpha support. */
-:root {
-  /* Newsora palette. Brand: Midnight Navy #101827, Electric Blue #2563EB, Cool Grey #94A3B8, White.
-     Dark is the default; .light switches palettes. RGB triplets so Tailwind can apply alpha. */
-  --bg: 16 24 39;          /* Midnight Navy */
-  --surface: 22 32 51;
-  --raised: 30 42 64;
-  --line: 41 54 78;
-  --ink: 241 245 249;
-  --muted: 148 163 184;    /* Cool Grey */
-  --faint: 112 128 152;
-  --brand: 37 99 235;      /* Electric Blue: fills, the logo diagonal, primary buttons */
-  --accent: 96 165 250;    /* Electric Blue, lightened for text and icons on navy (7:1) */
-  --breaking: 239 68 68;
+/*
+ * Design tokens: four themes, chosen with data-theme on <html> (default "editorial"). The three light themes
+ * also get the .light class, which switches map styles and category colours. RGB triplets so Tailwind can
+ * apply alpha. Names map to the brand spec as:
+ *   bg = --bg-canvas, surface = --bg-surface, ink = --text-primary, muted = --text-secondary,
+ *   line = --border-subtle, accent = --accent-secondary (links, active text, primary buttons),
+ *   signal = --accent-coral (logo marker, breaking strip, live markers, active rules).
+ * raised (hover fills) and faint (tertiary text) are derived for each theme.
+ */
+:root, [data-theme="editorial"] {            /* Charcoal & Coral Editorial (default) */
+  --bg: 255 255 255;          /* #FFFFFF */
+  --surface: 247 248 250;     /* #F7F8FA */
+  --raised: 238 240 243;
+  --line: 229 231 235;        /* #E5E7EB */
+  --ink: 30 36 43;            /* #1E242B */
+  --muted: 75 85 99;          /* #4B5563 */
+  --faint: 107 114 128;
+  --accent: 30 36 43;         /* #1E242B */
+  --on-accent: 255 255 255;
+  --signal: 230 81 39;        /* #E65127 */
+  --brand: 230 81 39;
+  --breaking: 197 61 23;      /* coral, deepened for text and white-on-coral labels (5:1) */
+  --developing: 180 83 9;
+  color-scheme: light;
+}
+[data-theme="dark"] {                        /* Midnight Dispatch */
+  --bg: 17 21 28;             /* #11151C */
+  --surface: 25 32 42;        /* #19202A */
+  --raised: 34 43 56;
+  --line: 39 48 63;           /* #27303F */
+  --ink: 243 244 246;         /* #F3F4F6 */
+  --muted: 156 163 175;       /* #9CA3AF */
+  --faint: 124 133 148;
+  --accent: 59 130 246;       /* #3B82F6 */
+  --on-accent: 255 255 255;
+  --signal: 230 81 39;
+  --brand: 230 81 39;
+  --breaking: 230 81 39;
   --developing: 245 158 11;
   color-scheme: dark;
 }
-.light {
-  --bg: 248 250 252;
-  --surface: 255 255 255;
+[data-theme="warm-editorial"] {              /* Warm Broadsheet */
+  --bg: 250 248 245;          /* #FAF8F5 */
+  --surface: 242 239 233;     /* #F2EFE9 */
+  --raised: 234 230 222;
+  --line: 228 223 213;        /* #E4DFD5 */
+  --ink: 30 36 43;
+  --muted: 87 83 78;          /* #57534E */
+  --faint: 120 113 108;
+  --accent: 30 36 43;
+  --on-accent: 255 255 255;
+  --signal: 230 81 39;
+  --brand: 230 81 39;
+  --breaking: 197 61 23;
+  --developing: 180 83 9;
+  color-scheme: light;
+}
+[data-theme="signal-slate"] {                /* Global Signal Slate */
+  --bg: 248 250 252;          /* #F8FAFC */
+  --surface: 255 255 255;     /* #FFFFFF */
   --raised: 241 245 249;
-  --line: 226 232 240;
-  --ink: 16 24 39;         /* Midnight Navy */
-  --muted: 71 85 105;
+  --line: 226 232 240;        /* #E2E8F0 */
+  --ink: 30 36 43;
+  --muted: 71 85 105;         /* #475569 */
   --faint: 100 116 139;
-  --brand: 37 99 235;
-  --accent: 37 99 235;     /* Electric Blue on white (5.2:1) */
-  --breaking: 220 38 38;
+  --accent: 37 99 235;        /* #2563EB */
+  --on-accent: 255 255 255;
+  --signal: 230 81 39;
+  --brand: 230 81 39;
+  --breaking: 197 61 23;
   --developing: 180 83 9;
   color-scheme: light;
 }
 
+/* Theme changes cross-fade surfaces and text instead of snapping (off for reduced motion, below). */
+html.theme-fade, html.theme-fade * { transition: background-color .2s ease, border-color .2s ease, color .2s ease, fill .2s ease, stroke .2s ease !important; }
+
 html { background: rgb(var(--bg)); color: rgb(var(--ink)); }
 body { color: rgb(var(--ink)); }
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+/* Figures in times, counts and coordinates line up. */
+time, .tabular-nums { font-variant-numeric: tabular-nums; }
+/* Reading measure and leading for summaries and article text. */
+.prose-read { max-width: 68ch; line-height: 1.65; }
 
 @layer components {
   .card { @apply bg-surface border border-line rounded-md; }
   .eyebrow { @apply text-2xs font-semibold uppercase tracking-[0.12em] text-muted; }
-  .headline { @apply font-display font-bold tracking-tight text-ink; }
+  .headline { @apply font-display font-semibold tracking-[-0.01em] text-ink; }
   .link-quiet { @apply hover:text-accent transition-colors; }
   .btn { @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink hover:bg-raised transition-colors disabled:opacity-50; }
-  .btn-primary { @apply inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50; }
+  .btn-primary { @apply inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50; }
   .chip { @apply inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent/50 hover:text-ink; }
   /* One height and box for every form control, so selects and date inputs line up on every browser. */
   .field { @apply mt-1 block h-10 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-sm text-ink transition-colors focus:border-accent focus:outline-none; }
@@ -84,7 +133,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .cat-ring { transition: box-shadow .2s; }
 .group:hover .cat-ring { box-shadow: 0 0 0 1px rgb(var(--line)); }
 
-/* The brand rule: a short Electric Blue bar under page titles (also on the social preview image). */
+/* The brand rule: a short coral bar under page titles (also on the social preview image). */
 .brand-rule { height: 3px; width: 2.5rem; background: rgb(var(--brand)); }
 
 /* ---------------------------------------------------------------- motion */

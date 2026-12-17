@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Providers from "@/components/Providers";
@@ -8,10 +8,11 @@ import Header from "@/components/layout/Header";
 import MobileNav from "@/components/layout/MobileNav";
 import BreakingTicker from "@/components/news/BreakingTicker";
 import { BRAND } from "@/lib/brand";
+import { THEME_SCRIPT } from "@/lib/themes";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-// Manrope (the wordmark's typeface) for headlines and titles; Inter for reading text and interface.
-const display = Manrope({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["600", "700", "800"] });
+// Newsreader (editorial serif) for headlines and section titles; Inter for interface, the wordmark and figures.
+const display = Newsreader({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["500", "600", "700"], style: ["normal"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.url),
@@ -24,22 +25,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f8fafc" }, { color: "#101827" }],
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
 };
 
-// Applies the saved theme before first paint to avoid a flash.
-const themeScript = `try{var p=JSON.parse(localStorage.getItem('wnp.prefs.v1')||'{}');if(p.theme==='light'){document.documentElement.classList.add('light')}else{document.documentElement.classList.add('dark')}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="editorial" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-brand focus:px-3 focus:py-1.5 focus:text-white">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-on-accent">
           Skip to content
         </a>
         <Providers>

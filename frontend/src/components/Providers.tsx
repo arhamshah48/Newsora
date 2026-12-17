@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import AlertNotifier from "@/components/dashboard/AlertNotifier";
+import { applyTheme } from "@/lib/themes";
 
 interface LiveState { connected: boolean; lastPush: number | null }
 const LiveContext = createContext<LiveState>({ connected: false, lastPush: null });
@@ -44,9 +45,13 @@ function LiveUpdates({ children }: { children: ReactNode }) {
 
 function ThemeSync() {
   const { prefs } = usePrefs();
+  const first = useRef(true);
   useEffect(() => {
-    document.documentElement.classList.toggle("light", prefs.theme === "light");
-    document.documentElement.classList.toggle("dark", prefs.theme !== "light");
+    const el = document.documentElement;
+    // Cross-fade when the reader switches themes (not on first load).
+    if (!first.current) { el.classList.add("theme-fade"); window.setTimeout(() => el.classList.remove("theme-fade"), 260); }
+    first.current = false;
+    applyTheme(prefs.theme);
   }, [prefs.theme]);
   return null;
 }

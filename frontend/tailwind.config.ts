@@ -17,12 +17,14 @@ export default {
         faint: v("faint"),
         brand: v("brand"),
         accent: v("accent"),
+        "on-accent": v("on-accent"),
+        signal: v("signal"),
         breaking: v("breaking"),
         developing: v("developing"),
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
       },
       fontSize: { "2xs": ["0.6875rem", "1rem"] },
       keyframes: {

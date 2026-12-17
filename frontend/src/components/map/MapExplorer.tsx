@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import CountryPanel from "./CountryPanel";
+import type { MapFocus } from "./WorldMap";
 
 const WorldMap = dynamic(() => import("./WorldMap"), {
   ssr: false,
@@ -10,12 +11,12 @@ const WorldMap = dynamic(() => import("./WorldMap"), {
 });
 
 /** Map + country drawer, shared by the home page and Explore World. */
-export default function MapExplorer({ className }: { className?: string }) {
+export default function MapExplorer({ className, focus }: { className?: string; focus?: MapFocus | null }) {
   const [iso, setIso] = useState<string | null>(null);
   const close = useCallback(() => setIso(null), []);
   return (
     <>
-      <WorldMap className={className} onSelectCountry={setIso} selected={iso} />
+      <WorldMap className={className} onSelectCountry={setIso} selected={iso} focus={focus} />
       {iso && <CountryPanel iso={iso} onClose={close} />}
     </>
   );

@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Moon, RefreshCw, Search, Settings, Sun } from "lucide-react";
+import { RefreshCw, Search, Settings } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import { useLive } from "@/components/Providers";
 import Logo from "@/components/ui/Logo";
 import TimeAgo from "@/components/ui/TimeAgo";
+import ThemeMenu from "./ThemeMenu";
 
 /** Honest freshness indicator: shows the real time of the last successful ingestion, and flags delays. */
 function UpdateStatus() {
@@ -59,9 +60,20 @@ function RefreshButton() {
   );
 }
 
+/** Primary sections for tablets, where the sidebar is hidden. */
+const PRIMARY = [
+  { href: "/news", label: "News" },
+  { href: "/", label: "Live Map" },
+  { href: "/breaking", label: "Breaking" },
+  { href: "/trending", label: "Trending" },
+  { href: "/explore", label: "Regions" },
+  { href: "/category/business", label: "Business" },
+  { href: "/category/technology", label: "Technology" },
+];
+
 export default function Header() {
   const router = useRouter();
-  const { prefs, update } = usePrefs();
+  const pathname = usePathname();
   const [q, setQ] = useState("");
   const [today, setToday] = useState("");
   useEffect(() => {
@@ -96,18 +108,23 @@ export default function Header() {
           </div>
           <div className="xl:hidden"><span className="hidden sm:inline"><UpdateStatus /></span></div>
           <RefreshButton />
-          <button
-            onClick={() => update({ theme: prefs.theme === "light" ? "dark" : "light" })}
-            className="press rounded-md p-2 text-muted hover:bg-raised hover:text-ink"
-            aria-label={prefs.theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-          >
-            {prefs.theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-          </button>
+          <ThemeMenu />
           <Link href="/settings" className="hidden rounded-md p-2 text-muted hover:bg-raised hover:text-ink sm:block" aria-label="Settings">
             <Settings className="h-4 w-4" />
           </Link>
         </div>
       </div>
+      <nav aria-label="Sections" className="hidden h-10 items-stretch gap-5 overflow-x-auto px-4 scrollbar-none md:flex md:px-6 lg:hidden">
+        {PRIMARY.map((n) => {
+          const on = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
+          return (
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
+                  className={clsx("flex items-center whitespace-nowrap border-b-2 text-sm transition-colors", on ? "border-signal font-medium text-ink" : "border-transparent text-muted hover:text-ink")}>
+              {n.label}
+            </Link>
+          );
+        })}
+      </nav>
     </header>
   );
 }

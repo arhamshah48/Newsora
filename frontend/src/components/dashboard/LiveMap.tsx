@@ -152,8 +152,8 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     mapRef.current = map;
 
     map.on("load", () => {
-      const officeStroke = theme === "dark" ? "#f8fafc" : "#101827";
-      const officeColor = theme === "dark" ? "#3b82f6" : "#2563eb"; // Electric Blue (lighter on the dark map)
+      const officeStroke = theme === "dark" ? "#F3F4F6" : "#FFFFFF";
+      const officeColor = "#E65127"; // Signal coral: saved locations are the reader's own markers
       map.addSource("areas", { type: "geojson", data: empty });
       map.addSource("lines", { type: "geojson", data: empty });
       map.addSource("points", { type: "geojson", data: empty, cluster: true, clusterMaxZoom: 11, clusterRadius: 38,
@@ -203,7 +203,7 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
         paint: { "circle-radius": 7, "circle-color": officeColor, "circle-stroke-width": 2.5, "circle-stroke-color": officeStroke } });
       map.addLayer({ id: "office-label", type: "symbol", source: "office-pins",
         layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" },
-        paint: { "text-color": theme === "dark" ? "#dbeafe" : "#1e3a8a", "text-halo-color": theme === "dark" ? "#101827" : "#ffffff", "text-halo-width": 1.5 } });
+        paint: { "text-color": theme === "dark" ? "#F3F4F6" : "#1E242B", "text-halo-color": theme === "dark" ? "#11151C" : "#ffffff", "text-halo-width": 1.5 } });
 
       map.on("click", (e) => {
         if (cb.current.pickMode) { cb.current.onPick(e.lngLat.lat, e.lngLat.lng); return; }

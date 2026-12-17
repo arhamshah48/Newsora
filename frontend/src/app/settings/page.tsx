@@ -11,6 +11,7 @@ import PageHeader from "@/components/pages/PageHeader";
 import { SectionHeader } from "@/components/ui/States";
 import Link from "next/link";
 import { useAuth } from "@/lib/officeStore";
+import { THEMES, normalizeTheme } from "@/lib/themes";
 
 export default function SettingsPage() {
   const { prefs, update, reset } = usePrefs();
@@ -49,7 +50,7 @@ export default function SettingsPage() {
         <section>
           <SectionHeader title="Appearance" />
           <Row label="Theme">
-            <Segmented value={prefs.theme} options={[["dark", "Dark"], ["light", "Light"]]} onChange={(v) => update({ theme: v as "dark" | "light" })} />
+            <Segmented value={prefs.theme} options={THEMES.map((t) => [t.id, t.label] as [string, string])} onChange={(v) => update({ theme: normalizeTheme(v) })} />
           </Row>
           <Row label="Layout density" hint="Compact hides thumbnails and summaries in feeds.">
             <Segmented value={prefs.density} options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} onChange={(v) => update({ density: v as "comfortable" | "compact" })} />

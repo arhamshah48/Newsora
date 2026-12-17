@@ -17,6 +17,7 @@ import OfficeView from "./OfficeView";
 import { useAlerts, useIncidents } from "./useIncidents";
 import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
 import type { MapFocus } from "./LiveMap";
+import { isDarkTheme } from "@/lib/themes";
 
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
@@ -212,7 +213,7 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
 
 export default function Dashboard() {
   const { prefs } = usePrefs();
-  const theme = prefs.theme === "light" ? "light" : "dark";
+  const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
   const { admin } = useAuth();
   const { offices } = useOffices();
   const [kinds, setKinds] = useState<KindState>(ALL_KINDS);

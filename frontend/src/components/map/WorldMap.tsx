@@ -11,19 +11,29 @@ import type { MapEventType } from "@/lib/types";
 import { flag, safeHref, timeAgo } from "@/lib/format";
 import { LAYER_COLOR, MAP_LAYERS } from "./layers";
 import { buildFeatures } from "./buildFeatures";
+import { isDarkTheme } from "@/lib/themes";
 
 const PALETTE = {
-  dark: { water: "#0b1220", land: "#18233a", hot: "#1e3a8a", border: "#2a3650", hover: "#24324d", selected: "#3b82f6" },
-  light: { water: "#e2e8f0", land: "#ffffff", hot: "#bfdbfe", border: "#cbd5e1", hover: "#eff6ff", selected: "#2563eb" },
+  dark: { water: "#0d1117", land: "#19202a", hot: "#3a2a26", border: "#27303f", hover: "#222b38", selected: "#E65127" },
+  light: { water: "#eceef1", land: "#ffffff", hot: "#fadcd1", border: "#d6d9de", hover: "#fff3ee", selected: "#E65127" },
 };
 
 const WORLD_VIEW = { center: [15, 22] as [number, number], zoom: 1.15 };
 
-export default function WorldMap({ onSelectCountry, selected, className, interactiveHint = true }: {
+/** Narrows the map to a region and/or topic: outlines countries, keeps matching markers and flies to a view. */
+export interface MapFocus {
+  countries?: string[] | null;
+  types?: MapEventType[] | null;
+  storyIds?: number[] | null;
+  view?: { center: [number, number]; zoom: number } | null;
+}
+
+export default function WorldMap({ onSelectCountry, selected, className, interactiveHint = true, focus }: {
   onSelectCountry: (iso: string) => void;
   selected?: string | null;
   className?: string;
   interactiveHint?: boolean;
+  focus?: MapFocus | null;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -33,12 +43,24 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
   });
   const [showLayers, setShowLayers] = useState(false);
   const { prefs } = usePrefs();
-  const theme = prefs.theme === "light" ? "light" : "dark";
+  const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
   const selectRef = useRef(onSelectCountry);
   selectRef.current = onSelectCountry;
 
   const { data } = useQuery({ queryKey: ["map"], queryFn: api.map, refetchInterval: prefs.autoUpdate ? 180_000 : false });
-  const features = useMemo(() => buildFeatures(data?.events ?? []), [data]);
+  const features = useMemo(() => {
+    let events = data?.events ?? [];
+    const countries = focus?.countries ? new Set(focus.countries) : null;
+    if (countries) events = events.filter((e) => e.country != null && countries.has(e.country));
+    if (focus?.types) {
+      const types = new Set(focus.types);
+      events = events.filter((e) => types.has(e.type));
+    } else if (focus?.storyIds) {
+      const ids = new Set(focus.storyIds);
+      events = events.filter((e) => e.storyId != null && ids.has(e.storyId));
+    }
+    return buildFeatures(events);
+  }, [data, focus?.countries, focus?.types, focus?.storyIds]);
 
   // Create the map once.
   useEffect(() => {
@@ -76,6 +98,10 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
         id: "country-selected", type: "line", source: "countries",
         paint: { "line-color": p.selected, "line-width": 1.6 }, filter: ["==", ["get", "iso2"], ""],
       });
+      map.addLayer({
+        id: "country-focus", type: "line", source: "countries",
+        paint: { "line-color": p.selected, "line-width": 1.1, "line-opacity": 0.85 }, filter: ["in", ["get", "iso2"], ["literal", []]],
+      });
       map.addSource("events", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({
         id: "event-halo", type: "circle", source: "events",
@@ -92,7 +118,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
           "circle-opacity": ["case", ["==", ["get", "precision"], "EXACT"], 0.95, 0.85],
           // Official-data markers get a ring so they are distinguishable without relying on colour.
           "circle-stroke-width": ["case", ["==", ["get", "precision"], "EXACT"], 2, 0.5],
-          "circle-stroke-color": theme === "dark" ? "#f1f5f9" : "#111418",
+          "circle-stroke-color": theme === "dark" ? "#F3F4F6" : "#1E242B",
         },
       });
 
@@ -173,6 +199,22 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
     map.setFilter("country-selected", ["==", ["get", "iso2"], selected ?? ""]);
   }, [selected, ready]);
 
+  // Region/topic focus: outline and camera.
+  const focusKey = focus?.countries?.join(",") ?? "";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    map.setFilter("country-focus", ["in", ["get", "iso2"], ["literal", focusKey ? focusKey.split(",") : []]]);
+  }, [focusKey, ready]);
+  const view = focus?.view;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const v = view ?? WORLD_VIEW;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.flyTo({ center: v.center, zoom: v.zoom, duration: reduce ? 0 : 900 });
+  }, [view?.center[0], view?.center[1], view?.zoom, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Theme.
   useEffect(() => {
     const map = mapRef.current;
@@ -181,10 +223,11 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
     map.setPaintProperty("water", "background-color", p.water);
     map.setPaintProperty("country-line", "line-color", p.border);
     map.setPaintProperty("country-selected", "line-color", p.selected);
+    map.setPaintProperty("country-focus", "line-color", p.selected);
     map.setPaintProperty("country-fill", "fill-color", ["case",
       ["boolean", ["feature-state", "hover"], false], p.hover,
       ["interpolate", ["linear"], ["coalesce", ["feature-state", "activity"], 0], 0, p.land, 1, p.hot]]);
-    map.setPaintProperty("event-points", "circle-stroke-color", theme === "dark" ? "#f1f5f9" : "#111418");
+    map.setPaintProperty("event-points", "circle-stroke-color", theme === "dark" ? "#F3F4F6" : "#1E242B");
   }, [theme, ready]);
 
   const reset = () => mapRef.current?.flyTo({ center: WORLD_VIEW.center, zoom: WORLD_VIEW.zoom, duration: 800 });
@@ -213,7 +256,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
             {MAP_LAYERS.map((l) => (
               <li key={l.type}>
                 <label className="flex cursor-pointer items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1 accent-blue-600" checked={enabled[l.type]}
+                  <input type="checkbox" className="mt-1 accent-[#E65127]" checked={enabled[l.type]}
                          onChange={(e) => setEnabled((s) => ({ ...s, [l.type]: e.target.checked }))} />
                   <span>
                     <span className="flex items-center gap-1.5 text-ink"><span className="h-2.5 w-2.5 rounded-full" style={{ background: l.color }} />{l.label}</span>
