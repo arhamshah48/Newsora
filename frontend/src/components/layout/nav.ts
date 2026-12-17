@@ -40,11 +40,11 @@ export const REGION_NAV: NavItem[] = [
   { href: "/region/canada", label: "Canada", icon: MapPin, flag: "CA" },
   { href: "/region/united-states", label: "United States", icon: MapPin, flag: "US" },
   { href: "/region/india", label: "India", icon: MapPin, flag: "IN" },
-  { href: "/region/europe", label: "Europe", icon: MapPin },
-  { href: "/region/middle-east", label: "Middle East", icon: MapPin },
-  { href: "/region/asia-pacific", label: "Asia-Pacific", icon: MapPin },
-  { href: "/region/africa", label: "Africa", icon: MapPin },
-  { href: "/region/latin-america", label: "Latin America", icon: MapPin },
+  { href: "/region/europe", label: "Europe", icon: Globe2 },
+  { href: "/region/middle-east", label: "Middle East", icon: Globe2 },
+  { href: "/region/asia-pacific", label: "Asia-Pacific", icon: Globe2 },
+  { href: "/region/africa", label: "Africa", icon: Globe2 },
+  { href: "/region/latin-america", label: "Latin America", icon: Globe2 },
 ];
 
 export const EXTRA_NAV: NavItem[] = [
