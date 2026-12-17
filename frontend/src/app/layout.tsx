@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Providers from "@/components/Providers";
@@ -7,17 +7,24 @@ import Sidebar from "@/components/layout/Sidebar";
 import Header from "@/components/layout/Header";
 import MobileNav from "@/components/layout/MobileNav";
 import BreakingTicker from "@/components/news/BreakingTicker";
+import { BRAND } from "@/lib/brand";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const serif = Newsreader({ subsets: ["latin"], variable: "--font-serif", display: "swap", weight: ["500", "600", "700"] });
+// Manrope (the wordmark's typeface) for headlines and titles; Inter for reading text and interface.
+const display = Manrope({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: { default: "WhatsNewPeeps — The World. What's New. All in One Place.", template: "%s · WhatsNewPeeps" },
-  description: "Global news from trusted publishers, automatically collected, grouped and summarised. No account needed.",
+  metadataBase: new URL(BRAND.url),
+  applicationName: BRAND.name,
+  title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
+  description: BRAND.description,
+  openGraph: { type: "website", siteName: BRAND.name, title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description, url: "/" },
+  twitter: { card: "summary_large_image", title: `${BRAND.name} — ${BRAND.tagline}`, description: BRAND.description },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#0a0c0f" }, { color: "#0a0c0f" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f8fafc" }, { color: "#101827" }],
   width: "device-width",
   initialScale: 1,
 };
@@ -27,12 +34,12 @@ const themeScript = `try{var p=JSON.parse(localStorage.getItem('wnp.prefs.v1')||
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="font-sans">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-black">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-brand focus:px-3 focus:py-1.5 focus:text-white">
           Skip to content
         </a>
         <Providers>
@@ -43,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <BreakingTicker />
               <main id="main" className="flex-1 px-4 pb-24 pt-5 md:px-6 lg:pb-10">{children}</main>
               <footer className="hidden border-t border-line px-6 py-4 text-xs text-faint lg:block">
-                WhatsNewPeeps shows headlines and short excerpts with links to the original publishers. Stories belong to their publishers.
+                {BRAND.name} shows headlines and short excerpts with links to the original publishers. Stories belong to their publishers.
                 {" "}<a href="/about" className="underline hover:text-ink">How it works</a>
               </footer>
             </div>

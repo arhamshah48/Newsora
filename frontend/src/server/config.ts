@@ -20,7 +20,7 @@ export const config = {
     concurrency: 8,
     archiveAfterDays: num(process.env.ARCHIVE_AFTER_DAYS, 7),
     deleteAfterDays: num(process.env.DELETE_AFTER_DAYS, 60),
-    userAgent: "WhatsNewPeepsBot/1.0 (+news aggregator; respects robots and feed terms)",
+    userAgent: "NewsoraBot/1.0 (+news aggregator; respects robots and feed terms)",
   },
   ai: {
     apiKey: process.env.ANTHROPIC_API_KEY ?? "",

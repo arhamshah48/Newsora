@@ -42,7 +42,7 @@ export default function AlertNotifier() {
     if (!settings.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const show = (title: string, body: string, tag: string) => {
       try {
-        const n = new Notification(title, { body, tag, icon: "/icon.svg" });
+        const n = new Notification(title, { body, tag, icon: "/icon-192.png" });
         n.onclick = () => { window.focus(); n.close(); };
       } catch { /* some mobile browsers only allow notifications from a service worker */ }
     };

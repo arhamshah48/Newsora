@@ -1,7 +1,7 @@
 import type { MapEventType } from "@/lib/types";
 
 export const MAP_LAYERS: { type: MapEventType; label: string; color: string; description: string }[] = [
-  { type: "MAJOR", label: "Major news events", color: "#38bdf8", description: "Top stories reported by 2+ publishers" },
+  { type: "MAJOR", label: "Major news events", color: "#3b82f6", description: "Top stories reported by 2+ publishers" },
   { type: "BREAKING", label: "Breaking news", color: "#ef4444", description: "Stories currently classified as breaking" },
   { type: "DISASTER", label: "Natural disasters", color: "#f97316", description: "USGS earthquakes, GDACS volcanoes/wildfires, and disaster reports" },
   { type: "WEATHER", label: "Weather events", color: "#a78bfa", description: "GDACS cyclones, floods, droughts and severe-weather reports" },

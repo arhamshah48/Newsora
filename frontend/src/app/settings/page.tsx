@@ -55,11 +55,11 @@ export default function SettingsPage() {
         <section>
           <SectionHeader title="Preferred countries" eyebrow="Quick links on the home page" />
           <div className="flex gap-2">
-            <select value={countryPick} onChange={(e) => setCountryPick(e.target.value)} className="flex-1 rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" aria-label="Choose a country">
+            <select value={countryPick} onChange={(e) => setCountryPick(e.target.value)} className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" aria-label="Choose a country">
               <option value="">Choose a country…</option>
               {countries?.filter((c) => !prefs.countries.includes(c.iso2)).map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
             </select>
-            <button className="btn" disabled={!countryPick} onClick={() => { update({ countries: [...prefs.countries, countryPick] }); setCountryPick(""); }}>Add</button>
+            <button className="btn shrink-0" disabled={!countryPick} onClick={() => { update({ countries: [...prefs.countries, countryPick] }); setCountryPick(""); }}>Add</button>
           </div>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {prefs.countries.map((c) => (
@@ -84,7 +84,7 @@ export default function SettingsPage() {
           <Row label="Automatic updates" hint="Refresh the page content in the background when new stories are collected.">
             <Toggle checked={prefs.autoUpdate} onChange={(v) => update({ autoUpdate: v })} />
           </Row>
-          <Row label="Breaking news notifications" hint="Show a browser notification when a new breaking story appears while WhatsNewPeeps is open.">
+          <Row label="Breaking news notifications" hint="Show a browser notification when a new breaking story appears while Newsora is open.">
             <Toggle checked={prefs.notifications} onChange={askNotifications} />
           </Row>
         </section>
@@ -132,8 +132,8 @@ function Segmented({ value, options, onChange }: { value: string; options: [stri
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <button role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-            className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-line")}>
-      <span className={clsx("absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform", checked ? "translate-x-[22px]" : "translate-x-0.5")} />
+            className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-brand" : "bg-line")}>
+      <span className={clsx("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform", checked ? "translate-x-[22px]" : "translate-x-0.5")} />
     </button>
   );
 }

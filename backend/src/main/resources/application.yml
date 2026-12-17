@@ -1,4 +1,4 @@
-# WhatsNewPeeps backend configuration. Every value can be overridden with an environment variable
+# Newsora backend configuration. Every value can be overridden with an environment variable
 # (Spring relaxed binding, e.g. app.schedule.general-ms -> APP_SCHEDULE_GENERAL_MS). See README.
 server:
   port: ${PORT:8080}

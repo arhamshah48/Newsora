@@ -13,7 +13,7 @@ import { plainText, sentences } from "./text";
  */
 export interface ArticleBrief { publisher: string; title: string; description: string | null; publishedAt: Date | null }
 
-const SYSTEM_PROMPT = `You are the news desk assistant for WhatsNewPeeps, a global news aggregator. You receive short
+const SYSTEM_PROMPT = `You are the news desk assistant for Newsora, a global news platform. You receive short
 reports (headline + publisher excerpt) from one or more publishers about what may be a single story.
 Write the summary as a careful wire-service editor would:
 - Use only facts stated in the reports. Never add names, numbers, dates, causes or context that the

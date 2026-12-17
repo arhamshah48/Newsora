@@ -72,7 +72,7 @@ function SearchInner() {
           <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} aria-controls="search-filters"
                   className="btn press">
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filters
-            {activeFilters > 0 && <span key={activeFilters} className="animate-popIn rounded-full bg-accent px-1.5 text-2xs font-semibold text-black">{activeFilters}</span>}
+            {activeFilters > 0 && <span key={activeFilters} className="rounded bg-brand px-1.5 text-2xs font-semibold text-white">{activeFilters}</span>}
             <ChevronDown className={`h-4 w-4 text-faint transition-transform duration-300 ${filtersOpen ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {activeFilters > 0 && <button type="button" className="text-sm text-accent" onClick={clearFilters}>Clear</button>}

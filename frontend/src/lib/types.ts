@@ -1,4 +1,4 @@
-// Mirrors the backend DTOs (backend/src/main/java/com/whatsnewpeeps/web/dto/Dtos.java).
+// Mirrors the backend DTOs (backend/src/main/java/com/whatsnewpeeps/web/dto/Dtos.java; the Java package keeps its original name).
 
 export type SummaryType = "AI" | "EXCERPT" | null;
 export type StoryStatus = "NORMAL" | "DEVELOPING" | "BREAKING";

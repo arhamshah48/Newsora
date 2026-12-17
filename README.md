@@ -1,8 +1,8 @@
-# WhatsNewPeeps
+<p><img src="frontend/public/brand/newsora-logo.svg" alt="Newsora" width="280"></p>
 
-**The World. What's New. All in One Place.**
+**A smarter way to stay informed.**
 
-WhatsNewPeeps is a global news aggregator. It collects headlines from real publishers around the clock, groups reports of the same event into stories, ranks them, and presents them on a dark, editorial dashboard with an interactive world map. It has no accounts, logins or subscriptions. Saved stories and preferences stay in the reader's browser.
+Newsora (formerly WhatsNewPeeps) is a global news platform. It collects headlines from real publishers around the clock, groups reports of the same event into stories, ranks them, and presents them on a clean dashboard with an interactive world map and live incident alerts near your offices. It has no accounts, logins or subscriptions. Saved stories and preferences stay in the reader's browser.
 
 ```
 Publishers' RSS feeds ─┐
@@ -85,6 +85,7 @@ the API (`frontend/src/app/api`), and Postgres lives in Supabase.
    | `ADMIN_PASSWORD` | Optional (12+ characters, mark it Sensitive). Turns on admin sign-in so offices are saved on the server. Changing it signs everyone out. |
    | `ANTHROPIC_API_KEY` | Optional. Enables AI summaries (`ANTHROPIC_MODEL` defaults to `claude-opus-5-5`). |
    | `NEWSAPI_KEY` | Optional. Registers NewsAPI sources. |
+   | `NEXT_PUBLIC_SITE_URL` | Optional. Public URL used for canonical, Open Graph and Twitter metadata. Defaults to `https://whatsnewpeeps.vercel.app`. |
 3. **Schedule.** Vercel Hobby crons run at most once a day (`vercel.json` keeps one as a backstop), so
    Supabase `pg_cron` + `pg_net` calls the ingestion endpoint every 5 minutes. Keep the secret in Vault:
    ```sql
@@ -179,7 +180,7 @@ Not used: X/Twitter (API access is paid and scraping breaks its terms); Ontario 
 
 Incident endpoints: `GET /api/incidents?hours=0..48` returns active incidents (plus those seen in the last N hours) and feed health; `GET /api/geocode?q=…` proxies address search. Incidents are snapshot feeds: each run upserts the latest items and marks missing ones inactive (table `incident`, migration `005_incidents.sql`).
 
-WhatsNewPeeps never scrapes article pages and never stores or displays full article text. It shows headlines, short descriptions or AI summaries, and always links to the original publisher. Images are hot-linked over https with `referrerpolicy="no-referrer"` and are not re-hosted.
+Newsora never scrapes article pages and never stores or displays full article text. It shows headlines, short descriptions or AI summaries, and always links to the original publisher. Images are hot-linked over https with `referrerpolicy="no-referrer"` and are not re-hosted.
 
 ### Admin API
 
@@ -224,6 +225,12 @@ psql whatsnewpeeps_e2e -f tools/e2e/setup_db.sql        # disables real sources,
 DATABASE_URL=... PORT=8081 HIGH_PRIORITY_INTERVAL_MS=20000 java -jar backend/target/*.jar
 python3 tools/e2e/make_feeds.py /tmp/feeds --extra       # adds a new item: watch it appear in the open page without reloading
 ```
+
+## Brand
+
+Newsora's identity, colours, typography and asset list are documented in [`docs/brand.md`](docs/brand.md). Logo and icon files live in `frontend/public/brand/`; regenerate them with the scripts in `frontend/tools/brand/`.
+
+Some technical names keep the old **WhatsNewPeeps** spelling on purpose, because renaming them would break existing data or deployments: the database schema `wnp` and role `wnp_app`, the local `whatsnewpeeps` database/user defaults, browser storage keys (`wnp.*`) and the `wnp_admin` cookie (renaming them would wipe saved offices and sign everyone out), the Java package `com.whatsnewpeeps` and its Maven coordinates, and the `whatsnewpeeps.vercel.app` domain.
 
 ## Regenerating map data
 

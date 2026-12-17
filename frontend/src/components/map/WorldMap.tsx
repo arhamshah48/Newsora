@@ -13,8 +13,8 @@ import { LAYER_COLOR, MAP_LAYERS } from "./layers";
 import { buildFeatures } from "./buildFeatures";
 
 const PALETTE = {
-  dark: { water: "#0b1016", land: "#161b22", hot: "#1d5a74", border: "#2d3540", hover: "#243040", selected: "#38bdf8" },
-  light: { water: "#e6edf3", land: "#ffffff", hot: "#a9d8ef", border: "#c9d1da", hover: "#eef4f8", selected: "#0284c7" },
+  dark: { water: "#0b1220", land: "#18233a", hot: "#1e3a8a", border: "#2a3650", hover: "#24324d", selected: "#3b82f6" },
+  light: { water: "#e2e8f0", land: "#ffffff", hot: "#bfdbfe", border: "#cbd5e1", hover: "#eff6ff", selected: "#2563eb" },
 };
 
 const WORLD_VIEW = { center: [15, 22] as [number, number], zoom: 1.15 };
@@ -85,7 +85,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
       map.addLayer({
         id: "event-points", type: "circle", source: "events",
         paint: {
-          "circle-color": ["match", ["get", "type"], ...MAP_LAYERS.flatMap((l) => [l.type, l.color]), "#38bdf8"] as unknown as string,
+          "circle-color": ["match", ["get", "type"], ...MAP_LAYERS.flatMap((l) => [l.type, l.color]), "#3b82f6"] as unknown as string,
           "circle-radius": ["case", ["==", ["get", "precision"], "EXACT"],
             ["match", ["get", "severity"], "red", 8, "orange", 7, "yellow", 5.5, 4.5],
             ["interpolate", ["linear"], ["get", "count"], 1, 5, 5, 9, 15, 13]],
@@ -213,7 +213,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
             {MAP_LAYERS.map((l) => (
               <li key={l.type}>
                 <label className="flex cursor-pointer items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1 accent-sky-400" checked={enabled[l.type]}
+                  <input type="checkbox" className="mt-1 accent-blue-600" checked={enabled[l.type]}
                          onChange={(e) => setEnabled((s) => ({ ...s, [l.type]: e.target.checked }))} />
                   <span>
                     <span className="flex items-center gap-1.5 text-ink"><span className="h-2.5 w-2.5 rounded-full" style={{ background: l.color }} />{l.label}</span>

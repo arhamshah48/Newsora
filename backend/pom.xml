@@ -12,7 +12,7 @@
   <groupId>com.whatsnewpeeps</groupId>
   <artifactId>whatsnewpeeps-backend</artifactId>
   <version>1.0.0</version>
-  <name>WhatsNewPeeps Backend</name>
+  <name>Newsora Backend</name>
   <properties>
     <java.version>21</java.version>
   </properties>

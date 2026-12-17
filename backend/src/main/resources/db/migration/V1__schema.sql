@@ -1,4 +1,4 @@
--- WhatsNewPeeps core schema
+-- Newsora core schema (schema and role names keep the original "wnp" prefix)
 
 CREATE TABLE news_source (
     id                   BIGSERIAL PRIMARY KEY,

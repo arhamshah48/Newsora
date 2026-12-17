@@ -6,7 +6,6 @@ import clsx from "clsx";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
-import { catStyle } from "@/lib/taxonomy";
 import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV } from "./nav";
 
 type Item = (typeof MAIN_NAV)[number];
@@ -20,7 +19,7 @@ function NavGroup({ title, items, collapsed, path }: { title?: string; items: It
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
           return (
-            <li key={href} className="cat" style={href.startsWith("/category/") ? catStyle(href.slice(10)) : undefined}>
+            <li key={href}>
               <Link
                 href={href}
                 title={collapsed ? label : undefined}
@@ -31,9 +30,8 @@ function NavGroup({ title, items, collapsed, path }: { title?: string; items: It
                   collapsed && "justify-center px-0",
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-y-1 left-0 w-[3px] animate-popIn rounded-full bg-gradient-to-b from-sky-400 via-indigo-400 to-fuchsia-400" />}
-                <Icon className={clsx("h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110",
-                  href.startsWith("/category/") ? "cat-text" : active && "text-accent")} aria-hidden />
+                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] bg-brand" />}
+                <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-accent" : "text-faint group-hover:text-muted")} aria-hidden />
                 {!collapsed && <span className="truncate">{label}</span>}
               </Link>
             </li>

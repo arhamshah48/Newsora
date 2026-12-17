@@ -15,7 +15,7 @@ export const OFFICE_RANGES = [5, 10, 25, 50, 100];
 function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow"
-       className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-accent">
+       className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-accent">
       {children}<ExternalLink className="h-2.5 w-2.5" aria-hidden />
     </a>
   );
@@ -101,7 +101,7 @@ export default function OfficeView({ office, items, rangeKm, setRangeKm, kinds, 
           Nothing in these categories within {rangeKm} km right now. Widen the distance or show more categories.
         </p>
       ) : (
-        <ul className="stagger space-y-2">
+        <ul className="space-y-2">
           {list.map(({ incident: i, km, inside, alert }) => (
             <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)}
               extra={

@@ -56,7 +56,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
             </div>
           )}
           <p className="mt-4 text-xs text-faint">
-            WhatsNewPeeps shows headlines, short excerpts and summaries only. Read the full article on the publisher&apos;s site.
+            Newsora shows headlines, short excerpts and summaries only. Read the full article on the publisher&apos;s site.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {href && (

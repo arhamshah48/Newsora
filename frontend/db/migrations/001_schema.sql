@@ -2,7 +2,7 @@
 CREATE SCHEMA IF NOT EXISTS wnp;
 REVOKE ALL ON SCHEMA wnp FROM PUBLIC;
 SET search_path TO wnp;
--- WhatsNewPeeps core schema
+-- Newsora core schema
 
 CREATE TABLE news_source (
     id                   BIGSERIAL PRIMARY KEY,

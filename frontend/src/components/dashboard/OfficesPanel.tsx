@@ -147,7 +147,7 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
                   {o.address && <div className="truncate text-[11px] text-faint">{o.address}</div>}
                   <div className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-accent">Incidents nearby <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden /></div>
                 </button>
-                <button onClick={() => onOpenOffice(o)} className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px]",
+                <button onClick={() => onOpenOffice(o)} className={clsx("shrink-0 rounded px-2 py-0.5 text-[11px]",
                   (alertCounts.get(o.id) ?? 0) > 0 ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>
                   {alertCounts.get(o.id) ?? 0} alert{(alertCounts.get(o.id) ?? 0) === 1 ? "" : "s"}
                 </button>

@@ -12,7 +12,7 @@ export default function SafeImage({ src, alt, className }: { src: string | null 
   const [failed, setFailed] = useState(false);
   const url = safeHref(src);
   if (!url || failed || !url.startsWith("https://")) {
-    return <div aria-hidden className={clsx("bg-gradient-to-br from-raised to-surface", className)} />;
+    return <div aria-hidden className={clsx("bg-raised", className)} />;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element

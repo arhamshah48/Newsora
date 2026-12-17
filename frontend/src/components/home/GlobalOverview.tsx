@@ -19,7 +19,7 @@ export default function GlobalOverview({ overview }: { overview: Overview }) {
         {stats.map((s) => (
           <div key={s.label} className="border-l-2 border-line pl-3">
             <dt className="text-2xs uppercase tracking-wider text-faint">{s.label}</dt>
-            <dd className="font-serif text-2xl tabular-nums text-ink">{s.value.toLocaleString()}</dd>
+            <dd className="font-display text-2xl tabular-nums text-ink">{s.value.toLocaleString()}</dd>
             <dd className="text-2xs text-faint">{s.hint}</dd>
           </div>
         ))}

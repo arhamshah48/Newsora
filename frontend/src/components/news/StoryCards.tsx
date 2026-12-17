@@ -103,7 +103,7 @@ export function ArticleRow({ article, compact = false, showSummary = true }: { a
 
 export function ArticleList({ articles, compact }: { articles: Article[]; compact?: boolean }) {
   return (
-    <div className="stagger divide-y divide-line">
+    <div className="divide-y divide-line">
       {articles.map((a) => <ArticleRow key={a.id} article={a} compact={compact} />)}
     </div>
   );

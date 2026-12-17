@@ -21,7 +21,7 @@ export default function CategoryHighlights({ highlights, order }: { highlights: 
             </div>
             <Link href={lead.storyId ? `/story/${lead.storyId}` : `/article/${lead.id}`} className="group block">
               {lead.imageUrl && <SafeImage src={lead.imageUrl} alt="" className="mb-2 aspect-[16/9] w-full rounded" />}
-              <p className="font-serif text-[17px] font-semibold leading-snug text-ink group-hover:underline">{lead.title}</p>
+              <p className="font-display text-[17px] font-semibold leading-snug text-ink group-hover:underline">{lead.title}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-2xs text-faint">
                 <span>{lead.publisher}</span><TimeAgo iso={lead.publishedAt} />
                 {lead.coverage > 1 && <CoverageBadge count={lead.coverage} />}

@@ -24,7 +24,7 @@ export default function BreakingTicker() {
     if (seen.current && prefs.notifications && typeof Notification !== "undefined" && Notification.permission === "granted") {
       for (const item of data) {
         if (!seen.current.has(item.storyId)) {
-          new Notification("Breaking · WhatsNewPeeps", { body: item.headline, tag: `story-${item.storyId}` });
+          new Notification("Breaking · Newsora", { body: item.headline, tag: `story-${item.storyId}`, icon: "/icon-192.png" });
         }
       }
     }

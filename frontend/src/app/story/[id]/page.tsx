@@ -86,7 +86,7 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
                       {latest && <span className="chip border-accent/40 py-0 text-accent">Latest</span>}
                       {newSinceSummary && <span className="chip border-developing/40 py-0 text-developing">New since summary</span>}
                     </div>
-                    <p className="mt-0.5 font-serif text-[1.02rem] font-semibold leading-snug">
+                    <p className="mt-0.5 font-display text-[1.02rem] font-semibold leading-snug">
                       <Link href={`/article/${article.id}`} className="link-quiet">{article.title}</Link>
                     </p>
                     {article.summary && <Summary text={article.summary} type={article.summaryType} clamp={2} showLabel={false} className="mt-0.5 text-sm" />}

@@ -16,7 +16,7 @@ export const CANADA_VIEW = { center: [-96, 55] as [number, number], zoom: 2.8 };
 /** Where to move the map. radiusKm fits a circle of that size around the point (used for an office's surroundings). */
 export interface MapFocus { lat: number; lon: number; zoom?: number; radiusKm?: number; incidentId?: string; nonce: number }
 
-const kindColor = ["match", ["get", "kind"], ...KINDS.flatMap((k) => [k.kind, k.color]), "#38bdf8"] as unknown as string;
+const kindColor = ["match", ["get", "kind"], ...KINDS.flatMap((k) => [k.kind, k.color]), "#3b82f6"] as unknown as string;
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 function isArea(i: Incident) { return i.geometry?.type === "Polygon" || i.geometry?.type === "MultiPolygon"; }
@@ -152,7 +152,8 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     mapRef.current = map;
 
     map.on("load", () => {
-      const officeStroke = theme === "dark" ? "#f8fafc" : "#0f172a";
+      const officeStroke = theme === "dark" ? "#f8fafc" : "#101827";
+      const officeColor = theme === "dark" ? "#3b82f6" : "#2563eb"; // Electric Blue (lighter on the dark map)
       map.addSource("areas", { type: "geojson", data: empty });
       map.addSource("lines", { type: "geojson", data: empty });
       map.addSource("points", { type: "geojson", data: empty, cluster: true, clusterMaxZoom: 11, clusterRadius: 38,
@@ -167,9 +168,9 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
       map.addLayer({ id: "road-lines", type: "line", source: "lines", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": kindColor, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 12, 4], "line-opacity": 0.75 } });
 
-      map.addLayer({ id: "office-ring-fill", type: "fill", source: "office-rings", paint: { "fill-color": "#38bdf8", "fill-opacity": 0.06 } });
+      map.addLayer({ id: "office-ring-fill", type: "fill", source: "office-rings", paint: { "fill-color": officeColor, "fill-opacity": 0.07 } });
       map.addLayer({ id: "office-ring-line", type: "line", source: "office-rings",
-        paint: { "line-color": "#38bdf8", "line-width": 1.5, "line-dasharray": [3, 2] } });
+        paint: { "line-color": officeColor, "line-width": 1.5, "line-dasharray": [3, 2] } });
 
       map.addLayer({ id: "clusters", type: "circle", source: "points", filter: ["has", "point_count"],
         paint: {
@@ -194,15 +195,15 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
           "circle-stroke-color": officeStroke,
         } });
       map.addLayer({ id: "point-selected", type: "circle", source: "points", filter: ["==", ["get", "id"], ""],
-        paint: { "circle-radius": 13, "circle-color": "transparent", "circle-stroke-width": 2.5, "circle-stroke-color": "#38bdf8" } });
+        paint: { "circle-radius": 13, "circle-color": "transparent", "circle-stroke-width": 2.5, "circle-stroke-color": officeColor } });
 
       map.addLayer({ id: "office-pulse", type: "circle", source: "office-pins",
-        paint: { "circle-color": "transparent", "circle-radius": 10, "circle-stroke-color": "#38bdf8", "circle-stroke-width": 2, "circle-stroke-opacity": 0.4 } });
+        paint: { "circle-color": "transparent", "circle-radius": 10, "circle-stroke-color": officeColor, "circle-stroke-width": 2, "circle-stroke-opacity": 0.4 } });
       map.addLayer({ id: "office-pin", type: "circle", source: "office-pins",
-        paint: { "circle-radius": 7, "circle-color": "#38bdf8", "circle-stroke-width": 2.5, "circle-stroke-color": officeStroke } });
+        paint: { "circle-radius": 7, "circle-color": officeColor, "circle-stroke-width": 2.5, "circle-stroke-color": officeStroke } });
       map.addLayer({ id: "office-label", type: "symbol", source: "office-pins",
         layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" },
-        paint: { "text-color": theme === "dark" ? "#e0f2fe" : "#075985", "text-halo-color": theme === "dark" ? "#0a0c0f" : "#ffffff", "text-halo-width": 1.5 } });
+        paint: { "text-color": theme === "dark" ? "#dbeafe" : "#1e3a8a", "text-halo-color": theme === "dark" ? "#101827" : "#ffffff", "text-halo-width": 1.5 } });
 
       map.on("click", (e) => {
         if (cb.current.pickMode) { cb.current.onPick(e.lngLat.lat, e.lngLat.lng); return; }

@@ -68,7 +68,7 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
         <p className="mt-2 text-[11px] text-faint">Nothing in these categories within {rangeKm} km. Widen the distance or show more categories.</p>
       )}
       {shown.length > 0 && (
-        <ul className="stagger mt-2 space-y-1.5">
+        <ul className="mt-2 space-y-1.5">
           {shown.map((x) => {
             const i = x.incident;
             const k = KIND[i.kind];
@@ -96,7 +96,7 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
                 </span>
                 <button type="button" onClick={() => !added && onAdd(line)} disabled={added}
                         title={added ? "Already in Disruptions" : `Add to Disruptions: ${line}`}
-                        className={clsx("press inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                        className={clsx("press inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium",
                           added ? "border-emerald-500/40 text-emerald-500" : "border-line text-muted hover:border-accent/50 hover:text-accent")}>
                   {added ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />} {added ? "Added" : "Add"}
                 </button>

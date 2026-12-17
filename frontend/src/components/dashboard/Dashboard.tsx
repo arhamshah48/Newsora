@@ -140,7 +140,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
                     <span className="block truncate text-xs font-medium text-ink">{o.name}</span>
                     {o.address && <span className="block truncate text-[11px] text-faint">{o.address}</span>}
                   </span>
-                  <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+                  <span className={clsx("shrink-0 rounded px-2 py-0.5 text-[11px] font-medium tabular-nums",
                     n ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>
                     {n} alert{n === 1 ? "" : "s"}
                   </span>
@@ -158,7 +158,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
           {alerts.length ? "Nothing in these categories near your offices right now." : "All clear. Nothing at this level near your offices right now."}
         </p>
       ) : (
-        <ul className="stagger space-y-2">
+        <ul className="space-y-2">
           {shown.map((a) => (
             <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)} fresh={fresh.has(a.incident.id)}
               extra={<span className="mt-1 inline-flex max-w-full items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
@@ -201,7 +201,7 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
       </div>
       <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
       {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
-        <ul className="stagger space-y-2">
+        <ul className="space-y-2">
           {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)} />)}
         </ul>
       )}
@@ -300,7 +300,7 @@ export default function Dashboard() {
               <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
                       title={`Source: ${k.source}`}
                       style={kinds[k.kind] ? { borderColor: `${k.color}88`, backgroundImage: `linear-gradient(${k.color}26, ${k.color}26)` } : undefined}
-                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
+                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
                         kinds[k.kind] ? "bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
                 <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
                 {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
@@ -308,30 +308,30 @@ export default function Dashboard() {
             );
           })}
           <select value={mapMinSev} onChange={(e) => setMapMinSev(Number(e.target.value))} aria-label="Minimum severity on map"
-                  className="pointer-events-auto h-[26px] shrink-0 rounded-full border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
+                  className="pointer-events-auto h-[26px] shrink-0 rounded-md border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
             <option value={1}>All levels</option><option value={2}>Minor +</option><option value={3}>Moderate +</option><option value={4}>Severe</option>
           </select>
           <button onClick={() => setShowCleared((v) => !v)} aria-pressed={showCleared}
-                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs backdrop-blur",
+                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs backdrop-blur",
                     showCleared ? "border-accent/60 bg-surface/90 text-accent" : "border-line bg-surface/90 text-muted")}>
             <History className="h-3.5 w-3.5" aria-hidden /> Last 24 h
           </button>
           {offices.length > 0 && (
             <button onClick={() => setFitOffices((n) => n + 1)}
-                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
+                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
               <Building2 className="h-3.5 w-3.5" aria-hidden /> My offices
             </button>
           )}
         </div>
         {office && !pickMode && (
-          <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-full border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">
+          <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-md border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
             <span className="truncate">Within {officeRange} km of {office.name}</span>
             <button className="shrink-0 font-medium text-accent hover:underline" onClick={() => setOfficeId(null)}>Show all</button>
           </div>
         )}
         {pickMode && (
-          <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-full border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
+          <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-md border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
             Click the map where the office is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
           </div>
         )}
@@ -358,7 +358,7 @@ export default function Dashboard() {
               <span key={n} className={clsx("ml-0.5 inline-block tabular-nums animate-popIn", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
             </button>
           ))}
-          {indicator && <span aria-hidden className="absolute -bottom-px left-0 h-0.5 rounded bg-accent transition-[transform,width] duration-300 ease-out"
+          {indicator && <span aria-hidden className="absolute -bottom-px left-0 h-0.5 bg-brand transition-[transform,width] duration-300 ease-out"
                               style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }} />}
         </div>
         <div key={office ? `office:${office.id}` : tab} className="flex-1 animate-riseIn overflow-y-auto p-4">

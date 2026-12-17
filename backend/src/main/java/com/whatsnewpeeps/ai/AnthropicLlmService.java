@@ -31,7 +31,7 @@ public class AnthropicLlmService implements LlmService {
     private static final Logger log = LoggerFactory.getLogger(AnthropicLlmService.class);
 
     static final String SYSTEM_PROMPT = """
-            You are the news desk assistant for WhatsNewPeeps, a global news aggregator. You receive short
+            You are the news desk assistant for Newsora, a global news platform. You receive short
             reports (headline + publisher excerpt) from one or more publishers about what may be a single story.
 
             Write the summary as a careful wire-service editor would:

@@ -5,9 +5,9 @@ export const metadata = { title: "About & sources" };
 export default function AboutPage() {
   return (
     <div className="prose-sm max-w-3xl space-y-6 text-[0.95rem] leading-relaxed text-muted">
-      <PageHeader eyebrow="How it works" title="About WhatsNewPeeps">The world. What&apos;s new. All in one place.</PageHeader>
+      <PageHeader eyebrow="How it works" title="About Newsora">A smarter way to stay informed.</PageHeader>
       <Section title="Where the news comes from">
-        WhatsNewPeeps collects headlines and short descriptions from publishers&apos; official RSS feeds (for example BBC News, The Guardian,
+        Newsora collects headlines and short descriptions from publishers&apos; official RSS feeds (for example BBC News, The Guardian,
         Al Jazeera, NPR, CBC, The Hindu, ABC Australia, CNBC and TechCrunch). It also uses the GDELT news index, NewsAPI when configured, and
         official hazard feeds from the U.S. Geological Survey (earthquakes) and GDACS (global disaster alerts). Every story links to the
         original publisher. We never copy full articles. Read the full reporting on the publisher&apos;s site.

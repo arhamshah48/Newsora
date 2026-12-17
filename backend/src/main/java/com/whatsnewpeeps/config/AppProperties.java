@@ -55,7 +55,7 @@ public class AppProperties {
         private int maxItemAgeHours = 72;
         private int archiveAfterDays = 7;
         private int deleteAfterDays = 60;
-        private String userAgent = "WhatsNewPeepsBot/1.0 (+news aggregator; respects robots and feed terms)";
+        private String userAgent = "NewsoraBot/1.0 (+news aggregator; respects robots and feed terms)";
         public int getFetchThreads() { return fetchThreads; }
         public void setFetchThreads(int v) { this.fetchThreads = v; }
         public int getConnectTimeoutMs() { return connectTimeoutMs; }

@@ -344,7 +344,7 @@ function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, lo
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {chips.map((c) => (
               <button key={c} type="button" onClick={() => append(c)}
-                      className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-line px-2 py-0.5 text-[11px] text-muted hover:border-accent/50 hover:text-ink">
+                      className="inline-flex max-w-full items-center gap-1 truncate rounded-md border border-line px-2 py-0.5 text-[11px] text-muted hover:border-accent/50 hover:text-ink">
                 <Plus className="h-3 w-3 shrink-0" /> <span className="truncate">{c}</span>
               </button>
             ))}
