@@ -13,7 +13,8 @@ const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https
 export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
 export const CANADA_VIEW = { center: [-96, 55] as [number, number], zoom: 2.8 };
 
-export interface MapFocus { lat: number; lon: number; zoom?: number; incidentId?: string; nonce: number }
+/** Where to move the map. radiusKm fits a circle of that size around the point (used for an office's surroundings). */
+export interface MapFocus { lat: number; lon: number; zoom?: number; radiusKm?: number; incidentId?: string; nonce: number }
 
 const kindColor = ["match", ["get", "kind"], ...KINDS.flatMap((k) => [k.kind, k.color]), "#38bdf8"] as unknown as string;
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -97,12 +98,13 @@ function popupContent(i: Incident): HTMLElement {
   return root;
 }
 
-export default function LiveMap({ theme, incidents, offices, selectedId, onSelect, pickMode, onPick, focus, fitOffices }: {
+export default function LiveMap({ theme, incidents, offices, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
   theme: "dark" | "light";
   incidents: Incident[];
   offices: Office[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  onOffice?: (id: string) => void;
   pickMode: boolean;
   onPick: (lat: number, lon: number) => void;
   focus: MapFocus | null;
@@ -115,8 +117,8 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
   const [failed, setFailed] = useState(false);
   const byId = useRef(new Map<string, Incident>());
   byId.current = new Map(incidents.map((i) => [i.id, i]));
-  const cb = useRef({ onSelect, onPick, pickMode });
-  cb.current = { onSelect, onPick, pickMode };
+  const cb = useRef({ onSelect, onPick, pickMode, onOffice });
+  cb.current = { onSelect, onPick, pickMode, onOffice };
 
   const openPopup = (i: Incident, at?: [number, number]) => {
     const map = mapRef.current;
@@ -204,6 +206,8 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
 
       map.on("click", (e) => {
         if (cb.current.pickMode) { cb.current.onPick(e.lngLat.lat, e.lngLat.lng); return; }
+        const officeHit = map.queryRenderedFeatures(e.point, { layers: ["office-pin", "office-label"] })[0];
+        if (officeHit && cb.current.onOffice) { popupRef.current?.remove(); cb.current.onOffice(String(officeHit.properties.id)); return; }
         const hit = map.queryRenderedFeatures(e.point, { layers: ["clusters", "point", "road-lines", "area-fill"] });
         const f = hit[0] as MapGeoJSONFeature | undefined;
         if (!f) return;
@@ -223,7 +227,7 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
         cb.current.onSelect(i.id);
         openPopup(i, isArea(i) ? [e.lngLat.lng, e.lngLat.lat] : undefined);
       });
-      for (const layer of ["clusters", "point", "road-lines", "area-fill"]) {
+      for (const layer of ["clusters", "point", "road-lines", "area-fill", "office-pin", "office-label"]) {
         map.on("mouseenter", layer, () => { if (!cb.current.pickMode) map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", layer, () => { if (!cb.current.pickMode) map.getCanvas().style.cursor = ""; });
       }
@@ -293,7 +297,10 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     const map = mapRef.current;
     if (!ready || !map || !focus) return;
     const i = focus.incidentId ? byId.current.get(focus.incidentId) : undefined;
-    if (i?.bbox && isArea(i)) {
+    if (focus.radiusKm) {
+      const dLat = focus.radiusKm / 110.57, dLon = focus.radiusKm / (111.32 * Math.cos((focus.lat * Math.PI) / 180));
+      map.fitBounds([[focus.lon - dLon, focus.lat - dLat], [focus.lon + dLon, focus.lat + dLat]], { padding: 40, duration: 900 });
+    } else if (i?.bbox && isArea(i)) {
       map.fitBounds([[i.bbox[0], i.bbox[1]], [i.bbox[2], i.bbox[3]]], { padding: 60, maxZoom: 9, duration: 900 });
     } else {
       map.flyTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), focus.zoom ?? 13), duration: 900 });

@@ -11,6 +11,7 @@ import { useOffices } from "@/lib/officeStore";
 import type { Office } from "@/lib/alerts";
 import type { Briefing, BriefingLink, BriefingOffice } from "@/lib/types";
 import { xAccountsAt, xUrl, type XAccount } from "@/lib/xAccounts";
+import { utilitiesAt, type Utility } from "@/lib/utilities";
 import {
   briefingHtml, briefingText, defaultDisruptions, safeLink, shortAddress, weatherLines,
   type BriefingDraft, type BriefingItem, type BriefingRow,
@@ -251,7 +252,8 @@ export default function BriefingComposer() {
 
           {d.rows.map((row) => (
             <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} roadSources={q.data?.roadSources ?? []}
-                          xAccounts={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? xAccountsAt(o.lat, o.lon) : []; })()} loading={q.isFetching && !byOffice.has(row.officeId)}
+                          xAccounts={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? xAccountsAt(o.lat, o.lon) : []; })()}
+                          utilities={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? utilitiesAt(o.lat, o.lon) : []; })()} loading={q.isFetching && !byOffice.has(row.officeId)}
                           onChange={(p) => updateRow(row.officeId, p)}
                           onReset={() => { const b = byOffice.get(row.officeId); if (b) updateRow(row.officeId, fillRow(row, b)); }} />
           ))}
@@ -291,8 +293,8 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="shrink-0 rounded-md p-2 text-faint hover:bg-raised hover:text-ink">{children}</button>;
 }
 
-function OfficeEditor({ row, data, roadSources, xAccounts, loading, onChange, onReset }: {
-  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; xAccounts: XAccount[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
+function OfficeEditor({ row, data, roadSources, xAccounts, utilities, loading, onChange, onReset }: {
+  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; xAccounts: XAccount[]; utilities: Utility[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
 }) {
   const w = data?.weather;
   const chips = useMemo(() => {
@@ -352,6 +354,15 @@ function OfficeEditor({ row, data, roadSources, xAccounts, loading, onChange, on
               {xAccounts.map((a) => (
                 <a key={a.handle} href={xUrl(a.handle)} target="_blank" rel="noopener noreferrer nofollow" title={a.name}
                    className="font-medium text-muted hover:text-accent">@{a.handle}</a>
+              ))}
+            </span>
+          )}
+          {utilities.length > 0 && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-faint">
+              Check power outages:
+              {utilities.map((u) => (
+                <a key={u.name} href={u.url} target="_blank" rel="noopener noreferrer nofollow"
+                   className="font-medium text-muted hover:text-accent">{u.name}</a>
               ))}
             </span>
           )}

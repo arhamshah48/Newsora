@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { Building2, Crosshair, Loader2, LogIn, LogOut, MapPin, Search, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { Building2, ChevronRight, Crosshair, Loader2, LogIn, LogOut, MapPin, Search, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { GeocodeResult } from "@/lib/types";
 import { newOfficeId, useAuth, useOffices } from "@/lib/officeStore";
@@ -21,12 +21,13 @@ function RadiusSelect({ value, onChange, id }: { value: number; onChange: (v: nu
   );
 }
 
-export default function OfficesPanel({ pending, setPending, pickMode, setPickMode, onFocusOffice, alertCounts }: {
+export default function OfficesPanel({ pending, setPending, pickMode, setPickMode, onFocusOffice, onOpenOffice, alertCounts }: {
   pending: PendingOffice | null;
   setPending: (p: PendingOffice | null) => void;
   pickMode: boolean;
   setPickMode: (v: boolean) => void;
   onFocusOffice: (o: Office) => void;
+  onOpenOffice: (o: Office) => void;
   alertCounts: Map<string, number>;
 }) {
   const { offices, add, update, remove, source, importLocal, localCount } = useOffices();
@@ -141,14 +142,15 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
             <li key={o.id} className="rounded-md border border-line bg-surface p-3">
               <div className="flex items-start gap-2">
                 <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-                <button className="min-w-0 flex-1 text-left" onClick={() => onFocusOffice(o)}>
-                  <div className="truncate text-sm font-medium text-ink hover:text-accent">{o.name}</div>
+                <button className="group min-w-0 flex-1 text-left" onClick={() => onOpenOffice(o)} title={`See everything near ${o.name}`}>
+                  <div className="truncate text-sm font-medium text-ink group-hover:text-accent">{o.name}</div>
                   {o.address && <div className="truncate text-[11px] text-faint">{o.address}</div>}
+                  <div className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-accent">Incidents nearby <ChevronRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden /></div>
                 </button>
-                <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px]",
+                <button onClick={() => onOpenOffice(o)} className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px]",
                   (alertCounts.get(o.id) ?? 0) > 0 ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>
                   {alertCounts.get(o.id) ?? 0} alert{(alertCounts.get(o.id) ?? 0) === 1 ? "" : "s"}
-                </span>
+                </button>
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <div className="flex min-w-0 items-center gap-3">

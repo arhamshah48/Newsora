@@ -6,11 +6,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
 import type { Incident, IncidentKind } from "@/lib/types";
-import type { Alert, Office } from "@/lib/alerts";
+import { officeItems, type Alert, type Office } from "@/lib/alerts";
 import { useAlertSettings, useOffices } from "@/lib/officeStore";
 import { usePrefs } from "@/lib/storage";
 import TimeAgo from "@/components/ui/TimeAgo";
-import { KIND, KINDS, SEVERITY } from "./kinds";
+import { KINDS } from "./kinds";
+import { IncidentRow, fmtKm } from "./IncidentRow";
+import KindFilter, { ALL_KINDS, countKinds, type KindState } from "./KindFilter";
+import OfficeView from "./OfficeView";
 import { useAlerts, useIncidents } from "./useIncidents";
 import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
 import type { MapFocus } from "./LiveMap";
@@ -21,13 +24,6 @@ const LiveMap = dynamic(() => import("./LiveMap"), {
 });
 
 type Tab = "alerts" | "incidents" | "offices";
-
-function SeverityBadge({ s }: { s: Incident["severity"] }) {
-  const v = SEVERITY[s]!;
-  return <span className={clsx("shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide", v.className)}>{v.label}</span>;
-}
-
-function fmtKm(km: number) { return km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`; }
 
 /** Ids that appeared since the previous refresh (never on first load), cleared after a few seconds. */
 function useFreshIds(incidents: Incident[]): Set<string> {
@@ -46,38 +42,6 @@ function useFreshIds(incidents: Incident[]): Set<string> {
     return () => clearTimeout(t);
   }, [incidents]);
   return fresh;
-}
-
-function IncidentRow({ i, onClick, selected, extra, fresh = false }: { i: Incident; onClick: () => void; selected: boolean; extra?: React.ReactNode; fresh?: boolean }) {
-  const k = KIND[i.kind];
-  const Icon = k.icon;
-  return (
-    <li className={clsx(fresh && "animate-riseIn")}>
-      <button onClick={onClick}
-              style={{ boxShadow: `inset 3px 0 0 ${k.color}` }}
-              className={clsx("press lift flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
-                selected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:border-faint", fresh && "animate-flashIn")}>
-        <span className={clsx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", i.severity === 4 && i.active && "radar-ping")}
-              style={{ backgroundColor: `${k.color}22`, color: k.color }}>
-          <Icon className="h-3.5 w-3.5" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className={clsx("text-[13px] font-medium leading-snug text-ink", !i.active && "opacity-60")}>{i.title}</span>
-            <SeverityBadge s={i.severity} />
-          </span>
-          {i.area && <span className="mt-0.5 block truncate text-xs text-muted">{i.area}</span>}
-          {extra}
-          <span className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
-            {fresh && <span className="rounded bg-accent/15 px-1 font-medium text-accent">New</span>}
-            <span>{i.publisher}</span>
-            {(i.updatedAt ?? i.startsAt) && <>·<TimeAgo iso={i.updatedAt ?? i.startsAt} /></>}
-            {!i.active && <span className="rounded bg-raised px-1">cleared</span>}
-          </span>
-        </span>
-      </button>
-    </li>
-  );
 }
 
 function NotifyToggle() {
@@ -103,11 +67,19 @@ function NotifyToggle() {
   );
 }
 
-function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices, fresh }: {
-  alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void; hasOffices: boolean; fresh: Set<string>;
+function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, fresh, kinds, setKinds }: {
+  alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void;
+  offices: Office[]; onOffice: (o: Office) => void; fresh: Set<string>; kinds: KindState; setKinds: (k: KindState) => void;
 }) {
   const { settings, update } = useAlertSettings();
-  if (!hasOffices) {
+  const counts = useMemo(() => countKinds(alerts, (a) => a.incident.kind), [alerts]);
+  const shown = useMemo(() => alerts.filter((a) => kinds[a.incident.kind]), [alerts, kinds]);
+  const perOffice = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const a of shown) m.set(a.office.id, (m.get(a.office.id) ?? 0) + 1);
+    return m;
+  }, [shown]);
+  if (!offices.length) {
     return (
       <div className="rounded-md border border-dashed border-line p-5 text-center">
         <Building2 className="mx-auto h-8 w-8 text-accent" aria-hidden />
@@ -142,19 +114,35 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices, fresh }:
           while this site is open in a tab
         </label>
       )}
-      {alerts.length === 0 ? (
+      <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
+      <div className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+        {offices.map((o) => {
+          const n = perOffice.get(o.id) ?? 0;
+          return (
+            <button key={o.id} onClick={() => onOffice(o)} title={`See everything near ${o.name}`}
+                    className="press lift inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink hover:border-accent/50">
+              <Building2 className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <span className="max-w-[9rem] truncate">{o.name}</span>
+              <span className={clsx("rounded-full px-1.5 text-[10px] tabular-nums", n ? "bg-developing/15 text-developing" : "bg-raised text-faint")}>{n}</span>
+              <ChevronRight className="h-3 w-3 text-faint" aria-hidden />
+            </button>
+          );
+        })}
+      </div>
+      {shown.length === 0 ? (
         <p className="rounded-md border border-line bg-surface p-4 text-center text-xs text-muted">
           <Bell className="mx-auto mb-1.5 h-5 w-5 text-emerald-500" aria-hidden />
-          All clear. Nothing at this level near your offices right now.
+          {alerts.length ? "Nothing in these categories near your offices right now." : "All clear. Nothing at this level near your offices right now."}
         </p>
       ) : (
         <ul className="stagger space-y-2">
-          {alerts.map((a) => (
+          {shown.map((a) => (
             <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)} fresh={fresh.has(a.incident.id)}
-              extra={<span className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
+              extra={<button type="button" onClick={(e) => { e.stopPropagation(); onOffice(a.office); }}
+                             className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent hover:bg-accent/20">
                 <Building2 className="h-3 w-3" aria-hidden />
                 {a.inside ? `${a.office.name} is inside this alert area` : `${fmtKm(a.distanceKm)} from ${a.office.name}`}
-              </span>} />
+              </button>} />
           ))}
         </ul>
       )}
@@ -162,9 +150,13 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices, fresh }:
   );
 }
 
-function IncidentsTab({ incidents, onOpen, selectedId, fresh }: { incidents: Incident[]; onOpen: (i: Incident) => void; selectedId: string | null; fresh: Set<string> }) {
+function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
+  pool: Incident[]; kinds: KindState; setKinds: (k: KindState) => void; onOpen: (i: Incident) => void; selectedId: string | null; fresh: Set<string>;
+}) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"recent" | "severity">("recent");
+  const counts = useMemo(() => countKinds(pool, (i) => i.kind), [pool]);
+  const incidents = useMemo(() => pool.filter((i) => kinds[i.kind]), [pool, kinds]);
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const f = needle ? incidents.filter((i) => `${i.title} ${i.area ?? ""} ${i.description ?? ""} ${i.publisher}`.toLowerCase().includes(needle)) : incidents;
@@ -185,6 +177,7 @@ function IncidentsTab({ incidents, onOpen, selectedId, fresh }: { incidents: Inc
           <option value="recent">Newest</option><option value="severity">Most severe</option>
         </select>
       </div>
+      <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
       {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
         <ul className="stagger space-y-2">
           {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)} />)}
@@ -199,7 +192,9 @@ export default function Dashboard() {
   const { prefs } = usePrefs();
   const theme = prefs.theme === "light" ? "light" : "dark";
   const { offices } = useOffices();
-  const [kinds, setKinds] = useState<Record<IncidentKind, boolean>>({ POLICE: true, WEATHER: true, ROAD: true, POWER: true, DISASTER: true });
+  const [kinds, setKinds] = useState<KindState>(ALL_KINDS);
+  const [officeId, setOfficeId] = useState<string | null>(null);
+  const [officeRange, setOfficeRange] = useState(25);
   const [mapMinSev, setMapMinSev] = useState(2);
   const [showCleared, setShowCleared] = useState(false);
   const [tab, setTab] = useState<Tab>("alerts");
@@ -220,32 +215,47 @@ export default function Dashboard() {
     for (const i of all) if (i.active && i.severity >= mapMinSev) c[i.kind]++;
     return c;
   }, [all, mapMinSev]);
-  const visible = useMemo(() => all.filter((i) => kinds[i.kind] && i.severity >= mapMinSev), [all, kinds, mapMinSev]);
+  const bySeverity = useMemo(() => all.filter((i) => i.severity >= mapMinSev), [all, mapMinSev]);
+  const visible = useMemo(() => bySeverity.filter((i) => kinds[i.kind]), [bySeverity, kinds]);
   const alertCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const a of alerts) m.set(a.office.id, (m.get(a.office.id) ?? 0) + 1);
     return m;
   }, [alerts]);
+  const shownAlerts = useMemo(() => alerts.filter((a) => kinds[a.incident.kind]), [alerts, kinds]);
+  const office = offices.find((o) => o.id === officeId) ?? null;
+  // The office view lists every active incident in range regardless of the map's severity setting,
+  // and the map shows exactly that list while the view is open.
+  const nearOffice = useMemo(() => (office ? officeItems(office, all, officeRange) : []), [office, all, officeRange]);
+  const mapIncidents = useMemo(() => (office ? nearOffice.filter((x) => kinds[x.incident.kind]).map((x) => x.incident) : visible),
+    [office, nearOffice, kinds, visible]);
 
   const open = (i: Incident) => {
     setSelectedId(i.id);
     setFocus({ lat: i.lat, lon: i.lon, zoom: i.kind === "WEATHER" ? 7 : 13.5, incidentId: i.id, nonce: Date.now() });
   };
   const focusOffice = (o: Office) => setFocus({ lat: o.lat, lon: o.lon, zoom: 12, nonce: Date.now() });
+  const openOffice = (o: Office, rangeKm = officeRange) => {
+    setOfficeId(o.id);
+    setFocus({ lat: o.lat, lon: o.lon, radiusKm: rangeKm, nonce: Date.now() });
+  };
+  const changeRange = (km: number) => { setOfficeRange(km); if (office) openOffice(office, km); };
+  const pickTab = (t: Tab) => { setTab(t); setOfficeId(null); };
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
-  const tabs = [["alerts", "Alerts", alerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][];
+  const tabs = [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][];
   // One underline that slides between tabs; re-measured when the counts change the tab widths.
   useLayoutEffect(() => {
     const el = tabRefs.current[tab];
     if (el) setIndicator({ left: el.offsetLeft + 8, width: el.offsetWidth - 16 });
-  }, [tab, alerts.length, visible.length, offices.length]);
+  }, [tab, shownAlerts.length, visible.length, offices.length]);
   const unhealthy = (data?.sources ?? []).filter((s) => !s.healthy);
 
   return (
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
       <h1 className="sr-only">Live incident map and office alerts</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
-        <LiveMap key={theme} theme={theme} incidents={visible} offices={offices} selectedId={selectedId} onSelect={setSelectedId}
+        <LiveMap key={theme} theme={theme} incidents={mapIncidents} offices={offices} selectedId={selectedId} onSelect={setSelectedId}
+                 onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />
         <div className="scrollbar-none pointer-events-none absolute inset-x-0 top-0 flex items-start gap-1.5 overflow-x-auto p-3 md:flex-wrap">
@@ -278,6 +288,13 @@ export default function Dashboard() {
             </button>
           )}
         </div>
+        {office && !pickMode && (
+          <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-full border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+            <span className="truncate">Within {officeRange} km of {office.name}</span>
+            <button className="shrink-0 font-medium text-accent hover:underline" onClick={() => setOfficeId(null)}>Show all</button>
+          </div>
+        )}
         {pickMode && (
           <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-full border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
             Click the map where the office is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
@@ -300,8 +317,8 @@ export default function Dashboard() {
         </div>
         <div role="tablist" className="relative flex border-b border-line px-2">
           {tabs.map(([t, label, n]) => (
-            <button key={t} ref={(el) => { tabRefs.current[t] = el; }} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                    className={clsx("px-3 py-2.5 text-xs font-medium transition-colors", tab === t ? "text-ink" : "text-muted hover:text-ink")}>
+            <button key={t} ref={(el) => { tabRefs.current[t] = el; }} role="tab" aria-selected={tab === t && !office} onClick={() => pickTab(t)}
+                    className={clsx("px-3 py-2.5 text-xs font-medium transition-colors", tab === t && !office ? "text-ink" : "text-muted hover:text-ink")}>
               {label}{" "}
               <span key={n} className={clsx("ml-0.5 inline-block tabular-nums animate-popIn", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
             </button>
@@ -309,11 +326,17 @@ export default function Dashboard() {
           {indicator && <span aria-hidden className="absolute -bottom-px left-0 h-0.5 rounded bg-accent transition-[transform,width] duration-300 ease-out"
                               style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }} />}
         </div>
-        <div key={tab} className="flex-1 animate-riseIn overflow-y-auto p-4">
-          {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} hasOffices={offices.length > 0} goOffices={() => setTab("offices")} fresh={fresh} />}
-          {tab === "incidents" && <IncidentsTab incidents={visible} onOpen={open} selectedId={selectedId} fresh={fresh} />}
-          {tab === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
-                                              onFocusOffice={focusOffice} alertCounts={alertCounts} />}
+        <div key={office ? `office:${office.id}` : tab} className="flex-1 animate-riseIn overflow-y-auto p-4">
+          {office ? (
+            <OfficeView office={office} items={nearOffice} rangeKm={officeRange} setRangeKm={changeRange} kinds={kinds} setKinds={setKinds}
+                        onOpen={open} onBack={() => setOfficeId(null)} selectedId={selectedId} fresh={fresh} />
+          ) : <>
+            {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} offices={offices} onOffice={(o) => openOffice(o)}
+                                            goOffices={() => setTab("offices")} fresh={fresh} kinds={kinds} setKinds={setKinds} />}
+            {tab === "incidents" && <IncidentsTab pool={bySeverity} kinds={kinds} setKinds={setKinds} onOpen={open} selectedId={selectedId} fresh={fresh} />}
+            {tab === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
+                                                onFocusOffice={focusOffice} onOpenOffice={(o) => openOffice(o)} alertCounts={alertCounts} />}
+          </>}
           <div className="mt-6 space-y-3 border-t border-line pt-4">
             <Link href="/news" className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
               <span className="inline-flex items-center gap-2"><Newspaper className="h-4 w-4 text-accent" /> Today&apos;s headlines</span>

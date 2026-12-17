@@ -98,6 +98,25 @@ export function matchAlerts(offices: Office[], incidents: Incident[], minSeverit
   return out.sort((a, b) => b.incident.severity - a.incident.severity || a.distanceKm - b.distanceKm);
 }
 
+export interface OfficeItem { incident: Incident; km: number; inside: boolean; alert: boolean }
+
+/**
+ * Every active incident around an office, nearest first. Weather alerts count only when the office is inside
+ * the warned area (their centre point says nothing about how far the hazard is); large disasters count out to
+ * their reach. "alert" marks what is within the office's own alert radius, i.e. what the Alerts tab shows.
+ */
+export function officeItems(office: { lat: number; lon: number; radiusKm: number }, incidents: Incident[], rangeKm: number): OfficeItem[] {
+  const out: OfficeItem[] = [];
+  for (const i of incidents) {
+    if (!i.active) continue;
+    const { km, inside } = distanceKm(office, i);
+    const area = i.geometry?.type === "Polygon" || i.geometry?.type === "MultiPolygon";
+    if (area ? !inside : km > Math.max(rangeKm, reachKm(i, office.radiusKm))) continue;
+    out.push({ incident: i, km, inside, alert: area ? inside : km <= reachKm(i, office.radiusKm) });
+  }
+  return out;
+}
+
 /** A circle as a GeoJSON ring, for drawing an office's watch radius. */
 export function circleRing(lat: number, lon: number, km: number, steps = 64): Pt[] {
   const ring: Pt[] = [];

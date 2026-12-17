@@ -5,7 +5,7 @@ export const KINDS: { kind: IncidentKind; label: string; color: string; icon: Lu
   { kind: "POLICE", label: "Police", color: "#60a5fa", icon: Siren, source: "Toronto Police Service" },
   { kind: "WEATHER", label: "Weather", color: "#c084fc", icon: CloudLightning, source: "Environment Canada" },
   { kind: "ROAD", label: "Roads", color: "#fb923c", icon: Construction, source: "City of Toronto, Region of Waterloo, Cambridge, Brampton, DriveBC" },
-  { kind: "POWER", label: "Power", color: "#facc15", icon: PlugZap, source: "Hydro-Québec (Ontario utilities publish no open feed)" },
+  { kind: "POWER", label: "Power", color: "#facc15", icon: PlugZap, source: "Hydro-Québec. Ontario utilities (Toronto Hydro, Alectra, Hydro One) publish no open feed: open an office to get links to their outage maps" },
   { kind: "DISASTER", label: "Quakes & disasters", color: "#f87171", icon: Activity, source: "USGS, GDACS" },
 ];
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.kind, k])) as Record<IncidentKind, (typeof KINDS)[number]>;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distanceToLineKm, haversineKm, matchAlerts, pointInRing, type Office } from "../src/lib/alerts.ts";
+import { distanceToLineKm, haversineKm, matchAlerts, officeItems, pointInRing, type Office } from "../src/lib/alerts.ts";
+import { utilitiesAt } from "../src/lib/utilities.ts";
 import type { Incident } from "../src/lib/types.ts";
 
 const inc = (o: Partial<Incident>): Incident => ({
@@ -48,4 +49,28 @@ test("road lines use distance to the nearest segment, not the midpoint", () => {
 test("large disasters reach beyond a small city radius", () => {
   const quake = inc({ id: "q", kind: "DISASTER", severity: 3, lat: 44.5, lon: -79.38 }); // ~94 km
   assert.equal(matchAlerts([office], [quake]).length, 1);
+});
+
+test("officeItems lists incidents within the range, marks the ones inside the alert radius, and skips weather areas the office is outside", () => {
+  const near = inc({ id: "near", lat: 43.6532, lon: -79.37 });            // ~1 km
+  const mid = inc({ id: "mid", lat: 43.75, lon: -79.3832 });              // ~10.7 km
+  const far = inc({ id: "far", lat: 44.2, lon: -79.3832 });               // ~61 km
+  const cleared = inc({ id: "cleared", lat: 43.6532, lon: -79.38, active: false });
+  const outsideArea = inc({ id: "wx", kind: "WEATHER", lat: 43.66, lon: -79.39,
+    geometry: { type: "Polygon", coordinates: [[[-80, 44], [-79.5, 44], [-79.5, 44.5], [-80, 44.5], [-80, 44]]] } });
+  const items = officeItems(office, [near, mid, far, cleared, outsideArea], 25);
+  assert.deepEqual(items.map((x) => x.incident.id).sort(), ["mid", "near"]);
+  assert.equal(items.find((x) => x.incident.id === "near")!.alert, true);
+  assert.equal(items.find((x) => x.incident.id === "mid")!.alert, false);
+  assert.ok(Math.abs(items.find((x) => x.incident.id === "mid")!.km - 10.7) < 0.3);
+  assert.deepEqual(officeItems(office, [far], 100).map((x) => x.incident.id), ["far"]);
+});
+
+test("utilitiesAt names the outage map for each office area", () => {
+  assert.deepEqual(utilitiesAt(43.6532, -79.3832).map((u) => u.name), ["Toronto Hydro"]);
+  assert.deepEqual(utilitiesAt(43.6939, -79.6197).map((u) => u.name), ["Alectra Utilities"]);
+  assert.deepEqual(utilitiesAt(43.4027, -80.3236).map((u) => u.name), ["Energy+"]);
+  assert.deepEqual(utilitiesAt(45.5547, -73.7486).map((u) => u.name), ["Hydro-Québec"]);
+  assert.deepEqual(utilitiesAt(46.49, -80.99).map((u) => u.name), ["Hydro One"]);
+  assert.deepEqual(utilitiesAt(49.28, -123.12), []);
 });
