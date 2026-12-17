@@ -6,9 +6,11 @@ import { createStore } from "./storage";
 import type { Office } from "./alerts";
 
 /**
- * Offices live in one of two places. Visitors keep them only in this browser (like saved stories),
- * and alert matching happens on their device. The site administrator, once signed in, keeps them on
- * the server so they follow them to any browser. Alert settings always stay in the browser.
+ * Saved locations (called "offices" in code and storage) are a signed-in feature: the administrator's
+ * locations live on the server and follow them to any browser. Visitors who are not signed in have no
+ * locations, so the alerts, location view and daily briefing are hidden from them. Locations an older
+ * version stored in this browser stay there untouched, and can be moved to the account after sign-in.
+ * Alert settings always stay in the browser.
  */
 
 export interface AlertSettings {
@@ -104,14 +106,15 @@ export function useOffices() {
       },
     };
   }
+  // Not signed in: no locations. Nothing is read from or written to this browser's old list.
   return {
-    offices: local,
-    source: "browser" as const,
+    offices: [] as Office[],
+    source: "none" as const,
     loading: false,
-    localCount: local.length,
-    add: async (o: Office) => { officeStore.write([...officeStore.read(), o].slice(0, 50)); return o; },
-    update: async (id: string, patch: Partial<Office>) => officeStore.write(officeStore.read().map((o) => (o.id === id ? { ...o, ...patch } : o))),
-    remove: async (id: string) => officeStore.write(officeStore.read().filter((o) => o.id !== id)),
+    localCount: 0,
+    add: async (o: Office): Promise<Office> => { void o; throw new Error("Sign in to save locations"); },
+    update: async (id: string, patch: Partial<Office>) => { void id; void patch; },
+    remove: async (id: string) => { void id; },
     importLocal: async () => {},
   };
 }

@@ -47,7 +47,7 @@ export default function AlertNotifier() {
       } catch { /* some mobile browsers only allow notifications from a service worker */ }
     };
     if (fresh.length > 3) {
-      show(`${fresh.length} new alerts near your offices`, fresh.slice(0, 3).map((a) => `${a.incident.title} · ${a.office.name}`).join("\n"), "wnp-batch");
+      show(`${fresh.length} new alerts near your locations`, fresh.slice(0, 3).map((a) => `${a.incident.title} · ${a.office.name}`).join("\n"), "wnp-batch");
     } else {
       for (const a of fresh) {
         const where = a.inside ? `${a.office.name} is inside the alert area` : `${a.distanceKm < 1 ? `${Math.round(a.distanceKm * 1000)} m` : `${a.distanceKm.toFixed(1)} km`} from ${a.office.name}`;

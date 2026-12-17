@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
-import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV } from "./nav";
-
-type Item = (typeof MAIN_NAV)[number];
+import { useAuth } from "@/lib/officeStore";
+import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV, type NavItem as Item } from "./nav";
 
 function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
   return (
@@ -46,6 +45,8 @@ export default function Sidebar() {
   const path = usePathname() || "/";
   const { prefs, update } = usePrefs();
   const collapsed = prefs.sidebarCollapsed;
+  const { configured, admin, logout } = useAuth();
+  const main = MAIN_NAV.filter((i) => !i.signedIn || admin);
   return (
     <aside
       className={clsx(
@@ -63,11 +64,26 @@ export default function Sidebar() {
         )}
       </div>
       <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pb-4">
-        <NavGroup items={MAIN_NAV} collapsed={collapsed} path={path} />
+        <NavGroup items={main} collapsed={collapsed} path={path} />
         <NavGroup title="Categories" items={CATEGORY_NAV} collapsed={collapsed} path={path} />
         <NavGroup title="Regions" items={REGION_NAV} collapsed={collapsed} path={path} />
         <NavGroup title="You" items={EXTRA_NAV} collapsed={collapsed} path={path} />
       </nav>
+      {configured && (
+        <div className="border-t border-line px-2 py-2">
+          {admin ? (
+            <button onClick={() => logout.mutate()} title={collapsed ? "Sign out" : undefined}
+                    className={clsx("flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] text-muted hover:bg-raised/60 hover:text-ink", collapsed && "justify-center px-0")}>
+              <LogOut className="h-4 w-4 shrink-0 text-faint" aria-hidden />{!collapsed && "Sign out"}
+            </button>
+          ) : (
+            <Link href={`/signin?next=${encodeURIComponent(path)}`} title={collapsed ? "Sign in" : undefined}
+                  className={clsx("flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] text-muted hover:bg-raised/60 hover:text-ink", collapsed && "justify-center px-0")}>
+              <LogIn className="h-4 w-4 shrink-0 text-faint" aria-hidden />{!collapsed && "Sign in"}
+            </Link>
+          )}
+        </div>
+      )}
       {collapsed && (
         <button onClick={() => update({ sidebarCollapsed: false })} className="flex h-10 items-center justify-center border-t border-line text-faint hover:text-ink" aria-label="Expand sidebar">
           <PanelLeftOpen className="h-4 w-4" />

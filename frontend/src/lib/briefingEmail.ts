@@ -64,7 +64,7 @@ export function briefingHtml(d: BriefingDraft): string {
   ${d.greeting.trim() ? `<p style="margin:0 0 10px 0;">${esc(d.greeting.trim())}</p>` : ""}
   ${d.intro.trim() ? `<p style="margin:0 0 12px 0;">${html(d.intro)}</p>` : ""}
   <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #bfbfbf;">
-    <tr><th style="${HEAD}">Office Location</th><th style="${HEAD}">Weather</th><th style="${HEAD}">Local News</th><th style="${HEAD}">Disruptions</th></tr>${rows}
+    <tr><th style="${HEAD}">Location</th><th style="${HEAD}">Weather</th><th style="${HEAD}">Local News</th><th style="${HEAD}">Disruptions</th></tr>${rows}
   </table>
   ${national.length ? `<p style="margin:14px 0 4px 0;"><b>National News</b></p>
   <ul style="margin:0 0 0 18px;padding:0;">${national.map((n) => `<li style="margin:0 0 3px 0;">${itemHtml(n)}</li>`).join("")}</ul>` : ""}

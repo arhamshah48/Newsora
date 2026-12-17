@@ -2,10 +2,14 @@ import {
   Home, Newspaper, Zap, Globe2, Clock, TrendingUp, Landmark, Briefcase, Cpu, Bot, ShieldCheck, FlaskConical,
   HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth, Radar, Mail,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-export const MAIN_NAV = [
-  { href: "/", label: "Live Map & Alerts", icon: Radar },
-  { href: "/briefing", label: "Daily Briefing", icon: Mail },
+/** signedIn: shown only to a signed-in user (the page itself also asks for sign-in). */
+export interface NavItem { href: string; label: string; icon: LucideIcon; signedIn?: boolean }
+
+export const MAIN_NAV: NavItem[] = [
+  { href: "/", label: "Live Map", icon: Radar },
+  { href: "/briefing", label: "Daily Briefing", icon: Mail, signedIn: true },
   { href: "/news", label: "News", icon: Home },
   { href: "/top", label: "Top Stories", icon: Newspaper },
   { href: "/breaking", label: "Breaking News", icon: Zap },
@@ -14,7 +18,7 @@ export const MAIN_NAV = [
   { href: "/trending", label: "Trending", icon: TrendingUp },
 ];
 
-export const CATEGORY_NAV = [
+export const CATEGORY_NAV: NavItem[] = [
   { href: "/category/world", label: "World", icon: Earth },
   { href: "/category/politics", label: "Politics", icon: Landmark },
   { href: "/category/business", label: "Business & Finance", icon: Briefcase },
@@ -31,7 +35,7 @@ export const CATEGORY_NAV = [
   { href: "/category/education", label: "Education", icon: GraduationCap },
 ];
 
-export const REGION_NAV = [
+export const REGION_NAV: NavItem[] = [
   { href: "/region/canada", label: "Canada", icon: MapPin },
   { href: "/region/united-states", label: "United States", icon: MapPin },
   { href: "/region/india", label: "India", icon: MapPin },
@@ -42,7 +46,7 @@ export const REGION_NAV = [
   { href: "/region/latin-america", label: "Latin America", icon: MapPin },
 ];
 
-export const EXTRA_NAV = [
+export const EXTRA_NAV: NavItem[] = [
   { href: "/saved", label: "Saved Stories", icon: Bookmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

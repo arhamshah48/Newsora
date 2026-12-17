@@ -48,7 +48,7 @@ export default function OfficeView({ office, items, rangeKm, setRangeKm, kinds, 
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-2">
-        <button onClick={onBack} className="press mt-0.5 rounded-md border border-line p-1.5 text-muted hover:text-ink" aria-label="Back to all offices">
+        <button onClick={onBack} className="press mt-0.5 rounded-md border border-line p-1.5 text-muted hover:text-ink" aria-label="Back to all locations">
           <ArrowLeft className="h-3.5 w-3.5" />
         </button>
         <div className="min-w-0 flex-1">

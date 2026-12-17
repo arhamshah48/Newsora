@@ -27,7 +27,7 @@ const TEMPLATE_KEY = "wnp.briefingTemplate.v1";
 interface Template { greeting: string; intro: string; signoff: string; references: { label: string; url: string }[] }
 const DEFAULT_TEMPLATE: Template = {
   greeting: "Greetings all,",
-  intro: "Please see today's weather, local news, and disruptions near our offices.",
+  intro: "Please see today's weather, local news, and disruptions near our locations.",
   signoff: "",
   references: [{ label: "Canadian Weather - Environment Canada", url: "https://weather.gc.ca/canada_e.html" }],
 };
@@ -179,9 +179,9 @@ export default function BriefingComposer() {
     return (
       <div className="mx-auto max-w-lg rounded-lg border border-dashed border-line p-8 text-center">
         <Building2 className="mx-auto mb-3 h-8 w-8 text-accent" aria-hidden />
-        <h2 className="text-lg font-semibold text-ink">Add your offices first</h2>
-        <p className="mt-2 text-sm text-muted">The briefing is built around your office locations: their weather, local news and nearby disruptions.</p>
-        <Link href="/" className="btn-primary mt-4">Add offices on the Live Map</Link>
+        <h2 className="text-lg font-semibold text-ink">Add your locations first</h2>
+        <p className="mt-2 text-sm text-muted">The briefing is built around your locations: their weather, local news and nearby disruptions.</p>
+        <Link href="/" className="btn-primary mt-4">Add locations on the Live Map</Link>
       </div>
     );
   }
@@ -198,7 +198,7 @@ export default function BriefingComposer() {
           <div className="text-xs text-muted">
             {q.isFetching ? "Gathering weather, news and disruptions…"
               : q.error ? <span className="text-developing">{(q.error as Error).message}</span>
-              : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} office{offices.length === 1 ? "" : "s"}{source === "account" ? " (admin account)" : " (this browser)"}</> : null}
+              : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} location{offices.length === 1 ? "" : "s"}{source === "account" ? " (admin account)" : " (this browser)"}</> : null}
           </div>
         </div>
         <button className="btn press h-9 text-xs" onClick={() => q.refetch()} disabled={q.isFetching}>
@@ -312,10 +312,10 @@ function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, lo
       <div className="mb-3 flex items-start gap-2">
         <Building2 className="mt-2 h-4 w-4 shrink-0 text-accent" aria-hidden />
         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-          <input className={clsx(input, "font-semibold")} value={row.name} maxLength={80} aria-label="Office name" onChange={(e) => onChange({ name: e.target.value })} />
+          <input className={clsx(input, "font-semibold")} value={row.name} maxLength={80} aria-label="Location name" onChange={(e) => onChange({ name: e.target.value })} />
           <input className={input} value={row.addressLine} maxLength={200} placeholder="Street address" aria-label="Address line" onChange={(e) => onChange({ addressLine: e.target.value })} />
         </div>
-        {data && <IconButton label="Refill this office from the latest suggestions" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></IconButton>}
+        {data && <IconButton label="Refill this location from the latest suggestions" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></IconButton>}
       </div>
 
       <div className="space-y-4">
@@ -369,7 +369,7 @@ function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, lo
           )}
           {data && data.disruptions.length === 0 && (
             <span className="mt-1 block text-[11px] leading-snug text-faint">
-              <TriangleAlert className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />No incidents in our feeds near this office.{" "}
+              <TriangleAlert className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />No incidents in our feeds near this location.{" "}
               {roadSources.length ? `Road closures come from ${roadSources.join(", ")}.` : "No road closure feed is reporting right now."}
               {" "}For other areas, check the local 511 site.
             </span>

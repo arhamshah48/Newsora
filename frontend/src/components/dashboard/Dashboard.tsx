@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
 import type { Incident, IncidentKind } from "@/lib/types";
 import { officeItems, type Alert, type Office } from "@/lib/alerts";
-import { useAlertSettings, useOffices } from "@/lib/officeStore";
+import { useAlertSettings, useAuth, useOffices } from "@/lib/officeStore";
 import { usePrefs } from "@/lib/storage";
 import TimeAgo from "@/components/ui/TimeAgo";
 import { KINDS } from "./kinds";
@@ -88,11 +88,11 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
     return (
       <div className="rounded-md border border-dashed border-line p-5 text-center">
         <Building2 className="mx-auto h-8 w-8 text-accent" aria-hidden />
-        <h3 className="mt-2 text-sm font-semibold text-ink">Watch your office locations</h3>
+        <h3 className="mt-2 text-sm font-semibold text-ink">Watch your locations</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted">
-          Add an office and a radius. Police calls, weather warnings, road closures and earthquakes that reach it show up here, and can notify you.
+          Add a location and a radius. Police calls, weather warnings, road closures and earthquakes that reach it show up here, and can notify you.
         </p>
-        <button onClick={goOffices} className="btn-primary mt-4 text-xs">Add an office</button>
+        <button onClick={goOffices} className="btn-primary mt-4 text-xs">Add a location</button>
       </div>
     );
   }
@@ -125,9 +125,9 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
 
       <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
 
-      {/* Each office, with its alert count; opens the office view. */}
+      {/* Each location, with its alert count; opens the location view. */}
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
-        <div className="border-b border-line px-3 py-2 text-[11px] font-medium text-faint">Your offices</div>
+        <div className="border-b border-line px-3 py-2 text-[11px] font-medium text-faint">Your locations</div>
         <ul className="divide-y divide-line">
           {offices.map((o) => {
             const n = perOffice.get(o.id) ?? 0;
@@ -155,7 +155,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
       {shown.length === 0 ? (
         <p className="rounded-md border border-line bg-surface p-4 text-center text-xs text-muted">
           <Bell className="mx-auto mb-1.5 h-5 w-5 text-emerald-500" aria-hidden />
-          {alerts.length ? "Nothing in these categories near your offices right now." : "All clear. Nothing at this level near your offices right now."}
+          {alerts.length ? "Nothing in these categories near your locations right now." : "All clear. Nothing at this level near your locations right now."}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -213,6 +213,7 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
 export default function Dashboard() {
   const { prefs } = usePrefs();
   const theme = prefs.theme === "light" ? "light" : "dark";
+  const { admin } = useAuth();
   const { offices } = useOffices();
   const [kinds, setKinds] = useState<KindState>(ALL_KINDS);
   const [officeId, setOfficeId] = useState<string | null>(null);
@@ -263,11 +264,14 @@ export default function Dashboard() {
   };
   const changeRange = (km: number) => { setOfficeRange(km); if (office) openOffice(office, km); };
   const pickTab = (t: Tab) => { setTab(t); setOfficeId(null); };
-  // "Open on map" from the daily briefing links here with ?office=<id>; open that office's view once offices load.
+  // Alerts and locations are signed-in features; everyone else sees the incident list only.
+  const view: Tab = admin ? tab : "incidents";
+  // "Open on map" from the daily briefing links here with ?location=<id> (formerly ?office=); open that location's view once offices load.
   const linked = useRef(false);
   useEffect(() => {
     if (linked.current || !offices.length) return;
-    const id = new URLSearchParams(window.location.search).get("office");
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("location") ?? params.get("office");
     if (!id) { linked.current = true; return; }
     const o = offices.find((x) => x.id === id);
     if (!o) return; // offices from the admin account may still be loading
@@ -277,21 +281,23 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offices]);
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
-  const tabs = [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Offices", offices.length]] as [Tab, string, number][];
+  const tabs = (admin
+    ? [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Locations", offices.length]]
+    : [["incidents", "Incidents", visible.length]]) as [Tab, string, number][];
   // One underline that slides between tabs; re-measured when the counts change the tab widths.
   useLayoutEffect(() => {
-    const el = tabRefs.current[tab];
+    const el = tabRefs.current[view];
     if (el) setIndicator({ left: el.offsetLeft + 8, width: el.offsetWidth - 16 });
-  }, [tab, shownAlerts.length, visible.length, offices.length]);
+  }, [view, admin, shownAlerts.length, visible.length, offices.length]);
   const unhealthy = (data?.sources ?? []).filter((s) => !s.healthy);
 
   return (
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
-      <h1 className="sr-only">Live incident map and office alerts</h1>
+      <h1 className="sr-only">{admin ? "Live incident map and location alerts" : "Live incident map"}</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
         <LiveMap key={theme} theme={theme} incidents={mapIncidents} offices={offices} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
-                 pickMode={pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
+                 pickMode={admin && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />
         <div className="scrollbar-none pointer-events-none absolute inset-x-0 top-0 flex items-start gap-1.5 overflow-x-auto p-3 md:flex-wrap">
           {KINDS.map((k) => {
@@ -319,7 +325,7 @@ export default function Dashboard() {
           {offices.length > 0 && (
             <button onClick={() => setFitOffices((n) => n + 1)}
                     className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
-              <Building2 className="h-3.5 w-3.5" aria-hidden /> My offices
+              <Building2 className="h-3.5 w-3.5" aria-hidden /> My locations
             </button>
           )}
         </div>
@@ -332,7 +338,7 @@ export default function Dashboard() {
         )}
         {pickMode && (
           <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-md border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
-            Click the map where the office is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
+            Click the map where the location is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
           </div>
         )}
       </div>
@@ -341,7 +347,7 @@ export default function Dashboard() {
         <div className="border-b border-line px-4 py-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink">
-              {offices.length ? (alerts.length ? `${alerts.length} alert${alerts.length === 1 ? "" : "s"} near your offices` : "Your offices are clear") : "Live incidents"}
+              {offices.length ? (alerts.length ? `${alerts.length} alert${alerts.length === 1 ? "" : "s"} near your locations` : "Your locations are clear") : "Live incidents"}
             </h2>
             {dataUpdatedAt > 0 && <span className="text-[11px] text-faint">Checked <TimeAgo iso={new Date(dataUpdatedAt).toISOString()} /></span>}
           </div>
@@ -352,8 +358,8 @@ export default function Dashboard() {
         </div>
         <div role="tablist" className="relative flex border-b border-line px-2">
           {tabs.map(([t, label, n]) => (
-            <button key={t} ref={(el) => { tabRefs.current[t] = el; }} role="tab" aria-selected={tab === t && !office} onClick={() => pickTab(t)}
-                    className={clsx("px-3 py-2.5 text-xs font-medium transition-colors", tab === t && !office ? "text-ink" : "text-muted hover:text-ink")}>
+            <button key={t} ref={(el) => { tabRefs.current[t] = el; }} role="tab" aria-selected={view === t && !office} onClick={() => pickTab(t)}
+                    className={clsx("px-3 py-2.5 text-xs font-medium transition-colors", view === t && !office ? "text-ink" : "text-muted hover:text-ink")}>
               {label}{" "}
               <span key={n} className={clsx("ml-0.5 inline-block tabular-nums animate-popIn", t === "alerts" && n > 0 ? "text-developing" : "text-faint")}>{n}</span>
             </button>
@@ -361,15 +367,15 @@ export default function Dashboard() {
           {indicator && <span aria-hidden className="absolute -bottom-px left-0 h-0.5 bg-brand transition-[transform,width] duration-300 ease-out"
                               style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }} />}
         </div>
-        <div key={office ? `office:${office.id}` : tab} className="flex-1 animate-riseIn overflow-y-auto p-4">
+        <div key={office ? `office:${office.id}` : view} className="flex-1 animate-riseIn overflow-y-auto p-4">
           {office ? (
             <OfficeView office={office} items={nearOffice} rangeKm={officeRange} setRangeKm={changeRange} kinds={kinds} setKinds={setKinds}
                         onOpen={open} onBack={() => setOfficeId(null)} selectedId={selectedId} fresh={fresh} />
           ) : <>
-            {tab === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} offices={offices} onOffice={(o) => openOffice(o)}
+            {view === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} offices={offices} onOffice={(o) => openOffice(o)}
                                             goOffices={() => setTab("offices")} fresh={fresh} kinds={kinds} setKinds={setKinds} />}
-            {tab === "incidents" && <IncidentsTab pool={bySeverity} kinds={kinds} setKinds={setKinds} onOpen={open} selectedId={selectedId} fresh={fresh} />}
-            {tab === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
+            {view === "incidents" && <IncidentsTab pool={bySeverity} kinds={kinds} setKinds={setKinds} onOpen={open} selectedId={selectedId} fresh={fresh} />}
+            {view === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
                                                 onFocusOffice={focusOffice} onOpenOffice={(o) => openOffice(o)} alertCounts={alertCounts} />}
           </>}
           <div className="mt-6 space-y-3 border-t border-line pt-4">

@@ -41,7 +41,7 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-            <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden /> Near this office
+            <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden /> Near this location
           </div>
           <p className="mt-0.5 text-[11px] text-muted">
             {isLoading ? "Loading incidents…" : isError ? "Can't reach the incident service right now." : <>
@@ -51,11 +51,11 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={rangeKm} onChange={(e) => setRangeKm(Number(e.target.value))} aria-label="Distance from office"
+          <select value={rangeKm} onChange={(e) => setRangeKm(Number(e.target.value))} aria-label="Distance from location"
                   className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
             {OFFICE_RANGES.map((r) => <option key={r} value={r}>Within {r} km</option>)}
           </select>
-          <Link href={`/?office=${encodeURIComponent(office.id)}`}
+          <Link href={`/?location=${encodeURIComponent(office.id)}`}
                 className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-xs text-muted hover:border-accent/50 hover:text-accent">
             <MapIcon className="h-3.5 w-3.5" aria-hidden /> Open on map
           </Link>
@@ -89,7 +89,7 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
                     <span className={clsx("inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium",
                       x.alert ? "bg-developing/15 text-developing" : "bg-accent/10 text-accent")}>
                       <MapPin className="h-3 w-3" aria-hidden />
-                      {x.inside ? "Office is inside this area" : `${fmtKm(x.km)} away`}{x.alert && !x.inside && " · within alert radius"}
+                      {x.inside ? "Location is inside this area" : `${fmtKm(x.km)} away`}{x.alert && !x.inside && " · within alert radius"}
                     </span>
                     <span className="text-faint">{i.area ? `${i.area} · ` : ""}{i.publisher}</span>
                   </span>

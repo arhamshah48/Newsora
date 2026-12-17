@@ -13,7 +13,7 @@ const draft = (o: Partial<BriefingDraft> = {}): BriefingDraft => ({
 
 test("email HTML contains the table, links and escaped ampersands", () => {
   const h = briefingHtml(draft());
-  assert.match(h, /<th[^>]*>Office Location<\/th>/);
+  assert.match(h, /<th[^>]*>Location<\/th>/);
   assert.match(h, /0°C, Cloudy<br>NW 17 km\/h/);
   assert.match(h, /Fatal pedestrian collision\. <a href="https:\/\/example\.com\/a\?x=1&amp;y=2"[^>]*>Peel Police<\/a>/);
   assert.match(h, /National News/);

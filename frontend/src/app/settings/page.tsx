@@ -9,6 +9,8 @@ import { CATEGORIES } from "@/lib/taxonomy";
 import { flag, formatDateTime } from "@/lib/format";
 import PageHeader from "@/components/pages/PageHeader";
 import { SectionHeader } from "@/components/ui/States";
+import Link from "next/link";
+import { useAuth } from "@/lib/officeStore";
 
 export default function SettingsPage() {
   const { prefs, update, reset } = usePrefs();
@@ -18,6 +20,7 @@ export default function SettingsPage() {
   const { data: publishers } = useQuery({ queryKey: ["publishers"], queryFn: api.publishers, staleTime: 600_000 });
   const { data: status } = useQuery({ queryKey: ["status"], queryFn: () => api.status() });
   const [countryPick, setCountryPick] = useState("");
+  const auth = useAuth();
   if (!mounted) return null;
 
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -32,6 +35,17 @@ export default function SettingsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Settings">Preferences are stored in this browser only. Nothing is sent to our servers.</PageHeader>
       <div className="space-y-10">
+        {auth.configured && (
+          <section>
+            <SectionHeader title="Account" />
+            <Row label={auth.admin ? "Signed in" : "Not signed in"}
+                 hint={auth.admin ? "Saved locations, location alerts and the daily briefing are on." : "Sign in for saved locations, location alerts and the daily briefing."}>
+              {auth.admin
+                ? <button className="btn shrink-0" onClick={() => auth.logout.mutate()}>Sign out</button>
+                : <Link href="/signin?next=/settings" className="btn-primary shrink-0">Sign in</Link>}
+            </Row>
+          </section>
+        )}
         <section>
           <SectionHeader title="Appearance" />
           <Row label="Theme">
