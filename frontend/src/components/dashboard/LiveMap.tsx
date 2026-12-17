@@ -7,7 +7,7 @@ import type { Incident } from "@/lib/types";
 import { circleRing, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
 import { KIND, KINDS } from "./kinds";
-import { xAccountsAt, xUrl } from "@/lib/xAccounts";
+import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
@@ -79,16 +79,17 @@ function popupContent(i: Incident): HTMLElement {
     a.textContent = "Official source ↗";
     root.append(a);
   }
-  // Police and road incidents: link the official X account for the area, where live updates are posted.
+  // Police and road incidents: link to the area's official X account, searched for this incident's streets.
   const accounts = i.kind === "POLICE" || i.kind === "ROAD" ? xAccountsAt(i.lat, i.lon, { kind: i.kind, title: i.title }) : [];
   if (accounts.length) {
+    const terms = incidentSearchTerms(i.area, i.title);
     const row = document.createElement("div");
     row.className = "mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-1.5 text-faint";
-    row.append("Updates on X:");
+    row.append(terms.length ? `Posts on X about ${terms.join(" & ")}:` : "Updates on X:");
     for (const acc of accounts) {
       const x = document.createElement("a");
-      x.href = xUrl(acc.handle); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
-      x.title = acc.name;
+      x.href = xIncidentUrl(acc.handle, terms, i.startsAt ?? i.firstSeen); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
+      x.title = terms.length ? `Search ${acc.name}'s posts for ${terms.join(" and ")} (sign in to X to see results)` : acc.name;
       x.className = "font-medium text-ink hover:text-accent";
       x.textContent = `@${acc.handle}`;
       row.append(x);
