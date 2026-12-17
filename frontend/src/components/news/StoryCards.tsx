@@ -6,6 +6,7 @@ import TimeAgo from "@/components/ui/TimeAgo";
 import { CategoryTag, CountryTag, CoverageBadge, StatusBadge } from "@/components/ui/Badges";
 import { SaveButton } from "@/components/ui/Actions";
 import Summary from "./Summary";
+import { catStyle } from "@/lib/taxonomy";
 import { articleSaveItem, storySaveItem } from "./saveItems";
 
 function Meta({ publisher, time, extra }: { publisher?: string | null; time?: string | null; extra?: React.ReactNode }) {
@@ -22,8 +23,8 @@ function Meta({ publisher, time, extra }: { publisher?: string | null; time?: st
 /** Large lead story: image, headline, summary, attribution, coverage count. */
 export function FeaturedStory({ story }: { story: Story }) {
   return (
-    <article className="group grid gap-4 md:grid-cols-5">
-      <Link href={`/story/${story.id}`} className="relative block overflow-hidden rounded-md md:col-span-3" tabIndex={-1}>
+    <article className="cat group grid gap-4 md:grid-cols-5" style={catStyle(story.category)}>
+      <Link href={`/story/${story.id}`} className="cat-ring relative block overflow-hidden rounded-md md:col-span-3" tabIndex={-1}>
         <SafeImage src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
       </Link>
       <div className="flex flex-col gap-2 md:col-span-2">
@@ -48,9 +49,9 @@ export function FeaturedStory({ story }: { story: Story }) {
 /** Medium story card used in grids. */
 export function StoryCard({ story, showImage = true }: { story: Story; showImage?: boolean }) {
   return (
-    <article className="group flex flex-col gap-2">
+    <article className="cat group flex flex-col gap-2" style={catStyle(story.category)}>
       {showImage && (
-        <Link href={`/story/${story.id}`} className="block overflow-hidden rounded-md" tabIndex={-1}>
+        <Link href={`/story/${story.id}`} className="cat-ring block overflow-hidden rounded-md" tabIndex={-1}>
           <SafeImage src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
         </Link>
       )}
@@ -75,9 +76,9 @@ export function StoryCard({ story, showImage = true }: { story: Story; showImage
 export function ArticleRow({ article, compact = false, showSummary = true }: { article: Article; compact?: boolean; showSummary?: boolean }) {
   const href = `/article/${article.id}`;
   return (
-    <article className={clsx("group flex gap-3", compact ? "py-2.5" : "py-3.5")}>
+    <article className={clsx("cat group flex gap-3", compact ? "py-2.5" : "py-3.5")} style={catStyle(article.category)}>
       {!compact && (
-        <Link href={href} className="hidden shrink-0 overflow-hidden rounded sm:block" tabIndex={-1}>
+        <Link href={href} className="cat-ring hidden shrink-0 overflow-hidden rounded sm:block" tabIndex={-1}>
           <SafeImage src={article.imageUrl} alt="" className="h-[72px] w-[112px]" />
         </Link>
       )}
@@ -102,7 +103,7 @@ export function ArticleRow({ article, compact = false, showSummary = true }: { a
 
 export function ArticleList({ articles, compact }: { articles: Article[]; compact?: boolean }) {
   return (
-    <div className="divide-y divide-line">
+    <div className="stagger divide-y divide-line">
       {articles.map((a) => <ArticleRow key={a.id} article={a} compact={compact} />)}
     </div>
   );

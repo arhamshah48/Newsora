@@ -2,7 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Layers } from "lucide-react";
 import type { StoryStatus } from "@/lib/types";
-import { categoryName } from "@/lib/taxonomy";
+import { categoryName, catStyle } from "@/lib/taxonomy";
 import { flag } from "@/lib/format";
 
 export function StatusBadge({ status, className }: { status: StoryStatus | null | undefined; className?: string }) {
@@ -35,7 +35,7 @@ export function CoverageBadge({ count, className }: { count: number; className?:
 export function CategoryTag({ slug, className }: { slug: string | null | undefined; className?: string }) {
   if (!slug) return null;
   return (
-    <Link href={`/category/${slug}`} className={clsx("eyebrow text-accent hover:underline", className)}>
+    <Link href={`/category/${slug}`} style={catStyle(slug)} className={clsx("cat cat-pill", className)}>
       {categoryName(slug)}
     </Link>
   );

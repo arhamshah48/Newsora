@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
+import { catStyle } from "@/lib/taxonomy";
 import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV } from "./nav";
 
 type Item = (typeof MAIN_NAV)[number];
@@ -19,18 +20,20 @@ function NavGroup({ title, items, collapsed, path }: { title?: string; items: It
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
           return (
-            <li key={href}>
+            <li key={href} className="cat" style={href.startsWith("/category/") ? catStyle(href.slice(10)) : undefined}>
               <Link
                 href={href}
                 title={collapsed ? label : undefined}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] transition-colors",
+                  "group relative flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] transition-colors",
                   active ? "bg-raised font-medium text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
                   collapsed && "justify-center px-0",
                 )}
               >
-                <Icon className={clsx("h-4 w-4 shrink-0", active && "text-accent")} aria-hidden />
+                {active && <span aria-hidden className="absolute inset-y-1 left-0 w-[3px] animate-popIn rounded-full bg-gradient-to-b from-sky-400 via-indigo-400 to-fuchsia-400" />}
+                <Icon className={clsx("h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                  href.startsWith("/category/") ? "cat-text" : active && "text-accent")} aria-hidden />
                 {!collapsed && <span className="truncate">{label}</span>}
               </Link>
             </li>

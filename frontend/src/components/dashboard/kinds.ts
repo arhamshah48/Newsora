@@ -1,10 +1,11 @@
-import { CloudLightning, Construction, Siren, Activity, type LucideIcon } from "lucide-react";
+import { CloudLightning, Construction, Siren, Activity, PlugZap, type LucideIcon } from "lucide-react";
 import type { IncidentKind } from "@/lib/types";
 
 export const KINDS: { kind: IncidentKind; label: string; color: string; icon: LucideIcon; source: string }[] = [
   { kind: "POLICE", label: "Police", color: "#60a5fa", icon: Siren, source: "Toronto Police Service" },
   { kind: "WEATHER", label: "Weather", color: "#c084fc", icon: CloudLightning, source: "Environment Canada" },
-  { kind: "ROAD", label: "Roads", color: "#fb923c", icon: Construction, source: "Ontario 511, DriveBC, City of Toronto" },
+  { kind: "ROAD", label: "Roads", color: "#fb923c", icon: Construction, source: "City of Toronto, Region of Waterloo, Cambridge, Brampton, DriveBC" },
+  { kind: "POWER", label: "Power", color: "#facc15", icon: PlugZap, source: "Hydro-Québec (Ontario utilities publish no open feed)" },
   { kind: "DISASTER", label: "Quakes & disasters", color: "#f87171", icon: Activity, source: "USGS, GDACS" },
 ];
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.kind, k])) as Record<IncidentKind, (typeof KINDS)[number]>;

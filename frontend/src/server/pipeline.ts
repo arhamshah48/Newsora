@@ -85,16 +85,7 @@ export async function claimManualRefresh(): Promise<boolean> {
 
 // ---------------------------------------------------------------- sources
 
-export const ON511_FEED_URL = "https://511on.ca/api/v2/get/event?format=json&lang=en";
-
 async function registerOptionalSources(db: Sql) {
-  // Ontario 511 needs a developer key; the source is only listed (and fetched) once the key is set.
-  if (config.providers.ontario511Key) {
-    await db`
-      insert into news_source (name, website, feed_url, source_type, country, credibility_weight, priority, country_hint)
-      values ('Ontario 511', 'https://511on.ca/', ${ON511_FEED_URL}, 'ON511', 'CA', 0.95, 'HIGH', 'CA')
-      on conflict (feed_url) do nothing`;
-  }
   if (!config.providers.newsApiKey) return;
   for (const cc of config.providers.newsApiCountries) {
     const code = cc.toLowerCase();

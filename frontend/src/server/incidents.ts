@@ -1,5 +1,4 @@
 import type { Sql } from "./db";
-import { config } from "./config";
 import { httpGet, ProviderError, type SourceRow } from "./providers";
 import { plainText, safeHttpUrl, truncate } from "./text";
 
@@ -9,9 +8,9 @@ import { plainText, safeHttpUrl, truncate } from "./text";
  * Feed contents are untrusted: every string is reduced to plain text and every number is range-checked.
  */
 
-export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS", "ON511"]);
+export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS", "ARCGIS_ROADS", "HQ_OUTAGES"]);
 
-export type IncidentKind = "POLICE" | "WEATHER" | "ROAD";
+export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "POWER";
 type Geometry = { type: "Polygon" | "MultiPolygon" | "LineString"; coordinates: unknown };
 
 export interface IncidentItem {
@@ -234,108 +233,162 @@ export function parseTorontoRoads(body: Buffer, now = Date.now()): IncidentItem[
   return out;
 }
 
-// ---------------------------------------------------------------- Ontario 511 (MTO and municipalities)
+// ---------------------------------------------------------------- Municipal open-data closures (ArcGIS)
+// Region of Waterloo, City of Cambridge and City of Brampton publish their closure lists as open ArcGIS layers.
+// Each feed URL asks only for the fields below; contact names, phone numbers and e-mails are never requested.
 
-/** Decodes a Google encoded polyline (precision 5) into [lon, lat] pairs; malformed input yields what was valid so far. */
-export function decodePolyline(enc: string, maxPoints = 5000): [number, number][] {
-  const out: [number, number][] = [];
-  let i = 0, lat = 0, lon = 0;
-  const next = (): number | null => {
-    let result = 0, shift = 0, b: number;
-    do {
-      if (i >= enc.length || shift > 30) return null;
-      b = enc.charCodeAt(i++) - 63;
-      if (b < 0 || b > 63) return null;
-      result |= (b & 0x1f) << shift;
-      shift += 5;
-    } while (b >= 0x20);
-    return result & 1 ? ~(result >> 1) : result >> 1;
-  };
-  while (i < enc.length && out.length < maxPoints) {
-    const dLat = next(), dLon = next();
-    if (dLat == null || dLon == null) break;
-    lat += dLat; lon += dLon;
-    const y = lat / 1e5, x = lon / 1e5;
-    if (!okLat(y) || !okLon(x)) break;
-    out.push([x, y]);
-  }
-  return out;
+type Path = [number, number][];
+function arcLine(g: unknown): Path | null {
+  const paths = (g as Node | null)?.paths;
+  if (!Array.isArray(paths)) return null;
+  const all = (paths as unknown[]).flatMap((p) => (Array.isArray(p) ? p : []));
+  return thin(all, 60);
 }
+const up = (v: unknown, max = 120) => (str(v, max) ?? "").trim();
+const road = (v: unknown) => titleCase(up(v)).replace(/\b(St|Rd|Dr|Ave|Blvd|Cres|Hwy)\b\.?/g, "$1").replace(/\b([NSEW])\b/g, (m) => m.toUpperCase()).replace(/ (And|At|Of) /g, (m) => m.toLowerCase());
+const between = (a: unknown, b: unknown) => {
+  const from = road(a), to = road(b);
+  return from && to ? ` between ${from} and ${to}` : from ? ` at ${from}` : "";
+};
 
-const unix = (v: unknown): Date | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? new Date(v * 1000) : null);
-const ROAD_ABBR = /\b(Hwy|Qew|Dvp|Ehs)\b/gi;
-
-export function parseOntario511(body: Buffer, now = Date.now()): IncidentItem[] {
-  const text = body.toString("utf8").trim();
-  if (text.startsWith("<")) {
-    // The API answers errors (for example a missing or wrong key) as a small XML document.
-    throw new ProviderError(/invalid key/i.test(text) ? "Ontario 511 rejected the developer key" : "Ontario 511 returned a non-JSON response");
-  }
-  let rows: unknown;
-  try { rows = JSON.parse(text); } catch { throw new ProviderError("Invalid Ontario 511 JSON"); }
-  if (!Array.isArray(rows)) throw new ProviderError("Unexpected Ontario 511 response");
+export function parseArcgisClosures(body: Buffer, publisher: string, now = Date.now()): IncidentItem[] {
+  const j = parseJson(body, publisher);
+  if (j.error) throw new ProviderError(`${publisher} returned an error`);
   const out: IncidentItem[] = [];
-  for (const e of rows as Node[]) {
-    const type = String(e.EventType ?? "");
-    const full = e.IsFullClosure === true;
-    // Lane-restriction roadwork is constant across the province; keep incidents, closures and full roadwork closures.
-    if (type === "roadwork" && !full) continue;
-    if (type !== "roadwork" && type !== "closures" && type !== "accidentsAndIncidents") continue;
-    const start = unix(e.StartDate), end = unix(e.PlannedEndDate);
-    if (start && start.getTime() > now + 6 * 3600_000) continue; // not started yet
-    if (end && end.getTime() < now) continue;
-    const id = str(e.ID, 40);
-    if (!id) continue;
-    let lat = e.Latitude, lon = e.Longitude;
-    let geometry: Geometry | null = null;
-    const poly = typeof e.EncodedPolyline === "string" && e.EncodedPolyline.length < 20000 ? decodePolyline(e.EncodedPolyline) : [];
-    const line = poly.length >= 2 ? thin(poly, 60) : null;
-    if (line) geometry = { type: "LineString", coordinates: line };
-    if (!okLat(lat) || !okLon(lon)) {
-      if (!line) continue;
-      [lon, lat] = line[Math.floor(line.length / 2)];
+  for (const f of Array.isArray(j.features) ? (j.features as Node[]) : []) {
+    const a = (f.attributes ?? {}) as Node;
+    const line = arcLine(f.geometry);
+    if (!line) continue;
+    const [lon, lat] = line[Math.floor(line.length / 2)];
+    if (lat < 41.5 || lat > 57 || lon < -95.5 || lon > -74) continue; // Ontario only
+    let id: string | null, title: string, severity: IncidentItem["severity"], subtype: string, area: string | null;
+    let description: string | null, start: Date | null, end: Date | null, updated: Date | null, url: string;
+    if ("CLOSURE_TYPE" in a || "MUNICIPALITY" in a) {
+      // Region of Waterloo: Closed | Partially Closed | Lane Reduced | No Closure
+      const st = up(a.STATUS, 40);
+      if (!st || /no closure/i.test(st)) continue;
+      const closed = /^closed$/i.test(st);
+      id = str(a.CLOSURE_ID, 40);
+      const street = road(a.STREET_NAME);
+      title = closed ? `${street} closed` : /partial/i.test(st) ? `${street} partially closed` : `Lane reductions on ${street}`;
+      title += between(a.STREET_FROM, a.STREET_TO);
+      severity = closed ? 3 : 2; subtype = closed ? "Road closed" : "Lane restriction";
+      area = str(a.MUNICIPALITY, 60);
+      description = [str(a.REASON, 120), str(a.DETAILS, 600), str(a.DETOUR, 300) ? `Detour: ${str(a.DETOUR, 300)}` : null].filter(Boolean).join(". ") || null;
+      start = date(a.DATE_FROM); end = date(a.DATE_TO); updated = date(a.Edit_Date);
+      url = "https://www.regionofwaterloo.ca/en/living-here/road-closures.aspx";
+    } else if ("LISTINGSTARTDATETIME" in a || "PROJECTLOCATION" in a) {
+      // City of Brampton (long-term closures and construction)
+      id = str(a.LIST_ID, 40);
+      const street = road(a.STREET);
+      const kind = up(a.DESCRIPTION, 60) || "Closure";
+      title = `${titleCase(kind)} on ${street}${str(a.PROJECTLOCATION, 160) ? ` (${str(a.PROJECTLOCATION, 160)})` : ""}`;
+      severity = 2; subtype = titleCase(kind); area = "Brampton";
+      description = str(a.BODY, 900);
+      start = date(a.LISTINGSTARTDATETIME); end = date(a.LISTINGENDDATETIME); updated = date(a.LAST_EDITED_DATE);
+      url = "https://www.brampton.ca/EN/residents/Roads/Pages/Road-Closures.aspx";
+    } else {
+      // City of Cambridge: HIGH | MODERATE | LOW | FULL CLOSURE ... | LANE CLOSURE ONLY
+      const st = up(a.STATUS, 60).toUpperCase();
+      if (!st || st === "LOW") continue;
+      const full = st.startsWith("FULL") || (st === "HIGH" && /all lanes/i.test(up(a.DETAILS, 200)));
+      id = str(a.CLOSURE_ID, 40);
+      const street = road(a.STREET_NAME);
+      title = (full ? `${street} closed` : `Lane closure on ${street}`) + between(a.STREET_FROM, a.STREET_TO);
+      severity = full ? 3 : 2; subtype = full ? "Road closed" : "Lane restriction"; area = "Cambridge";
+      description = [str(a.REASON, 120), str(a.DETAILS, 300)].filter(Boolean).join(". ") || null;
+      start = date(a.DATE_FROM); end = date(a.DATE_TO); updated = date(a.LAST_UPDATED);
+      url = "https://www.cambridge.ca/en/parks-recreation-culture/road-closures.aspx";
     }
-    // Ontario only: anything else is bad data.
-    if ((lat as number) < 41.5 || (lat as number) > 57 || (lon as number) < -95.5 || (lon as number) > -74) continue;
-    const road = (str(e.RoadwayName, 120) ?? "road").replace(ROAD_ABBR, (m) => m.toUpperCase());
-    const dir = str(e.DirectionOfTravel, 30);
-    const where = dir && !/unknown|all directions|both/i.test(dir) ? `${road} ${dir.toLowerCase()}` : road;
-    const sub = str(e.EventSubType, 60);
-    const incident = type === "accidentsAndIncidents";
-    const label = incident ? (sub ? titleCase(sub.replace(/([a-z])([A-Z])/g, "$1 $2")) : "Incident") : full ? "Closure" : "Lane closure";
-    const title = full ? `${where} closed${incident && sub ? ` (${label.toLowerCase()})` : ""}` : `${label} on ${where}`;
-    const lanes = str(e.LanesAffected, 120);
-    const description = [str(e.Description, 1200), str(e.Comment, 400), lanes && !full ? `Lanes: ${lanes}` : null]
-      .filter(Boolean).join(" ") || null;
+    if (!id) continue;
+    if (start && start.getTime() > now + 12 * 3600_000) continue; // not started yet
+    if (end && end.getTime() < now) continue;
     out.push({
-      key: `on511:${id}`, kind: "ROAD", subtype: incident ? "Incident" : full ? "Road closed" : "Closure",
-      title, description,
-      severity: incident ? (full ? 3 : 2) : full ? 2 : 1,
-      lat: lat as number, lon: lon as number, geometry,
-      area: str(e.Organization, 120), province: "ON", url: "https://511on.ca/map",
-      startsAt: start, endsAt: end, updatedAt: unix(e.LastUpdated) ?? unix(e.Reported),
+      key: `arcroad:${publisher.toLowerCase().replace(/[^a-z]+/g, "-")}:${id}`, kind: "ROAD", subtype, title: truncate(title, 300),
+      description, severity, lat, lon, geometry: { type: "LineString", coordinates: line },
+      area, province: "ON", url, startsAt: start, endsAt: end, updatedAt: updated,
     });
   }
   return out;
 }
 
+// ---------------------------------------------------------------- Hydro-Québec power outages
+// Open data (donnees.hydroquebec.com, "pannes-interruptions", CC BY-NC 4.0). Two documented requests:
+// bisversion.json gives the current file number, then bismarkers{number}.json lists the outages as arrays:
+// [customers, start, estimated restoration, "P", "[lon, lat]", crew status, unused, cause code, municipality id, message id]
+
+const HQ_STATUS: Record<string, string> = { A: "Crew assigned", L: "Crew on site", R: "Crew on the way" };
+function hqCause(code: number): string | null {
+  if ([11, 12, 13, 14, 15, 58, 70, 72, 73, 74, 79].includes(code)) return "Equipment failure";
+  if ([21, 22, 24, 25, 26].includes(code)) return "Weather";
+  if ([31, 32, 33, 34, 41, 42, 43, 44, 54, 55, 56, 57].includes(code)) return "Accident or incident";
+  if (code === 51) return "Vegetation";
+  if (code === 52 || code === 53) return "Animal";
+  return null;
+}
+const hqDate = (v: unknown): Date | null => {
+  const m = typeof v === "string" && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(v.trim());
+  if (!m) return null;
+  // Hydro-Québec times are Eastern local time; resolve the offset for that date.
+  const guess = new Date(`${m[1]}T${m[2]}Z`);
+  const tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", timeZoneName: "shortOffset" })
+    .formatToParts(guess).find((p) => p.type === "timeZoneName")?.value ?? "GMT-5";
+  const off = /GMT([+-]\d+)/.exec(tz)?.[1] ?? "-5";
+  const d = new Date(guess.getTime() - Number(off) * 3600_000);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+export function parseHydroQuebec(body: Buffer): IncidentItem[] {
+  const j = parseJson(body, "Hydro-Québec outages");
+  const rows = Array.isArray(j.pannes) ? (j.pannes as unknown[]) : null;
+  if (!rows) throw new ProviderError("Unexpected Hydro-Québec response");
+  const out: IncidentItem[] = [];
+  for (const r of rows) {
+    if (!Array.isArray(r)) continue;
+    const customers = Number(r[0]);
+    if (!Number.isFinite(customers) || customers < 1) continue;
+    let lon: unknown, lat: unknown;
+    try { [lon, lat] = JSON.parse(String(r[4])) as unknown[]; } catch { continue; }
+    if (!okLat(lat) || !okLon(lon) || lat < 44.9 || lat > 63 || lon < -80 || lon > -57) continue; // Québec only
+    const start = hqDate(r[1]), etr = hqDate(r[2]);
+    const status = HQ_STATUS[String(r[5] ?? "").trim()] ?? null;
+    const cause = hqCause(Number(r[7]));
+    const n = customers.toLocaleString("en-CA");
+    out.push({
+      // The feed has no outage id; location + start time identify an outage across refreshes.
+      key: `hq:${(lat as number).toFixed(4)},${(lon as number).toFixed(4)}:${str(r[1], 20) ?? ""}`,
+      kind: "POWER", subtype: "Power outage",
+      title: `Power outage: ${n} customer${customers === 1 ? "" : "s"}`,
+      description: [cause ? `Cause: ${cause}.` : null, status ? `${status}.` : null,
+        etr && etr.getTime() > Date.now() ? `Estimated restoration ${etr.toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).replace(/\.$/, "")}.` : null]
+        .filter(Boolean).join(" ") || null,
+      severity: customers >= 5000 ? 4 : customers >= 500 ? 3 : customers >= 50 ? 2 : 1,
+      lat: lat as number, lon: lon as number, geometry: null,
+      area: null, province: "QC", url: "https://poweroutages.hydroquebec.com/poweroutages/service-interruption-report/",
+      startsAt: start, endsAt: etr, updatedAt: null,
+    });
+  }
+  return out;
+}
+
+async function fetchHydroQuebec(versionUrl: string): Promise<IncidentItem[]> {
+  const v = (await httpGet(versionUrl, { headers: { Accept: "application/json" } })).body.toString("utf8").trim().replace(/^"|"$/g, "");
+  if (!/^\d{14}$/.test(v)) throw new ProviderError("Unexpected Hydro-Québec version number");
+  const r = await httpGet(new URL(`bismarkers${v}.json`, versionUrl).toString(), { headers: { Accept: "application/json" } });
+  return parseHydroQuebec(r.body);
+}
+
 // ---------------------------------------------------------------- fetch + store
 
 export async function fetchIncidents(s: SourceRow): Promise<IncidentItem[]> {
-  if (s.source_type === "ON511") {
-    const key = config.providers.ontario511Key;
-    if (!key) throw new ProviderError("ONTARIO_511_KEY not configured");
-    const u = new URL(s.feed_url);
-    u.searchParams.set("key", key); // added at request time only; never stored, logged or returned
-    const r = await httpGet(u.toString(), { headers: { Accept: "application/json" }, maxBytes: 15_000_000 });
-    return parseOntario511(r.body);
-  }
+  if (s.source_type === "HQ_OUTAGES") return fetchHydroQuebec(s.feed_url);
   const r = await httpGet(s.feed_url, { headers: { Accept: "application/json" } });
   switch (s.source_type) {
     case "TPS_C4S": return parseTorontoPolice(r.body);
     case "ECCC_ALERTS": return parseWeatherAlerts(r.body);
     case "OPEN511": return parseOpen511(r.body, "BC");
     case "TORONTO_ROADS": return parseTorontoRoads(r.body);
+    case "ARCGIS_ROADS": return parseArcgisClosures(r.body, s.name);
     default: throw new ProviderError(`Unsupported incident source ${s.source_type}`);
   }
 }

@@ -170,7 +170,7 @@ function disruptionsFor(o: Office, all: Awaited<ReturnType<typeof incidents>>["i
 
 // ---------------------------------------------------------------- assembly
 
-const ROAD_SOURCES = new Set(["Ontario 511", "City of Toronto", "DriveBC"]);
+const ROAD_SOURCES = new Set(["City of Toronto", "Region of Waterloo", "City of Cambridge", "City of Brampton", "DriveBC"]);
 
 export async function briefing(input: z.infer<typeof BriefingRequest>): Promise<Briefing> {
   const offices: Office[] = input.offices.map((o) => ({ id: o.id, name: o.name, address: null, city: o.city ?? null, lat: o.lat, lon: o.lon, radiusKm: o.radiusKm }));

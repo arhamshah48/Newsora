@@ -7,6 +7,7 @@ import type { Incident } from "@/lib/types";
 import { circleRing, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
 import { KIND, KINDS } from "./kinds";
+import { xAccountsAt, xUrl } from "@/lib/xAccounts";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
@@ -77,6 +78,22 @@ function popupContent(i: Incident): HTMLElement {
     a.textContent = "Official source ↗";
     root.append(a);
   }
+  // Police and road incidents: link the official X account for the area, where live updates are posted.
+  const accounts = i.kind === "POLICE" || i.kind === "ROAD" ? xAccountsAt(i.lat, i.lon, { kind: i.kind, title: i.title }) : [];
+  if (accounts.length) {
+    const row = document.createElement("div");
+    row.className = "mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-1.5 text-faint";
+    row.append("Updates on X:");
+    for (const acc of accounts) {
+      const x = document.createElement("a");
+      x.href = xUrl(acc.handle); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
+      x.title = acc.name;
+      x.className = "font-medium text-ink hover:text-accent";
+      x.textContent = `@${acc.handle}`;
+      row.append(x);
+    }
+    root.append(row);
+  }
   return root;
 }
 
@@ -121,7 +138,7 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
         ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
         : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
-      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, Ontario 511, DriveBC, City of Toronto, USGS, GDACS" },
+      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS" },
       dragRotate: false,
       pitchWithRotate: false,
     });

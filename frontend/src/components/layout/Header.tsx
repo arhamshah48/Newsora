@@ -51,8 +51,8 @@ function RefreshButton() {
   };
   return (
     <div className="relative">
-      <button onClick={onClick} disabled={busy} className="rounded-md p-2 text-muted hover:bg-raised hover:text-ink" aria-label="Refresh news" title="Refresh">
-        <RefreshCw className={clsx("h-4 w-4", busy && "animate-spin")} />
+      <button onClick={onClick} disabled={busy} className="group press rounded-md p-2 text-muted hover:bg-raised hover:text-ink" aria-label="Refresh news" title="Refresh">
+        <RefreshCw className={clsx("h-4 w-4 transition-transform duration-500 group-hover:rotate-180", busy && "animate-spin")} />
       </button>
       {msg && <div role="status" className="absolute right-0 top-10 z-50 w-64 rounded-md border border-line bg-surface p-2 text-xs text-muted shadow-lg">{msg}</div>}
     </div>
@@ -69,7 +69,7 @@ export default function Header() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
+    <header className="sticky top-0 z-40 bg-bg/85 backdrop-blur">
       <div className="flex h-14 items-center gap-3 px-4 md:px-6">
         <div className="lg:hidden"><Logo /></div>
         <form
@@ -98,16 +98,17 @@ export default function Header() {
           <RefreshButton />
           <button
             onClick={() => update({ theme: prefs.theme === "light" ? "dark" : "light" })}
-            className="rounded-md p-2 text-muted hover:bg-raised hover:text-ink"
+            className="press rounded-md p-2 text-muted transition-transform hover:rotate-12 hover:bg-raised hover:text-ink"
             aria-label={prefs.theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
           >
-            {prefs.theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {prefs.theme === "light" ? <Moon key="m" className="h-4 w-4 animate-popIn text-indigo-500" /> : <Sun key="s" className="h-4 w-4 animate-popIn text-amber-300" />}
           </button>
           <Link href="/settings" className="hidden rounded-md p-2 text-muted hover:bg-raised hover:text-ink sm:block" aria-label="Settings">
             <Settings className="h-4 w-4" />
           </Link>
         </div>
       </div>
+      <div className="rule-gradient h-px rounded-none opacity-70" aria-hidden />
     </header>
   );
 }

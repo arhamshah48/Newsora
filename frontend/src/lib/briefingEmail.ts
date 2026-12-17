@@ -116,7 +116,7 @@ export function defaultDisruptions(w: WeatherLike | null, items: { text: string;
   for (const i of items) {
     if (i.kind === "WEATHER" && !parts.some((p) => p.toLowerCase().includes(i.text.toLowerCase()))) parts.push(`${i.text.replace(/\.$/, "")} in effect.`);
   }
-  for (const i of items.filter((x) => (x.kind === "ROAD" || x.kind === "POLICE") && x.severity >= 3).slice(0, 2)) parts.push(`${i.text.replace(/\.$/, "")}.`);
+  for (const i of items.filter((x) => ((x.kind === "ROAD" || x.kind === "POLICE") && x.severity >= 3) || (x.kind === "POWER" && x.severity >= 2)).slice(0, 2)) parts.push(`${i.text.replace(/\.$/, "")}.`);
   return parts.join(" ");
 }
 

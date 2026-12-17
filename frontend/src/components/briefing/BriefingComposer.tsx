@@ -10,6 +10,7 @@ import {
 import { useOffices } from "@/lib/officeStore";
 import type { Office } from "@/lib/alerts";
 import type { Briefing, BriefingLink, BriefingOffice } from "@/lib/types";
+import { xAccountsAt, xUrl, type XAccount } from "@/lib/xAccounts";
 import {
   briefingHtml, briefingText, defaultDisruptions, safeLink, shortAddress, weatherLines,
   type BriefingDraft, type BriefingItem, type BriefingRow,
@@ -249,12 +250,13 @@ export default function BriefingComposer() {
           </section>
 
           {d.rows.map((row) => (
-            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} roadSources={q.data?.roadSources ?? []} loading={q.isFetching && !byOffice.has(row.officeId)}
+            <OfficeEditor key={row.officeId} row={row} data={byOffice.get(row.officeId)} roadSources={q.data?.roadSources ?? []}
+                          xAccounts={(() => { const o = offices.find((x) => x.id === row.officeId); return o ? xAccountsAt(o.lat, o.lon) : []; })()} loading={q.isFetching && !byOffice.has(row.officeId)}
                           onChange={(p) => updateRow(row.officeId, p)}
                           onReset={() => { const b = byOffice.get(row.officeId); if (b) updateRow(row.officeId, fillRow(row, b)); }} />
           ))}
 
-          <section className="rounded-lg border border-line bg-surface p-4">
+          <section className="lift animate-riseIn rounded-lg border border-line bg-surface p-4" style={{ boxShadow: "inset 0 3px 0 0 rgb(var(--accent) / .7)" }}>
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink"><Newspaper className="h-4 w-4 text-accent" aria-hidden /> National news</h2>
             <ItemsEditor items={d.national} onChange={(national) => update((x) => ({ ...x, national }))}
                          suggestions={q.data?.national ?? []} placeholder="Topic: what happened." emptyHint="No national stories picked." />
@@ -274,15 +276,23 @@ export default function BriefingComposer() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-xs font-medium text-muted">{label}</span>{children}</label>;
+function Field({ label, color, children }: { label: string; color?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted">
+        {color && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 0 3px ${color}33` }} />}
+        {label}
+      </span>
+      {children}
+    </label>
+  );
 }
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return <button type="button" aria-label={label} title={label} onClick={onClick} className="shrink-0 rounded-md p-2 text-faint hover:bg-raised hover:text-ink">{children}</button>;
 }
 
-function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
-  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
+function OfficeEditor({ row, data, roadSources, xAccounts, loading, onChange, onReset }: {
+  row: BriefingRow; data: BriefingOffice | undefined; roadSources: string[]; xAccounts: XAccount[]; loading: boolean; onChange: (p: Partial<BriefingRow>) => void; onReset: () => void;
 }) {
   const w = data?.weather;
   const chips = useMemo(() => {
@@ -295,7 +305,7 @@ function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
   const append = (s: string) => onChange({ disruptions: row.disruptions.trim() ? `${row.disruptions.trim()} ${s}` : s });
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4">
+    <section className="lift animate-riseIn rounded-lg border border-line bg-surface p-4" style={{ boxShadow: "inset 0 3px 0 0 rgb(var(--accent) / .7)" }}>
       <div className="mb-3 flex items-start gap-2">
         <Building2 className="mt-2 h-4 w-4 shrink-0 text-accent" aria-hidden />
         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
@@ -306,7 +316,7 @@ function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
       </div>
 
       <div className="space-y-4">
-        <Field label="Weather">
+        <Field label="Weather" color="#38bdf8">
           <textarea className={input} rows={2} value={row.weather} maxLength={500} placeholder={loading ? "Loading…" : "e.g. 0°C, Cloudy\nNW 17 km/h"}
                     onChange={(e) => onChange({ weather: e.target.value })} />
           {w && (
@@ -320,12 +330,12 @@ function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
           {data && !w && <span className="mt-1 block text-[11px] text-developing">Weather isn&apos;t available for this spot right now.</span>}
         </Field>
 
-        <Field label="Local news">
+        <Field label="Local news" color="#a78bfa">
           <ItemsEditor items={row.news} onChange={(news) => onChange({ news })} suggestions={data?.news ?? []} loading={loading}
                        placeholder="What happened, in one line." emptyHint="Nothing picked — the email will say “No notable local news.”" />
         </Field>
 
-        <Field label="Disruptions">
+        <Field label="Disruptions" color="#fb923c">
           <textarea className={input} rows={2} value={row.disruptions} maxLength={2000} placeholder="e.g. Possible flurries. No major closures reported."
                     onChange={(e) => onChange({ disruptions: e.target.value })} />
           <span className="mt-1.5 flex flex-wrap gap-1.5">
@@ -336,6 +346,15 @@ function OfficeEditor({ row, data, roadSources, loading, onChange, onReset }: {
               </button>
             ))}
           </span>
+          {xAccounts.length > 0 && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-faint">
+              Check for incidents on X:
+              {xAccounts.map((a) => (
+                <a key={a.handle} href={xUrl(a.handle)} target="_blank" rel="noopener noreferrer nofollow" title={a.name}
+                   className="font-medium text-muted hover:text-accent">@{a.handle}</a>
+              ))}
+            </span>
+          )}
           {data && data.disruptions.length === 0 && (
             <span className="mt-1 block text-[11px] leading-snug text-faint">
               <TriangleAlert className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />No incidents in our feeds near this office.{" "}

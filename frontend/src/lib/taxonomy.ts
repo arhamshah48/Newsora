@@ -1,3 +1,5 @@
+import type React from "react";
+
 export const CATEGORIES = [
   { slug: "world", name: "World" },
   { slug: "politics", name: "Politics" },
@@ -48,4 +50,28 @@ export function regionName(slug: string | null | undefined) {
   if (!slug) return null;
   if (slug === "north-america") return "North America";
   return REGIONS.find((r) => r.slug === slug)?.name ?? slug;
+}
+
+/** One hue per category: [shade for the dark theme, shade for the light theme]. Red is kept for breaking news only. */
+export const CATEGORY_COLORS: Record<string, [string, string]> = {
+  world: ["#38bdf8", "#0369a1"],
+  politics: ["#e879f9", "#a21caf"],
+  business: ["#34d399", "#047857"],
+  technology: ["#a78bfa", "#6d28d9"],
+  ai: ["#818cf8", "#4338ca"],
+  cybersecurity: ["#2dd4bf", "#0f766e"],
+  science: ["#22d3ee", "#0e7490"],
+  health: ["#f472b6", "#be185d"],
+  sports: ["#fb923c", "#c2410c"],
+  entertainment: ["#facc15", "#a16207"],
+  environment: ["#4ade80", "#15803d"],
+  travel: ["#60a5fa", "#1d4ed8"],
+  lifestyle: ["#c084fc", "#7e22ce"],
+  education: ["#fbbf24", "#b45309"],
+};
+
+/** Inline CSS variables for the `.cat` helpers in globals.css (falls back to the accent colour). */
+export function catStyle(slug: string | null | undefined): React.CSSProperties {
+  const c = (slug && CATEGORY_COLORS[slug]) || null;
+  return c ? ({ "--cat": c[0], "--cat-l": c[1] } as React.CSSProperties) : {};
 }

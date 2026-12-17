@@ -54,7 +54,8 @@ function IncidentRow({ i, onClick, selected, extra, fresh = false }: { i: Incide
   return (
     <li className={clsx(fresh && "animate-riseIn")}>
       <button onClick={onClick}
-              className={clsx("press flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
+              style={{ boxShadow: `inset 3px 0 0 ${k.color}` }}
+              className={clsx("press lift flex w-full gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors",
                 selected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:border-faint", fresh && "animate-flashIn")}>
         <span className={clsx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", i.severity === 4 && i.active && "radar-ping")}
               style={{ backgroundColor: `${k.color}22`, color: k.color }}>
@@ -147,7 +148,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, hasOffices, fresh }:
           All clear. Nothing at this level near your offices right now.
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger space-y-2">
           {alerts.map((a) => (
             <IncidentRow key={a.key} i={a.incident} selected={selectedId === a.incident.id} onClick={() => onOpen(a.incident)} fresh={fresh.has(a.incident.id)}
               extra={<span className="mt-1 inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] text-accent">
@@ -185,7 +186,7 @@ function IncidentsTab({ incidents, onOpen, selectedId, fresh }: { incidents: Inc
         </select>
       </div>
       {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
-        <ul className="space-y-2">
+        <ul className="stagger space-y-2">
           {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)} />)}
         </ul>
       )}
@@ -198,7 +199,7 @@ export default function Dashboard() {
   const { prefs } = usePrefs();
   const theme = prefs.theme === "light" ? "light" : "dark";
   const { offices } = useOffices();
-  const [kinds, setKinds] = useState<Record<IncidentKind, boolean>>({ POLICE: true, WEATHER: true, ROAD: true, DISASTER: true });
+  const [kinds, setKinds] = useState<Record<IncidentKind, boolean>>({ POLICE: true, WEATHER: true, ROAD: true, POWER: true, DISASTER: true });
   const [mapMinSev, setMapMinSev] = useState(2);
   const [showCleared, setShowCleared] = useState(false);
   const [tab, setTab] = useState<Tab>("alerts");
@@ -215,7 +216,7 @@ export default function Dashboard() {
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const counts = useMemo(() => {
-    const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, DISASTER: 0 };
+    const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, DISASTER: 0 };
     for (const i of all) if (i.active && i.severity >= mapMinSev) c[i.kind]++;
     return c;
   }, [all, mapMinSev]);
@@ -253,8 +254,9 @@ export default function Dashboard() {
             return (
               <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
                       title={`Source: ${k.source}`}
-                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs shadow-sm backdrop-blur transition-colors",
-                        kinds[k.kind] ? "border-line bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
+                      style={kinds[k.kind] ? { borderColor: `${k.color}88`, backgroundImage: `linear-gradient(${k.color}26, ${k.color}26)` } : undefined}
+                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
+                        kinds[k.kind] ? "bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
                 <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
                 {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
               </button>
@@ -319,7 +321,7 @@ export default function Dashboard() {
             </Link>
             <p className="text-[11px] leading-relaxed text-faint">
               Sources: Toronto Police Service calls for service (initial reports, unconfirmed), Environment Canada weather alerts,
-              Ontario 511 (when enabled), DriveBC and City of Toronto road events, USGS and GDACS. Police calls cover Toronto only.
+              road closures from the City of Toronto, Region of Waterloo, Cambridge, Brampton and DriveBC, Hydro-Québec power outages, USGS and GDACS. Police calls cover Toronto only.
               {unhealthy.length > 0 && <span className="text-developing"> Not responding right now: {unhealthy.map((s) => s.name).join(", ")}.</span>}
             </p>
           </div>
