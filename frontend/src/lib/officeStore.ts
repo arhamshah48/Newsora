@@ -81,7 +81,8 @@ export function useAuth() {
   const reset = useMutation({ mutationFn: (email: string) => post<{ ok: boolean }>("/auth/reset", { email }) });
   const logout = useMutation({
     mutationFn: () => call<AuthState>("/auth", { method: "DELETE" }),
-    onSuccess: (s) => { qc.removeQueries({ queryKey: ["offices"] }); qc.setQueryData(["auth"], s); },
+    // A full page load, so nothing from the account stays on screen and the sign-in gate applies again.
+    onSuccess: (s) => { qc.clear(); qc.setQueryData(["auth"], s); window.location.assign("/signin"); },
   });
   const user = q.data?.user ?? null;
   return {

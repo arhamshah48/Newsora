@@ -99,6 +99,8 @@ export interface Incident {
   bbox: [number, number, number, number] | null; area: string | null; province: string | null; url: string | null;
   publisher: string; startsAt: string | null; endsAt: string | null; updatedAt: string | null; firstSeen: string;
   active: boolean;
+  /** ISO country the incident is in (null for some ocean earthquakes). */
+  country: string | null;
 }
 export interface IncidentFeed { incidents: Incident[]; generatedAt: string; sources: { name: string; healthy: boolean; lastSuccessAt: string | null }[] }
 export interface GeocodeResult { label: string; lat: number; lon: number; city?: string | null }

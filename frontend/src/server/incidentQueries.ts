@@ -28,8 +28,8 @@ export async function incidents(hours: number): Promise<IncidentFeed> {
       order by severity desc, coalesce(updated_at, first_seen) desc
       limit 3000`,
     db<{ id: number; title: string; latitude: number; longitude: number; severity: string | null; event_time: Date | null;
-      source_url: string | null; created_at: Date; external_key: string }[]>`
-      select id, title, latitude, longitude, severity, event_time, source_url, created_at, external_key
+      source_url: string | null; created_at: Date; external_key: string; country: string | null }[]>`
+      select id, title, latitude, longitude, severity, event_time, source_url, created_at, external_key, country
       from map_event
       where location_precision = 'EXACT' and verified and coalesce(event_time, created_at) > now() - interval '72 hours'
       order by event_time desc nulls last limit 300`,
@@ -46,6 +46,7 @@ export async function incidents(hours: number): Promise<IncidentFeed> {
       ? [r.min_lon, r.min_lat, r.max_lon, r.max_lat] : null,
     area: r.area, province: r.province, url: r.url, publisher: r.publisher, startsAt: iso(r.starts_at), endsAt: iso(r.ends_at),
     updatedAt: iso(r.updated_at), firstSeen: r.first_seen.toISOString(), active: r.active,
+    country: "CA", // every road, police, weather, outage and fire feed collected today is Canadian
   }));
   for (const h of hazards) {
     const quake = h.external_key.startsWith("usgs");
@@ -54,7 +55,7 @@ export async function incidents(hours: number): Promise<IncidentFeed> {
       id: `h${h.id}`, kind: "DISASTER", subtype: quake ? "Earthquake" : "Disaster alert", title: h.title, description: null,
       severity, lat: h.latitude, lon: h.longitude, geometry: null, bbox: null, area: null, province: null, url: h.source_url,
       publisher: quake ? "USGS" : "GDACS", startsAt: iso(h.event_time), endsAt: null, updatedAt: iso(h.event_time),
-      firstSeen: h.created_at.toISOString(), active: true,
+      firstSeen: h.created_at.toISOString(), active: true, country: h.country,
     });
   }
   return {

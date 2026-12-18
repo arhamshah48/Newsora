@@ -1,5 +1,5 @@
 import {
-  Home, Newspaper, Zap, Globe2, Clock, TrendingUp, Landmark, Briefcase, Cpu, Bot, ShieldCheck, FlaskConical,
+  Home, Zap, Globe2, TrendingUp, Landmark, Briefcase, Cpu, Bot, ShieldCheck, FlaskConical,
   HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth, Radar, Mail,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -12,11 +12,9 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/", label: "Live Map", icon: Radar },
   { href: "/briefing", label: "Daily Briefing", icon: Mail, signedIn: true },
   { href: "/news", label: "News", icon: Home },
-  { href: "/top", label: "Top Stories", icon: Newspaper },
   { href: "/breaking", label: "Breaking News", icon: Zap },
   { href: "/explore", label: "Explore World", icon: Globe2 },
-  { href: "/latest", label: "Latest News", icon: Clock },
-  { href: "/trending", label: "Trending", icon: TrendingUp },
+  { href: "/latest", label: "Latest & Trending", icon: TrendingUp },
 ];
 
 export const CATEGORY_NAV: NavItem[] = [

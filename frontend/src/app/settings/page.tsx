@@ -6,7 +6,8 @@ import clsx from "clsx";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import { CATEGORIES } from "@/lib/taxonomy";
-import { flag, formatDateTime } from "@/lib/format";
+import { countryLabel, flag, formatDateTime } from "@/lib/format";
+import { useProfile } from "@/lib/profile";
 import PageHeader from "@/components/pages/PageHeader";
 import { SectionHeader } from "@/components/ui/States";
 import Link from "next/link";
@@ -17,10 +18,9 @@ export default function SettingsPage() {
   const { prefs, update, reset } = usePrefs();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const { data: countries } = useQuery({ queryKey: ["countries"], queryFn: api.countries, staleTime: 3_600_000 });
   const { data: publishers } = useQuery({ queryKey: ["publishers"], queryFn: api.publishers, staleTime: 600_000 });
   const { data: status } = useQuery({ queryKey: ["status"], queryFn: () => api.status() });
-  const [countryPick, setCountryPick] = useState("");
+  const profile = useProfile();
   const auth = useAuth();
   if (!mounted) return null;
 
@@ -76,19 +76,15 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <SectionHeader title="Preferred countries" eyebrow="Quick links on the home page" />
-          <div className="flex gap-2">
-            <select value={countryPick} onChange={(e) => setCountryPick(e.target.value)} className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" aria-label="Choose a country">
-              <option value="">Choose a country…</option>
-              {countries?.filter((c) => !prefs.countries.includes(c.iso2)).map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
-            </select>
-            <button className="btn shrink-0" disabled={!countryPick} onClick={() => { update({ countries: [...prefs.countries, countryPick] }); setCountryPick(""); }}>Add</button>
+          <SectionHeader title="Your countries" eyebrow="News, the briefing and the map lean to these" />
+          <div className="flex flex-wrap items-center gap-2">
+            {(profile.data?.countries ?? []).map((c) => <span key={c} className="chip">{flag(c)} {countryLabel(c)}</span>)}
+            <Link href="/welcome?edit=1&next=/settings" className="btn">Change countries</Link>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {prefs.countries.map((c) => (
-              <li key={c}><button className="chip" onClick={() => update({ countries: prefs.countries.filter((x) => x !== c) })} aria-label={`Remove ${c}`}>{flag(c)} {c} ×</button></li>
-            ))}
-          </ul>
+          <label className="mt-3 flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={prefs.scope === "world"} onChange={(e) => update({ scope: e.target.checked ? "world" : "mine" })} />
+            Show news from everywhere instead
+          </label>
         </section>
 
         <section>

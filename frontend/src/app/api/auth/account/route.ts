@@ -18,6 +18,7 @@ export const DELETE = handler(async (req: NextRequest) => {
   const db = sql();
   await db`delete from office where user_id = ${user.id}`;
   await db`delete from push_subscription where user_id = ${user.id}`;
+  await db`delete from user_profile where user_id = ${user.id}`;
   const [r] = await db<{ ok: boolean }[]>`select wnp.delete_account(${user.id}::uuid) as ok`;
   await (await supabase()).auth.signOut({ scope: "local" }).catch(() => undefined);
   return json({ deleted: r?.ok === true });

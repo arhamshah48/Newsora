@@ -49,3 +49,23 @@ export function safeHref(url: string | null | undefined): string | null {
 export function hostOf(url: string | null | undefined): string | null {
   try { return url ? new URL(url).hostname.replace(/^www\./, "") : null; } catch { return null; }
 }
+
+let regionNames: Intl.DisplayNames | null = null;
+/** "CA" → "Canada", in English (the rest of the interface is English). */
+export function countryLabel(iso2: string): string {
+  try {
+    regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
+    return regionNames.of(iso2.toUpperCase()) ?? iso2;
+  } catch {
+    return iso2;
+  }
+}
+
+/** "Canada", "Canada and India", "Canada, India and 2 more". */
+export function countryList(isos: string[]): string {
+  const names = isos.map(countryLabel);
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+}

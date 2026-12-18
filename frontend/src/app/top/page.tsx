@@ -2,14 +2,18 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { scopeKey, useScope } from "@/lib/profile";
+import ScopeSwitch from "@/components/profile/ScopeSwitch";
 import PageHeader from "@/components/pages/PageHeader";
 import { FeaturedStory, StoryCard } from "@/components/news/StoryCards";
 import { EmptyState, ErrorState, RowsSkeleton } from "@/components/ui/States";
 
 export default function TopStoriesPage() {
+  const scope = useScope();
   const q = useInfiniteQuery({
-    queryKey: ["top"],
-    queryFn: ({ pageParam }) => api.topStories(pageParam, 18),
+    queryKey: ["top", scopeKey(scope.countries)],
+    queryFn: ({ pageParam }) => api.topStories(pageParam, 18, scope.countries),
+    enabled: scope.ready,
     initialPageParam: 0,
     getNextPageParam: (l) => (l.hasMore ? l.page + 1 : undefined),
   });
@@ -20,7 +24,8 @@ export default function TopStoriesPage() {
       <PageHeader eyebrow="Last 48 hours" title="Top Stories">
         Ranked by how many independent publishers are covering a story, their credibility, recency and severity.
       </PageHeader>
-      {q.isLoading && <RowsSkeleton rows={6} />}
+      <ScopeSwitch className="-mt-2 mb-6" />
+      {(q.isLoading || !scope.ready) && <RowsSkeleton rows={6} />}
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && !lead && <EmptyState title="No stories yet">Stories appear here once news has been collected.</EmptyState>}
       {lead && <FeaturedStory story={lead} />}

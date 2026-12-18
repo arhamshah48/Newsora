@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { Eye, EyeOff, Loader2, Lock, MailCheck } from "lucide-react";
 import { useAuth } from "@/lib/officeStore";
@@ -177,7 +176,6 @@ const NOTICES: Record<string, string> = {
 
 /** The /signin page body: sign in, then go back to where the person came from (a same-site path only). */
 export function SignInPanel() {
-  const router = useRouter();
   const { signedIn, user, loading, logout } = useAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const [initial, setInitial] = useState<Mode>("signin");
@@ -200,7 +198,7 @@ export function SignInPanel() {
   return (
     <div className="space-y-4">
       {notice && <p className="max-w-sm rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink" role="status">{notice}</p>}
-      <AuthForm key={initial} initial={notice === NOTICES.expired ? "reset" : initial} onDone={() => router.push(nextPath())} />
+      <AuthForm key={initial} initial={notice === NOTICES.expired ? "reset" : initial} onDone={() => window.location.assign(nextPath())} />
     </div>
   );
 }

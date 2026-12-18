@@ -71,6 +71,13 @@ export function isoParam(v: string | null): string | null {
   if (!ISO.test(v)) throw new BadRequest("Invalid country");
   return v.toUpperCase();
 }
+/** A comma-separated list of country codes (the reader's preferred countries), or null for everywhere. */
+export function countriesParam(v: string | null): string[] | null {
+  if (v == null || v === "") return null;
+  const list = [...new Set(v.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean))];
+  if (list.length > 12 || !list.every((c) => ISO.test(c))) throw new BadRequest("Invalid countries");
+  return list.sort();
+}
 export function intParam(v: string | null, def: number, min: number, max: number): number {
   if (v == null || v === "") return def;
   if (!/^-?\d{1,6}$/.test(v)) throw new BadRequest("Invalid number");

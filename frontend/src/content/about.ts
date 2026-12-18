@@ -43,6 +43,7 @@ export const ROUTE: Stop[] = [
       "Street-map colours, and driving time and route to any incident",
       "Wildfires, weather warning areas and address search",
       "Background alerts on your phone, and free accounts for everyone",
+      "Your own countries first, with each country's sources ranked by how many read and trust them",
     ],
   },
 ];

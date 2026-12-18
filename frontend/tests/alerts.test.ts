@@ -7,7 +7,7 @@ import type { Incident } from "../src/lib/types.ts";
 const inc = (o: Partial<Incident>): Incident => ({
   id: "i1", kind: "POLICE", subtype: null, title: "t", description: null, severity: 3, lat: 43.65, lon: -79.38,
   geometry: null, bbox: null, area: null, province: "ON", url: null, publisher: "x", startsAt: null, endsAt: null,
-  updatedAt: null, firstSeen: "2026-01-01T00:00:00Z", active: true, ...o,
+  updatedAt: null, firstSeen: "2026-01-01T00:00:00Z", active: true, country: "CA", ...o,
 });
 const office: Office = { id: "o1", name: "HQ", address: null, lat: 43.6532, lon: -79.3832, radiusKm: 2 };
 

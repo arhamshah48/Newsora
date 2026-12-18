@@ -24,19 +24,23 @@ function qs(params: Record<string, string | number | undefined | null>) {
   return s ? `?${s}` : "";
 }
 
+/** The reader's preferred countries, or null for everywhere. */
+export type Scope = string[] | null;
+const list = (c: Scope) => (c && c.length ? [...c].sort().join(",") : undefined);
+
 export const api = {
-  home: (s?: AbortSignal) => get<Home>("/home", s),
+  home: (countries: Scope = null, s?: AbortSignal) => get<Home>(`/home${qs({ countries: list(countries) })}`, s),
   status: (s?: AbortSignal) => get<Status>("/status", s),
   incidents: (hours: number, s?: AbortSignal) => get<IncidentFeed>(`/incidents${qs({ hours: hours || undefined })}`, s),
   geocode: (q: string, s?: AbortSignal) => get<{ results: GeocodeResult[] }>(`/geocode${qs({ q })}`, s),
-  breaking: () => get<TickerItem[]>("/breaking"),
-  developing: () => get<Story[]>("/stories/developing"),
-  topStories: (page = 0, size = 20) => get<Page<Story>>(`/stories/top${qs({ page, size })}`),
+  breaking: (countries: Scope = null) => get<TickerItem[]>(`/breaking${qs({ countries: list(countries) })}`),
+  developing: (countries: Scope = null) => get<Story[]>(`/stories/developing${qs({ countries: list(countries) })}`),
+  topStories: (page = 0, size = 20, countries: Scope = null) => get<Page<Story>>(`/stories/top${qs({ page, size, countries: list(countries) })}`),
   story: (id: number | string) => get<StoryDetail>(`/stories/${id}`),
   article: (id: number | string) => get<ArticleDetail>(`/articles/${id}`),
-  feed: (p: { sort?: string; category?: string; country?: string; region?: string; page?: number; size?: number }) =>
-    get<Page<Article>>(`/articles${qs(p)}`),
-  trending: (limit = 20) => get<Topic[]>(`/trending${qs({ limit })}`),
+  feed: ({ countries, ...p }: { sort?: string; category?: string; country?: string; region?: string; page?: number; size?: number; countries?: Scope }) =>
+    get<Page<Article>>(`/articles${qs({ ...p, countries: list(countries ?? null) })}`),
+  trending: (limit = 20, countries: Scope = null) => get<Topic[]>(`/trending${qs({ limit, countries: list(countries) })}`),
   categories: () => get<CategoryRef[]>("/categories"),
   category: (slug: string) => get<CategoryPage>(`/categories/${encodeURIComponent(slug)}`),
   countries: () => get<CountryRef[]>("/countries"),

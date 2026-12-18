@@ -9,6 +9,8 @@ import type { Incident, IncidentKind } from "@/lib/types";
 import { distanceKm, officeItems, type Alert, type Office } from "@/lib/alerts";
 import { useAlertSettings, useAuth, useOffices } from "@/lib/officeStore";
 import { usePrefs } from "@/lib/storage";
+import { useProfile, useScope } from "@/lib/profile";
+import { countryList } from "@/lib/format";
 import { disablePush, enablePush, pushActive } from "@/lib/push";
 import TimeAgo from "@/components/ui/TimeAgo";
 import { KINDS, WEATHER_TIERS } from "./kinds";
@@ -249,7 +251,23 @@ export default function Dashboard() {
 
   const { data, isLoading, isError, dataUpdatedAt } = useIncidents(showCleared ? 24 : 0);
   const alerts = useAlerts();
-  const all = useMemo(() => data?.incidents ?? [], [data]);
+  // Only incidents in the reader's countries (unless they chose everywhere).
+  const scope = useScope();
+  const profile = useProfile();
+  const all = useMemo(() => {
+    const list = data?.incidents ?? [];
+    if (!scope.countries) return list;
+    const keep = new Set(scope.countries);
+    return list.filter((i) => i.country != null && keep.has(i.country));
+  }, [data, scope.countries]);
+  const outsideCanada = !!scope.countries && !scope.countries.includes("CA");
+  const home = useMemo(() => {
+    if (!scope.countries || !outsideCanada) return null;
+    const places = (profile.data?.places ?? []).filter((p) => scope.countries!.includes(p.iso2));
+    if (!places.length) return null;
+    const lon = places.reduce((t, p) => t + p.lon, 0) / places.length, lat = places.reduce((t, p) => t + p.lat, 0) / places.length;
+    return { center: [lon, lat] as [number, number], zoom: places.length > 1 ? 1.6 : 3.4 };
+  }, [scope.countries, outsideCanada, profile.data]);
   const fresh = useFreshIds(all);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
@@ -321,10 +339,10 @@ export default function Dashboard() {
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
       <h1 className="sr-only">{signedIn ? "Live incident map and location alerts" : "Live incident map"}</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
-        <LiveMap key={theme} place={place} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
+        {scope.ready && <LiveMap key={`${theme}-${home ? home.center.join(",") : "ca"}`} place={place} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={signedIn && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
-                 focus={focus} fitOffices={fitOffices} />
+                 focus={focus} fitOffices={fitOffices} home={home} />}
         {kinds.WEATHER && (
           <div className="pointer-events-none absolute bottom-10 left-3 z-10 flex items-center gap-2 rounded-md border border-line/70 bg-surface/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
                aria-label="Weather alert colours">
@@ -398,8 +416,14 @@ export default function Dashboard() {
           </div>
           <p className="mt-0.5 text-xs text-muted">
             {isLoading ? "Loading incidents…" : isError ? "Can't reach the incident service right now." :
-              `${all.filter((i) => i.active).length} active incidents across Canada${severe ? ` · ${severe} severe near you` : ""}`}
+              `${all.filter((i) => i.active).length} active incidents ${scope.countries ? `in ${countryList(scope.countries)}` : "across Canada and worldwide hazards"}${severe ? ` · ${severe} severe near you` : ""}`}
           </p>
+          {outsideCanada && (
+            <p className="mt-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] text-muted">
+              Police, road, weather, power and wildfire feeds cover Canada only. For your countries the map shows earthquakes and
+              disaster alerts. <button type="button" className="text-accent hover:underline" onClick={() => scope.setMine(false)}>Show everywhere</button>
+            </p>
+          )}
         </div>
         <div role="tablist" className="relative flex border-b border-line px-2">
           {tabs.map(([t, label, n]) => (

@@ -7,15 +7,16 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import { scopeKey, useScope } from "@/lib/profile";
+import ScopeSwitch from "@/components/profile/ScopeSwitch";
 import { HOME_SECTION_TITLES, regionName } from "@/lib/taxonomy";
-import { plural } from "@/lib/format";
+import { countryList, plural } from "@/lib/format";
 import type { Story, Topic } from "@/lib/types";
 import {
   REGION_VIEW, TOPIC_MARKERS, inTopic, isRegion, isTopic, matchesTerm, topicLabel,
   type RegionSlug, type TopicSlug,
 } from "@/lib/newsFilters";
 import MapExplorer from "@/components/map/MapExplorer";
-import LatestFeed from "@/components/home/LatestFeed";
 import CategoryHighlights from "@/components/home/CategoryHighlights";
 import NewsFilters from "@/components/news/NewsFilters";
 import TrendingClusters from "@/components/news/TrendingClusters";
@@ -55,7 +56,10 @@ function News() {
   }, [params, pathname, router]);
   const clearFilters = useCallback(() => { setTerm(null); router.replace(pathname, { scroll: false }); }, [pathname, router]);
 
-  const home = useQuery({ queryKey: ["home"], queryFn: ({ signal }) => api.home(signal) });
+  const mine = useScope();
+  const home = useQuery({
+    queryKey: ["home", scopeKey(mine.countries)], queryFn: ({ signal }) => api.home(mine.countries, signal), enabled: mine.ready,
+  });
   const regionQ = useQuery({ queryKey: ["region", region], queryFn: () => api.region(region!), enabled: !!region });
   const topicQ = useQuery({ queryKey: ["category", topic], queryFn: () => api.category(topic!), enabled: !!topic });
   const { prefs } = usePrefs();
@@ -117,13 +121,14 @@ function News() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <h1 className="headline text-[1.75rem] leading-tight md:text-[2.1rem]">{filtered ? scope : "Today’s world briefing"}</h1>
+          <h1 className="headline text-[1.75rem] leading-tight md:text-[2.1rem]">{filtered ? scope : mine.countries ? `Today in ${countryList(mine.countries)}` : "Today’s world briefing"}</h1>
           <p className="mt-1 text-sm text-muted">
             {home.data
-              ? <>Stories ranked by independent coverage. <span className="tabular-nums">{home.data.overview.publishersReporting}</span> publishers reporting from <span className="tabular-nums">{home.data.overview.countriesCovered}</span> countries in the last 24 hours.</>
+              ? <>Stories ranked by independent coverage and each source’s audience reach and trust. <span className="tabular-nums">{home.data.overview.publishersReporting}</span> publishers reporting from <span className="tabular-nums">{home.data.overview.countriesCovered}</span> countries in the last 24 hours.</>
               : "Stories ranked by independent coverage, credibility and recency."}
           </p>
         </div>
+        {!filtered && <ScopeSwitch />}
       </header>
 
       <NewsFilters region={region} topic={topic} onRegion={(r) => setFilter("region", r)} onTopic={(t) => setFilter("topic", t)} onClear={clearFilters} />
@@ -227,7 +232,7 @@ function News() {
           <MapExplorer className="h-[38vh] min-h-[280px] lg:h-[420px]" focus={focus} />
         </div>
         <div className="min-w-0">
-          <SectionHeader title="Trending" href="/trending" />
+          <SectionHeader title="Trending" href="/latest?view=trending" />
           {!view ? <Skeleton className="h-40" /> : <TrendingClusters topics={view.trending.slice(0, 12)} focused={term} onFocus={setTerm} />}
           <p className="mt-3 text-2xs text-faint">Bars show momentum: independent publishers, story count and growth against the previous two days.</p>
         </div>
@@ -241,13 +246,6 @@ function News() {
           </div>
         </section>
       )}
-
-      <LatestFeed
-        key={`${region}-${topic}`}
-        region={region ?? undefined}
-        category={topic ?? undefined}
-        title={filtered ? `Latest: ${scope}` : "Latest news"}
-      />
 
       {!filtered && home.data && <CategoryHighlights highlights={home.data.highlights} order={order} />}
     </div>

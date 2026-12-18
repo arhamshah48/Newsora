@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import { scopeKey, useScope } from "@/lib/profile";
 import { ArticleList } from "@/components/news/StoryCards";
 import { EmptyState, ErrorState, RowsSkeleton } from "@/components/ui/States";
 
@@ -22,9 +23,13 @@ export default function LatestFeed({ category, country, region, initialSort = "l
 }) {
   const [sort, setSort] = useState<Sort>(initialSort);
   const { prefs } = usePrefs();
+  const scope = useScope();
+  // An explicit country or region wins; otherwise the reader's own countries (unless they chose everywhere).
+  const countries = country || region ? null : scope.countries;
   const q = useInfiniteQuery({
-    queryKey: ["feed", sort, category, country, region, pageSize],
-    queryFn: ({ pageParam }) => api.feed({ sort, category, country, region, page: pageParam, size: pageSize }),
+    queryKey: ["feed", sort, category, country, region, pageSize, scopeKey(countries)],
+    queryFn: ({ pageParam }) => api.feed({ sort, category, country, region, countries, page: pageParam, size: pageSize }),
+    enabled: scope.ready,
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   });
@@ -48,7 +53,7 @@ export default function LatestFeed({ category, country, region, initialSort = "l
           </div>
         )}
       </div>
-      {q.isLoading && <RowsSkeleton rows={6} />}
+      {(q.isLoading || !scope.ready) && <RowsSkeleton rows={6} />}
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && items.length === 0 && <EmptyState title="Nothing here yet">No articles have been collected for this view in the last few days.</EmptyState>}
       {items.length > 0 && <ArticleList articles={items} compact={prefs.density === "compact"} />}

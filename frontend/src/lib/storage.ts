@@ -25,6 +25,8 @@ export interface Preferences {
   theme: ThemeId;
   categories: string[];
   countries: string[];
+  /** News scope: the account's preferred countries, or the whole world. */
+  scope: "mine" | "world";
   publishers: string[];
   density: "comfortable" | "compact";
   autoUpdate: boolean;
@@ -37,6 +39,7 @@ export const DEFAULT_PREFS: Preferences = {
   theme: DEFAULT_THEME,
   categories: [],
   countries: [],
+  scope: "mine",
   publishers: [],
   density: "comfortable",
   autoUpdate: true,
@@ -90,6 +93,7 @@ const prefsStore = createStore<Preferences>("wnp.prefs.v1", DEFAULT_PREFS, (v) =
     ...o,
     theme: normalizeTheme(o.theme),
     density: o.density === "compact" ? "compact" : "comfortable",
+    scope: o.scope === "world" ? "world" : "mine",
     categories: Array.isArray(o.categories) ? o.categories.filter((s) => typeof s === "string") : [],
     countries: Array.isArray(o.countries) ? o.countries.filter((s) => typeof s === "string") : [],
     publishers: Array.isArray(o.publishers) ? o.publishers.filter((s) => typeof s === "string") : [],

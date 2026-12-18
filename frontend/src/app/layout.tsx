@@ -9,6 +9,8 @@ import MobileNav from "@/components/layout/MobileNav";
 import BreakingTicker from "@/components/news/BreakingTicker";
 import { BRAND } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/lib/themes";
+import { currentUser } from "@/server/auth";
+import PublicShell from "@/components/layout/PublicShell";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 // Newsreader (editorial serif) for headlines and section titles; Inter for interface, the wordmark and figures.
@@ -24,6 +26,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
 };
 
+// The frame depends on whether the visitor is signed in, so every page renders per request.
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   themeColor: "#FFFFFF",
   width: "device-width",
@@ -31,7 +36,9 @@ export const viewport: Viewport = {
 };
 
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The middleware already keeps signed-out visitors on /signin and /about; this only picks the frame.
+  const signedIn = !!(await currentUser());
   return (
     <html lang="en" data-theme="editorial" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
@@ -41,7 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-on-accent">
           Skip to content
         </a>
-        <Providers>
+        <Providers signedIn={signedIn}>
+          {!signedIn ? <PublicShell>{children}</PublicShell> : <>
           <div className="flex min-h-screen">
             <Sidebar />
             <div className="flex min-w-0 flex-1 flex-col">
@@ -55,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
           <MobileNav />
+          </>}
         </Providers>
       </body>
     </html>

@@ -209,10 +209,12 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
   return root;
 }
 
-export default function LiveMap({ theme, incidents, offices, originId, place, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
+export default function LiveMap({ theme, incidents, offices, originId, place, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices, home }: {
   theme: "dark" | "light";
   incidents: Incident[];
   offices: Office[];
+  /** Where to open when there are no saved locations (default: southern Canada). */
+  home?: { center: [number, number]; zoom: number } | null;
   /** The saved location currently open in the panel: distances are measured from it first. */
   originId?: string | null;
   /** An address the reader searched for: shown as a pin, and distances are measured from it first. */
@@ -336,6 +338,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
       // With no offices, fit southern Canada (where nearly everyone lives) to whatever screen size this is.
       ...(offices.length
         ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
+        : home ? { center: home.center, zoom: home.zoom }
         : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
       attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS, BC Wildfire Service, Natural Resources Canada (CWFIS) · Driving routes: openrouteservice" },

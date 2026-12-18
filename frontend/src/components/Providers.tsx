@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import AlertNotifier from "@/components/dashboard/AlertNotifier";
 import { applyTheme } from "@/lib/themes";
+import { usePathname, useRouter } from "next/navigation";
+import { useProfile } from "@/lib/profile";
 
 interface LiveState { connected: boolean; lastPush: number | null }
 const LiveContext = createContext<LiveState>({ connected: false, lastPush: null });
@@ -56,7 +58,21 @@ function ThemeSync() {
   return null;
 }
 
-export default function Providers({ children }: { children: ReactNode }) {
+/** A signed-in account must pick its countries before anything else (the welcome page asks). */
+function ProfileGate() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const profile = useProfile();
+  const missing = profile.data && !profile.data.countries?.length;
+  useEffect(() => {
+    if (!missing || OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return;
+    router.replace(`/welcome?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [missing, pathname, router]);
+  return null;
+}
+const OPEN_PATHS = ["/welcome", "/about", "/settings", "/account"];
+
+export default function Providers({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const [client] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -70,8 +86,11 @@ export default function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <ThemeSync />
-      <AlertNotifier />
-      <LiveUpdates>{children}</LiveUpdates>
+      {signedIn ? <>
+        <ProfileGate />
+        <AlertNotifier />
+        <LiveUpdates>{children}</LiveUpdates>
+      </> : children}
     </QueryClientProvider>
   );
 }

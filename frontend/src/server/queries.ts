@@ -100,8 +100,18 @@ function filters(db: Sql, category: string | null, countries: string[] | null) {
   return db`
     ${category ? db`and exists (select 1 from article_category ac join category cat on cat.id = ac.category_id
                                 where ac.article_id = a.id and cat.slug = ${category})` : db``}
-    ${countries ? db`and a.country = any(${countries}::text[])` : db``}`;
+    ${countries ? db`and (a.country = any(${countries}::text[])
+                         or a.source_id in (select id from news_source where country = any(${countries}::text[])))` : db``}`;
 }
+
+/** Stories with at least one article about these countries or from their own publishers. */
+function clusterIn(db: Sql, countries: string[] | null) {
+  return countries ? db`and exists (select 1 from article a where a.story_cluster_id = c.id and not a.archived
+      and (a.country = any(${countries}::text[]) or a.source_id in (select id from news_source where country = any(${countries}::text[]))))` : db``;
+}
+
+/** Sources' standing in their own country (audience reach and trust), as a small ranking bonus. */
+const STANDING = "coalesce((select s.standing from news_source s where s.id = a.source_id), 0.4)";
 
 const latest = (db: Sql, category: string | null, countries: string[] | null, off: number, lim: number) => db<ArticleRow[]>`
   select ${db.unsafe(A_COLS)} from article a where not a.archived ${filters(db, category, countries)}
@@ -109,22 +119,23 @@ const latest = (db: Sql, category: string | null, countries: string[] | null, of
 
 const important = (db: Sql, category: string | null, countries: string[] | null, since: Date, off: number, lim: number) => db<ArticleRow[]>`
   select ${db.unsafe(A_COLS)} from article a where not a.archived and a.published_at > ${since} ${filters(db, category, countries)}
-  order by a.importance_score desc, a.published_at desc offset ${off} limit ${lim}`;
+  order by a.importance_score + ${db.unsafe(STANDING)} desc, a.published_at desc offset ${off} limit ${lim}`;
 
 const trendingArticles = (db: Sql, category: string | null, countries: string[] | null, since: Date, off: number, lim: number) => db<ArticleRow[]>`
   select ${db.unsafe(A_COLS)} from article a join story_cluster c on c.id = a.story_cluster_id
   where not a.archived and a.published_at > ${since} ${filters(db, category, countries)}
   order by c.publisher_count desc, c.last_updated_at desc, a.published_at desc offset ${off} limit ${lim}`;
 
-const topSince = (db: Sql, since: Date, off: number, lim: number) => db<ClusterRow[]>`
-  select ${db.unsafe(C_COLS)} from story_cluster c where c.last_updated_at > ${since}
+const topSince = (db: Sql, since: Date, off: number, lim: number, countries: string[] | null = null) => db<ClusterRow[]>`
+  select ${db.unsafe(C_COLS)} from story_cluster c where c.last_updated_at > ${since} ${clusterIn(db, countries)}
   order by c.importance_score desc offset ${off} limit ${lim}`;
 
-const breakingClusters = (db: Sql, lim: number) => db<ClusterRow[]>`
-  select ${db.unsafe(C_COLS)} from story_cluster c where c.status = 'BREAKING' order by c.breaking_since desc nulls last limit ${lim}`;
+const breakingClusters = (db: Sql, lim: number, countries: string[] | null = null) => db<ClusterRow[]>`
+  select ${db.unsafe(C_COLS)} from story_cluster c where c.status = 'BREAKING' ${clusterIn(db, countries)} order by c.breaking_since desc nulls last limit ${lim}`;
 
-const developingClusters = (db: Sql, since: Date, lim: number) => db<ClusterRow[]>`
+const developingClusters = (db: Sql, since: Date, lim: number, countries: string[] | null = null) => db<ClusterRow[]>`
   select ${db.unsafe(C_COLS)} from story_cluster c where c.status in ('BREAKING', 'DEVELOPING') and c.last_updated_at > ${since}
+    ${clusterIn(db, countries)}
   order by c.importance_score desc limit ${lim}`;
 
 const topByCategory = (db: Sql, slug: string, since: Date, lim: number) => db<ClusterRow[]>`
@@ -192,30 +203,30 @@ function onePerStory(list: ArticleRow[], preferNot: Set<number>, n: number): Art
   return out;
 }
 
-export async function home(): Promise<Home> {
+export async function home(countries: string[] | null = null): Promise<Home> {
   const db = sql();
-  let pool = await topSince(db, hoursAgo(24), 0, 60);
-  if (pool.length < 8) pool = await topSince(db, hoursAgo(72), 0, 60);
+  let pool = await topSince(db, hoursAgo(24), 0, 60, countries);
+  if (pool.length < 8) pool = await topSince(db, hoursAgo(72), 0, 60, countries);
   const topStories = await mapStories(db, diversify(pool, 8));
   const shown = new Set(topStories.map((s) => s.id));
   const sectionLists = await Promise.all(HOME_SECTIONS.map(async (slug) => {
-    let list = await important(db, slug, null, hoursAgo(36), 0, 30);
-    if (list.length < 4) list = await latest(db, slug, null, 0, 30);
+    let list = await important(db, slug, countries, hoursAgo(36), 0, 30);
+    if (list.length < 4) list = await latest(db, slug, countries, 0, 30);
     return [slug, await mapArticles(db, onePerStory(list, shown, 4))] as const;
   }));
-  const [ov, trending, breaking] = await Promise.all([overview(db), trendingTopics(10), breakingTicker()]);
+  const [ov, trending, breaking] = await Promise.all([overview(db, countries), trendingTopics(10, countries), breakingTicker(countries)]);
   return { overview: ov, topStories, highlights: Object.fromEntries(sectionLists), trending, breaking };
 }
 
-async function overview(db: Sql) {
+async function overview(db: Sql, countries: string[] | null) {
   const since = hoursAgo(24);
   const [activity, significant, total, publishers, developing, latestRows] = await Promise.all([
     countryActivity(db, since),
     db<{ n: number }[]>`select count(*)::int as n from story_cluster where last_updated_at > ${since} and publisher_count >= 2`,
     db<{ n: number }[]>`select count(*)::int as n from story_cluster where last_updated_at > ${since}`,
     db<{ n: number }[]>`select count(distinct publisher)::int as n from article where published_at > ${since}`,
-    developingClusters(db, since, 5),
-    latest(db, null, null, 0, 6),
+    developingClusters(db, since, 5, countries),
+    latest(db, null, countries, 0, 6),
   ]);
   return {
     significantStories: significant[0].n, totalStories: total[0].n, countriesCovered: activity.length,
@@ -225,17 +236,24 @@ async function overview(db: Sql) {
   };
 }
 
-export async function breakingTicker(): Promise<TickerItem[]> {
+export async function breakingTicker(countries: string[] | null = null): Promise<TickerItem[]> {
   const db = sql();
-  const stories = await mapStories(db, await breakingClusters(db, 10));
+  const stories = await mapStories(db, await breakingClusters(db, 10, countries));
   return stories.map((s) => ({
     storyId: s.id, headline: s.headline, publisher: s.lead?.publisher ?? null, publishedAt: s.lastUpdatedAt,
     url: s.lead?.url ?? null, publisherCount: s.publisherCount, status: s.status,
   }));
 }
 
-export async function trendingTopics(limit: number): Promise<Topic[]> {
+export async function trendingTopics(limit: number, countries: string[] | null = null): Promise<Topic[]> {
   const db = sql();
+  if (countries) {
+    // Topics among these countries' news: computed on demand, since the stored list is worldwide.
+    const recent = await db<TopicArticle[]>`
+      select keywords, people, organizations, countries, publisher, story_cluster_id, primary_category
+      from article a where a.published_at > ${hoursAgo(24)} and not a.archived ${filters(db, null, countries)}`;
+    return computeTopics(recent, [], 2, limit);
+  }
   const stored = await db<{ topic: string; category: string | null; score: number; article_count: number; publisher_count: number }[]>`
     select topic, category, score, article_count, publisher_count from trending_topic order by score desc limit ${limit}`;
   if (stored.length) {
@@ -250,11 +268,11 @@ export async function trendingTopics(limit: number): Promise<Topic[]> {
 
 // ---------------------------------------------------------------- feeds
 
-export async function feed(p: { sort: string; category: string | null; country: string | null; region: string | null; page: number; size: number }): Promise<Page<Article>> {
+export async function feed(p: { sort: string; category: string | null; country: string | null; region: string | null; countries?: string[] | null; page: number; size: number }): Promise<Page<Article>> {
   const db = sql();
   const size = Math.max(1, Math.min(p.size, 50));
   const page = Math.max(0, Math.min(p.page, 200));
-  const isos = p.country ? [p.country.toUpperCase()] : p.region ? countriesInRegion(p.region) : null;
+  const isos = p.country ? [p.country.toUpperCase()] : p.region ? countriesInRegion(p.region) : p.countries ?? null;
   const off = page * size;
   const list = p.sort === "important" ? await important(db, p.category, isos, hoursAgo(48), off, size + 1)
     : p.sort === "trending" ? await trendingArticles(db, p.category, isos, hoursAgo(12), off, size + 1)
@@ -262,17 +280,17 @@ export async function feed(p: { sort: string; category: string | null; country: 
   return { items: await mapArticles(db, list.slice(0, size)), page, size, hasMore: list.length > size };
 }
 
-export async function topStories(page: number, size: number): Promise<Page<Story>> {
+export async function topStories(page: number, size: number, countries: string[] | null = null): Promise<Page<Story>> {
   const db = sql();
   size = Math.max(1, Math.min(size, 50));
   page = Math.max(0, Math.min(page, 100));
-  const list = await topSince(db, hoursAgo(36), page * size, size + 1);
+  const list = await topSince(db, hoursAgo(36), page * size, size + 1, countries);
   return { items: await mapStories(db, list.slice(0, size)), page, size, hasMore: list.length > size };
 }
 
-export async function breakingAndDeveloping(): Promise<Story[]> {
+export async function breakingAndDeveloping(countries: string[] | null = null): Promise<Story[]> {
   const db = sql();
-  const [b, d] = await Promise.all([breakingClusters(db, 20), developingClusters(db, hoursAgo(24), 30)]);
+  const [b, d] = await Promise.all([breakingClusters(db, 20, countries), developingClusters(db, hoursAgo(24), 30, countries)]);
   return mapStories(db, [...b, ...d]);
 }
 

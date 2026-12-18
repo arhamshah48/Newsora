@@ -2,12 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { scopeKey, useScope } from "@/lib/profile";
+import ScopeSwitch from "@/components/profile/ScopeSwitch";
 import PageHeader from "@/components/pages/PageHeader";
 import { StoryCard } from "@/components/news/StoryCards";
 import { EmptyState, ErrorState, RowsSkeleton, SectionHeader } from "@/components/ui/States";
 
 export default function BreakingPage() {
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["developing"], queryFn: api.developing });
+  const scope = useScope();
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["developing", scopeKey(scope.countries)], queryFn: () => api.developing(scope.countries), enabled: scope.ready,
+  });
   const breaking = data?.filter((s) => s.status === "BREAKING") ?? [];
   const developing = data?.filter((s) => s.status === "DEVELOPING") ?? [];
   return (
@@ -16,7 +21,8 @@ export default function BreakingPage() {
         A story is marked <strong className="text-breaking">breaking</strong> only when several independent publishers report the same
         significant event within a few hours. <strong className="text-developing">Developing</strong> stories are still receiving new reports.
       </PageHeader>
-      {isLoading && <RowsSkeleton rows={6} />}
+      <ScopeSwitch className="-mt-2 mb-6" />
+      {(isLoading || !scope.ready) && <RowsSkeleton rows={6} />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
       {data && (
         <div className="space-y-10">

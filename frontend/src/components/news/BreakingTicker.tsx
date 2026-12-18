@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import { scopeKey, useScope } from "@/lib/profile";
 import TimeAgo from "@/components/ui/TimeAgo";
 
 const DISMISS_KEY = "wnp.breakingDismissed";
@@ -16,7 +17,11 @@ const DISMISS_KEY = "wnp.breakingDismissed";
  */
 export default function BreakingTicker() {
   const { prefs, update } = usePrefs();
-  const { data } = useQuery({ queryKey: ["breaking"], queryFn: api.breaking, refetchInterval: prefs.autoUpdate ? 120_000 : false });
+  const scope = useScope();
+  const { data } = useQuery({
+    queryKey: ["breaking", scopeKey(scope.countries)], queryFn: () => api.breaking(scope.countries), enabled: scope.ready,
+    refetchInterval: prefs.autoUpdate ? 120_000 : false,
+  });
   const seen = useRef<Set<number> | null>(null);
 
   // Optional browser notifications for newly detected breaking stories.

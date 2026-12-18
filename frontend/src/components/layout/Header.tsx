@@ -65,7 +65,7 @@ const PRIMARY = [
   { href: "/news", label: "News" },
   { href: "/", label: "Live Map" },
   { href: "/breaking", label: "Breaking" },
-  { href: "/trending", label: "Trending" },
+  { href: "/latest", label: "Latest" },
   { href: "/explore", label: "Regions" },
   { href: "/category/business", label: "Business" },
   { href: "/category/technology", label: "Technology" },
