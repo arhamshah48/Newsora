@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useAlertSettings, seenAlerts } from "@/lib/officeStore";
 import { useAlerts } from "./useIncidents";
 import { SEVERITY_LABEL } from "@/lib/alerts";
+import { pushActive } from "@/lib/push";
 
 /**
  * Raises browser notifications for new alerts near the user's offices while the site is open in any tab
@@ -40,6 +41,7 @@ export default function AlertNotifier() {
     if (!fresh.length) return;
     seenAlerts.mark(fresh.map((a) => a.key));
     if (!settings.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    if (pushActive()) return; // the server already sends these to this browser as push notifications
     const show = (title: string, body: string, tag: string) => {
       try {
         const n = new Notification(title, { body, tag, icon: "/icon-192.png" });

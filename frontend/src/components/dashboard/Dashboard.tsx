@@ -6,17 +6,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
 import type { Incident, IncidentKind } from "@/lib/types";
-import { officeItems, type Alert, type Office } from "@/lib/alerts";
+import { distanceKm, officeItems, type Alert, type Office } from "@/lib/alerts";
 import { useAlertSettings, useAuth, useOffices } from "@/lib/officeStore";
 import { usePrefs } from "@/lib/storage";
+import { disablePush, enablePush, pushActive } from "@/lib/push";
 import TimeAgo from "@/components/ui/TimeAgo";
-import { KINDS } from "./kinds";
+import { KINDS, WEATHER_TIERS } from "./kinds";
 import { IncidentRow, fmtKm } from "./IncidentRow";
 import KindFilter, { ALL_KINDS, countKinds, type KindState } from "./KindFilter";
 import OfficeView from "./OfficeView";
 import { useAlerts, useIncidents } from "./useIncidents";
 import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
 import type { MapFocus } from "./LiveMap";
+import MapSearch, { type SearchedPlace } from "./MapSearch";
 import { isDarkTheme } from "@/lib/themes";
 
 const LiveMap = dynamic(() => import("./LiveMap"), {
@@ -48,14 +50,30 @@ function useFreshIds(incidents: Incident[]): Set<string> {
 function NotifyToggle() {
   const { settings, update } = useAlertSettings();
   const [denied, setDenied] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const supported = typeof window !== "undefined" && "Notification" in window;
   const on = settings.notify && supported && Notification.permission === "granted";
   const toggle = async () => {
     if (!supported) return;
-    if (on) { update({ notify: false }); return; }
+    if (on) { update({ notify: false }); setNote(null); await disablePush(); return; }
     const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-    if (p === "granted") { update({ notify: true }); setDenied(false); } else setDenied(true);
+    if (p !== "granted") { setDenied(true); return; }
+    update({ notify: true }); setDenied(false);
+    const err = await enablePush(settings.notifyMinSeverity);
+    setNote(err ?? "Alerts will reach this device even when Newsora is closed.");
   };
+  // Notifications were already on before background alerts existed: subscribe quietly (no new permission prompt).
+  useEffect(() => {
+    if (on && !pushActive()) void enablePush(settings.notifyMinSeverity);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+  // Keep the server's copy of the minimum severity in step with this setting.
+  const minRef = useRef(settings.notifyMinSeverity);
+  useEffect(() => {
+    if (minRef.current === settings.notifyMinSeverity) return;
+    minRef.current = settings.notifyMinSeverity;
+    if (on && pushActive()) void enablePush(settings.notifyMinSeverity);
+  }, [on, settings.notifyMinSeverity]);
   if (!supported) return null;
   return (
     <>
@@ -66,6 +84,7 @@ function NotifyToggle() {
         {on ? "Notifying" : "Notify me"}
       </button>
       {denied && <p className="basis-full text-[11px] text-developing">Allow notifications for this site in your browser settings.</p>}
+      {note && !denied && <p className="basis-full text-[11px] text-muted">{note}</p>}
     </>
   );
 }
@@ -235,7 +254,7 @@ export default function Dashboard() {
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
   const counts = useMemo(() => {
-    const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, DISASTER: 0 };
+    const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, FIRE: 0, DISASTER: 0 };
     for (const i of all) if (i.active && i.severity >= mapMinSev) c[i.kind]++;
     return c;
   }, [all, mapMinSev]);
@@ -253,10 +272,16 @@ export default function Dashboard() {
   const nearOffice = useMemo(() => (office ? officeItems(office, all, officeRange) : []), [office, all, officeRange]);
   const mapIncidents = useMemo(() => (office ? nearOffice.filter((x) => kinds[x.incident.kind]).map((x) => x.incident) : visible),
     [office, nearOffice, kinds, visible]);
+  const [place, setPlace] = useState<SearchedPlace | null>(null);
+  // Point and line incidents within 2 km of the searched place, plus alert areas that cover it.
+  const placeNearby = useMemo(() => (place ? all.filter((i) => i.active && kinds[i.kind]).filter((i) => {
+    const d = distanceKm(place, i);
+    return d.inside || d.km <= 2;
+  }).length : 0), [place, all, kinds]);
 
   const open = (i: Incident) => {
     setSelectedId(i.id);
-    setFocus({ lat: i.lat, lon: i.lon, zoom: i.kind === "WEATHER" ? 7 : 13.5, incidentId: i.id, nonce: Date.now() });
+    setFocus({ lat: i.lat, lon: i.lon, zoom: i.kind === "WEATHER" ? 7 : i.kind === "FIRE" ? 10 : 13.5, incidentId: i.id, nonce: Date.now() });
   };
   const focusOffice = (o: Office) => setFocus({ lat: o.lat, lon: o.lon, zoom: 12, nonce: Date.now() });
   const openOffice = (o: Office, rangeKm = officeRange) => {
@@ -296,11 +321,25 @@ export default function Dashboard() {
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
       <h1 className="sr-only">{admin ? "Live incident map and location alerts" : "Live incident map"}</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
-        <LiveMap key={theme} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
+        <LiveMap key={theme} place={place} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={admin && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />
+        {kinds.WEATHER && (
+          <div className="pointer-events-none absolute bottom-10 left-3 z-10 flex items-center gap-2 rounded-md border border-line/70 bg-surface/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
+               aria-label="Weather alert colours">
+            {WEATHER_TIERS.map((w) => (
+              <span key={w.key} className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-sm border" style={{ background: `${w.color}55`, borderColor: w.color }} aria-hidden />{w.label}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="absolute inset-x-0 top-0 z-10 md:pointer-events-none">
+        <div className="relative z-20 bg-surface/95 px-3 pt-2 backdrop-blur md:bg-transparent md:px-3 md:pt-3 md:backdrop-blur-none">
+          <MapSearch place={place} nearby={placeNearby} onPlace={setPlace} />
+        </div>
+        <div className="relative">
         <div role="toolbar" aria-label="Map filters"
              className="scrollbar-none flex touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain border-b border-line/70 bg-surface/95 px-3 py-2 pr-8 backdrop-blur md:flex-wrap md:items-start md:overflow-visible md:border-0 md:bg-transparent md:p-3 md:backdrop-blur-none">
           {KINDS.map((k) => {
@@ -333,6 +372,7 @@ export default function Dashboard() {
           )}
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent md:hidden" />
+        </div>
         </div>
         {office && !pickMode && (
           <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-md border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">

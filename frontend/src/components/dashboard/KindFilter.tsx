@@ -5,10 +5,10 @@ import type { IncidentKind } from "@/lib/types";
 import { KINDS } from "./kinds";
 
 export type KindState = Record<IncidentKind, boolean>;
-export const ALL_KINDS: KindState = { POLICE: true, WEATHER: true, ROAD: true, POWER: true, DISASTER: true };
+export const ALL_KINDS: KindState = { POLICE: true, WEATHER: true, ROAD: true, POWER: true, FIRE: true, DISASTER: true };
 
 export function countKinds<T>(items: T[], kindOf: (t: T) => IncidentKind): Record<IncidentKind, number> {
-  const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, DISASTER: 0 };
+  const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, FIRE: 0, DISASTER: 0 };
   for (const t of items) c[kindOf(t)]++;
   return c;
 }

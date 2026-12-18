@@ -6,7 +6,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { Incident } from "@/lib/types";
 import { circleRing, distanceKm, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
-import { KIND, KINDS } from "./kinds";
+import { KIND, KINDS, weatherTier } from "./kinds";
 import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
@@ -104,7 +104,10 @@ function toCollections(incidents: Incident[]) {
   const points: Feature[] = [], areas: Feature[] = [], lines: Feature[] = [];
   for (const i of incidents) {
     const props = { id: i.id, kind: i.kind, severity: i.severity, active: i.active };
-    if (isArea(i)) areas.push({ type: "Feature", properties: props, geometry: i.geometry as never });
+    if (isArea(i)) {
+      const fill = i.kind === "WEATHER" ? weatherTier(i.title).color : KIND[i.kind].color;
+      areas.push({ type: "Feature", properties: { ...props, fill, tier: i.kind === "WEATHER" ? weatherTier(i.title).key : "" }, geometry: i.geometry as never });
+    }
     else {
       if (i.geometry?.type === "LineString") lines.push({ type: "Feature", properties: props, geometry: i.geometry as never });
       points.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [i.lon, i.lat] } });
@@ -206,12 +209,14 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
   return root;
 }
 
-export default function LiveMap({ theme, incidents, offices, originId, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
+export default function LiveMap({ theme, incidents, offices, originId, place, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
   theme: "dark" | "light";
   incidents: Incident[];
   offices: Office[];
   /** The saved location currently open in the panel: distances are measured from it first. */
   originId?: string | null;
+  /** An address the reader searched for: shown as a pin, and distances are measured from it first. */
+  place?: { lat: number; lon: number; name: string } | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onOffice?: (id: string) => void;
@@ -236,11 +241,15 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
   officesRef.current = offices;
   const originIdRef = useRef(originId);
   originIdRef.current = originId;
+  const placeRef = useRef(place);
+  placeRef.current = place;
   const openRef = useRef<{ i: Incident; at?: [number, number] } | null>(null);
 
   /** The open location if any, else the saved location nearest the incident, plus the visitor's position if known. */
   const originsFor = (i: Incident): Origin[] => {
     const out: Origin[] = [];
+    const p = placeRef.current;
+    if (p) out.push({ lat: p.lat, lon: p.lon, name: p.name });
     const list = officesRef.current;
     const open = list.find((o) => o.id === originIdRef.current);
     const nearest = open ?? [...list].sort((a, b) => distanceKm(a, i).km - distanceKm(b, i).km)[0];
@@ -329,7 +338,7 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
         ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
         : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
-      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS · Driving routes: openrouteservice" },
+      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS, BC Wildfire Service, Natural Resources Canada (CWFIS) · Driving routes: openrouteservice" },
       dragRotate: false,
       pitchWithRotate: false,
     });
@@ -361,9 +370,11 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       map.addSource("office-pins", { type: "geojson", data: empty });
 
       map.addLayer({ id: "area-fill", type: "fill", source: "areas",
-        paint: { "fill-color": kindColor, "fill-opacity": ["match", ["get", "severity"], 4, 0.22, 3, 0.14, 0.07] } });
+        paint: { "fill-color": ["get", "fill"], "fill-opacity": ["match", ["get", "tier"], "warning", 0.24, "watch", 0.22, "advisory", 0.14, "statement", 0.1,
+          ["match", ["get", "severity"], 4, 0.22, 3, 0.14, 0.07]] } });
       map.addLayer({ id: "area-line", type: "line", source: "areas",
-        paint: { "line-color": kindColor, "line-width": ["match", ["get", "severity"], 4, 1.6, 3, 1.1, 0.6], "line-opacity": 0.8 } });
+        paint: { "line-color": ["get", "fill"], "line-width": ["match", ["get", "tier"], "warning", 1.8, "watch", 1.4, ["match", ["get", "severity"], 4, 1.6, 3, 1.1, 0.6]],
+          "line-opacity": 0.85 } });
       map.addLayer({ id: "road-lines", type: "line", source: "lines", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": kindColor, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 12, 4], "line-opacity": 0.75 } });
 
@@ -409,6 +420,13 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       map.addLayer({ id: "distance-label", type: "symbol", source: "distance-label",
         layout: { "text-field": ["get", "text"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": ROUTE[theme], "text-halo-color": theme === "dark" ? "#11151C" : "#FFFFFF", "text-halo-width": 2.5 } });
+
+      map.addSource("place", { type: "geojson", data: empty });
+      map.addLayer({ id: "place-pin", type: "circle", source: "place",
+        paint: { "circle-color": "#D93025", "circle-radius": 8, "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 3 } });
+      map.addLayer({ id: "place-label", type: "symbol", source: "place",
+        layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-offset": [0, 1.4], "text-anchor": "top", "text-max-width": 14 },
+        paint: { "text-color": theme === "dark" ? "#F3F4F6" : "#202124", "text-halo-color": theme === "dark" ? "#11151C" : "#FFFFFF", "text-halo-width": 2 } });
 
       map.addLayer({ id: "office-pulse", type: "circle", source: "office-pins",
         paint: { "circle-color": "transparent", "circle-radius": 10, "circle-stroke-color": officeColor, "circle-stroke-width": 2, "circle-stroke-opacity": 0.4 } });
@@ -532,6 +550,20 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
     if (i) openPopup(i, undefined, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus?.nonce]);
+
+  // A searched place: pin it, fly there, and re-measure an open popup from it.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    (map.getSource("place") as GeoJSONSource | undefined)?.setData(place ? { type: "FeatureCollection", features: [{ type: "Feature",
+      properties: { name: place.name }, geometry: { type: "Point", coordinates: [place.lon, place.lat] } }] } : empty);
+    const open = openRef.current;
+    if (place) {
+      if (open) openPopup(open.i, open.at, "force");
+      else map.flyTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), 14), duration: 900 });
+    } else if (open) openPopup(open.i, open.at, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, place?.lat, place?.lon]);
 
   useEffect(() => {
     const map = mapRef.current;

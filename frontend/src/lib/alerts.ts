@@ -67,6 +67,8 @@ export function distanceToLineKm(lat: number, lon: number, line: Pt[]): number {
 /** Large events reach further than a city radius: an M6 earthquake matters well beyond 5 km. */
 export function reachKm(i: Incident, radiusKm: number): number {
   if (i.kind === "DISASTER") return Math.max(radiusKm, [0, 25, 50, 150, 300][i.severity]);
+  // Wildfires: smoke, evacuation alerts and highway closures reach well past the fire itself.
+  if (i.kind === "FIRE") return Math.max(radiusKm, [0, 10, 25, 50, 100][i.severity]);
   return radiusKm;
 }
 

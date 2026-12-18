@@ -2,6 +2,14 @@ import { sql } from "./db";
 import type { Incident, IncidentFeed } from "@/lib/types";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
+
+/** Shapes were stored as JSON text inside the jsonb column, so they come back as strings: turn them back into objects. */
+function shape(g: unknown): Incident["geometry"] {
+  let v = g;
+  if (typeof v === "string") { try { v = JSON.parse(v); } catch { return null; } }
+  const t = (v as { type?: unknown } | null)?.type;
+  return t === "Polygon" || t === "MultiPolygon" || t === "LineString" ? (v as Incident["geometry"]) : null;
+}
 const HAZARD_SEVERITY: Record<string, Incident["severity"]> = { red: 4, orange: 3, yellow: 2, green: 1 };
 
 /** Active incidents (plus, with `hours` > 0, ones that ended within that window) and recent verified hazards. */
@@ -28,13 +36,13 @@ export async function incidents(hours: number): Promise<IncidentFeed> {
     db<{ name: string; last_success_at: Date | null; consecutive_failures: number }[]>`
       select name, max(last_success_at) as last_success_at, min(consecutive_failures) as consecutive_failures
       from news_source
-      where active and source_type in ('TPS_C4S', 'ECCC_ALERTS', 'OPEN511', 'TORONTO_ROADS', 'ARCGIS_ROADS', 'HQ_OUTAGES', 'USGS', 'GDACS')
+      where active and source_type in ('TPS_C4S', 'ECCC_ALERTS', 'OPEN511', 'TORONTO_ROADS', 'ARCGIS_ROADS', 'HQ_OUTAGES', 'BCWS_FIRES', 'CWFIS_FIRES', 'USGS', 'GDACS')
       group by name order by name`,
   ]);
   const list: Incident[] = rows.map((r) => ({
     id: `i${r.id}`, kind: r.kind, subtype: r.subtype, title: r.title, description: r.description,
     severity: Math.min(4, Math.max(1, r.severity)) as Incident["severity"], lat: r.latitude, lon: r.longitude,
-    geometry: r.geometry, bbox: r.min_lat != null && r.min_lon != null && r.max_lat != null && r.max_lon != null
+    geometry: shape(r.geometry), bbox: r.min_lat != null && r.min_lon != null && r.max_lat != null && r.max_lon != null
       ? [r.min_lon, r.min_lat, r.max_lon, r.max_lat] : null,
     area: r.area, province: r.province, url: r.url, publisher: r.publisher, startsAt: iso(r.starts_at), endsAt: iso(r.ends_at),
     updatedAt: iso(r.updated_at), firstSeen: r.first_seen.toISOString(), active: r.active,

@@ -91,7 +91,7 @@ export interface Status {
 export interface Page<T> { items: T[]; page: number; size: number; hasMore: boolean }
 export interface SearchResult { items: Article[]; page: number; hasMore: boolean; matchedCountry: string | null }
 
-export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "POWER" | "DISASTER";
+export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "POWER" | "FIRE" | "DISASTER";
 export interface IncidentGeometry { type: "Polygon" | "MultiPolygon" | "LineString"; coordinates: unknown }
 export interface Incident {
   id: string; kind: IncidentKind; subtype: string | null; title: string; description: string | null;
@@ -110,6 +110,6 @@ export interface BriefingWeather {
   forecastPeriod: string | null; forecastSummary: string | null; forecastText: string | null; warnings: string[];
 }
 export interface BriefingLink { title: string; publisher: string; url: string; publishedAt: string }
-export interface BriefingDisruption { text: string; kind: "WEATHER" | "ROAD" | "POLICE" | "POWER" | "DISASTER" | "NEWS"; severity: number; publisher: string; url: string | null; distanceKm: number | null }
+export interface BriefingDisruption { text: string; kind: "WEATHER" | "ROAD" | "POLICE" | "POWER" | "FIRE" | "DISASTER" | "NEWS"; severity: number; publisher: string; url: string | null; distanceKm: number | null }
 export interface BriefingOffice { id: string; weather: BriefingWeather | null; news: BriefingLink[]; disruptions: BriefingDisruption[] }
 export interface Briefing { generatedAt: string; offices: BriefingOffice[]; national: BriefingLink[]; roadSources: string[] }

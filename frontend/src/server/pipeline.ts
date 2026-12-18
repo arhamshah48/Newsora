@@ -9,6 +9,7 @@ import {
 } from "./text";
 import { fetchSource, ProviderError, type FetchedItem, type SourceRow } from "./providers";
 import { fetchIncidents, INCIDENT_SOURCE_TYPES, storeIncidents } from "./incidents";
+import { sendLocationAlerts } from "./push";
 import { aiEnabled, analyzeCluster, sameEvent, validateInsight, type ArticleBrief, type ValidatedInsight } from "./ai";
 
 /*
@@ -44,7 +45,7 @@ interface ClusterRow {
 }
 
 export interface RunResult {
-  ran: boolean; reason?: string; sourcesOk: number; sourcesFailed: number; newArticles: number; newHazards: number; newIncidents: number;
+  ran: boolean; reason?: string; sourcesOk: number; sourcesFailed: number; newArticles: number; newHazards: number; newIncidents: number; pushSent?: number;
   processed: number; summarized: number; trending: boolean; archival: boolean; ms: number;
 }
 
@@ -773,6 +774,9 @@ export async function runPipeline(opts: { budgetMs: number; all?: boolean; highO
         result.sourcesFailed++;
       }
     });
+
+    // Location alerts go out right after new incidents are stored; a failure here never stops the run.
+    await sendLocationAlerts(db).then((n) => { result.pushSent = n; }).catch((e) => console.error("Location alerts failed", e));
 
     result.processed = await processPending(ctx);
     await rerank(db);

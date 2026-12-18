@@ -8,9 +8,9 @@ import { plainText, safeHttpUrl, truncate } from "./text";
  * Feed contents are untrusted: every string is reduced to plain text and every number is range-checked.
  */
 
-export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS", "ARCGIS_ROADS", "HQ_OUTAGES"]);
+export const INCIDENT_SOURCE_TYPES = new Set(["TPS_C4S", "ECCC_ALERTS", "OPEN511", "TORONTO_ROADS", "ARCGIS_ROADS", "HQ_OUTAGES", "BCWS_FIRES", "CWFIS_FIRES"]);
 
-export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "POWER";
+export type IncidentKind = "POLICE" | "WEATHER" | "ROAD" | "POWER" | "FIRE";
 type Geometry = { type: "Polygon" | "MultiPolygon" | "LineString"; coordinates: unknown };
 
 export interface IncidentItem {
@@ -378,6 +378,106 @@ async function fetchHydroQuebec(versionUrl: string): Promise<IncidentItem[]> {
   return parseHydroQuebec(r.body);
 }
 
+// ---------------------------------------------------------------- wildfires
+// Stage of control, as wildfire agencies report it. Severity rises with how uncontrolled and how large a fire is.
+const FIRE_STAGE: Record<string, { label: string; sev: 1 | 2 | 3 }> = {
+  OC: { label: "Out of control", sev: 3 }, BH: { label: "Being held", sev: 2 }, UC: { label: "Under control", sev: 1 },
+  MOD: { label: "Modified response", sev: 1 }, PRE: { label: "Prescribed burn", sev: 1 },
+};
+const STAGE_BY_NAME: Record<string, string> = { "out of control": "OC", "being held": "BH", "under control": "UC" };
+const AGENCY: Record<string, string> = {
+  ab: "Alberta", sk: "Saskatchewan", mb: "Manitoba", on: "Ontario", qc: "Quebec", nb: "New Brunswick", ns: "Nova Scotia",
+  pe: "Prince Edward Island", nl: "Newfoundland and Labrador", yt: "Yukon", nt: "Northwest Territories", nu: "Nunavut",
+  pc: "Parks Canada", bc: "British Columbia",
+};
+const PROV_OF_AGENCY: Record<string, string> = { ab: "AB", sk: "SK", mb: "MB", on: "ON", qc: "QC", nb: "NB", ns: "NS", pe: "PE", nl: "NL", yt: "YT", nt: "NT", nu: "NU", bc: "BC" };
+function fireSeverity(stage: string, hectares: number | null, ofNote = false): 1 | 2 | 3 | 4 {
+  const base = FIRE_STAGE[stage]?.sev ?? 2;
+  if (ofNote || (stage === "OC" && (hectares ?? 0) >= 1000)) return 4;
+  return base;
+}
+const fmtHa = (ha: number | null) => (ha == null ? null : ha < 10 ? `${ha.toFixed(1)} ha` : `${Math.round(ha).toLocaleString("en-CA")} ha`);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : typeof v === "string" && /^\d+(\.\d+)?$/.test(v) ? Number(v) : null);
+
+/**
+ * BC Wildfire Service active fires (ArcGIS, GeoJSON, Open Government Licence – British Columbia).
+ * Fires reported as "Out" are skipped; each fire links to its official BC Wildfire Service page.
+ */
+export function parseBcWildfires(body: Buffer): IncidentItem[] {
+  const j = parseJson(body, "BC Wildfire Service");
+  if (j.error) throw new ProviderError("BC Wildfire Service returned an error");
+  const out: IncidentItem[] = [];
+  for (const f of Array.isArray(j.features) ? (j.features as Node[]) : []) {
+    const p = (f.properties ?? {}) as Node;
+    const status = up(p.FIRE_STATUS, 40);
+    if (!status || /^out$/i.test(status)) continue;
+    const c = ((f.geometry ?? {}) as Node).coordinates as unknown;
+    const lon = Array.isArray(c) ? c[0] : p.LONGITUDE, lat = Array.isArray(c) ? c[1] : p.LATITUDE;
+    if (!okLat(lat) || !okLon(lon) || lat < 48 || lat > 60.5 || lon < -140 || lon > -113) continue;
+    const id = str(p.FIRE_NUMBER, 20);
+    if (!id) continue;
+    const stage = STAGE_BY_NAME[status.toLowerCase()] ?? "OC";
+    const ha = num(p.CURRENT_SIZE);
+    const ofNote = String(p.FIRE_OF_NOTE_IND ?? "").toUpperCase() === "Y";
+    const place = str(p.GEOGRAPHIC_DESCRIPTION, 120);
+    const name = str(p.INCIDENT_NAME, 120);
+    const label = name && name !== id ? name : place ? `${place} wildfire` : `Wildfire ${id}`;
+    const cause = str(p.FIRE_CAUSE, 40);
+    out.push({
+      key: `bcws:${id}:${str(p.FIRE_YEAR, 4) ?? ""}`, kind: "FIRE", subtype: FIRE_STAGE[stage].label,
+      title: truncate(`${label}${ofNote ? " (wildfire of note)" : ""}`, 300),
+      description: [`${FIRE_STAGE[stage].label}`, fmtHa(ha), cause ? `Cause: ${cause.toLowerCase()}` : null, `Fire number ${id}`].filter(Boolean).join(". ") + ".",
+      severity: fireSeverity(stage, ha, ofNote), lat, lon, geometry: null,
+      area: place, province: "BC",
+      url: safeHttpUrl(str(p.FIRE_URL, 300)) ?? "https://wildfiresituation.nrs.gov.bc.ca/map",
+      startsAt: date(p.IGNITION_DATE), endsAt: null, updatedAt: null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Canadian Wildland Fire Information System, agency-reported active fires (Natural Resources Canada, WFS GeoJSON,
+ * Open Government Licence – Canada). Only the latest situation report is used, BC fires are skipped (the BC Wildfire
+ * Service feed has more detail), and fires reported as out are dropped.
+ */
+export function parseCwfisFires(body: Buffer): IncidentItem[] {
+  const j = parseJson(body, "CWFIS active fires");
+  const feats = Array.isArray(j.features) ? (j.features as Node[]) : [];
+  const props = feats.map((f) => (f.properties ?? {}) as Node);
+  const latest = props.reduce((m, p) => Math.max(m, date(p.situation_report_date)?.getTime() ?? 0), 0);
+  const out: IncidentItem[] = [];
+  feats.forEach((f, k) => {
+    const p = props[k];
+    const reported = date(p.situation_report_date)?.getTime() ?? 0;
+    if (latest && reported < latest - 36 * 3600_000) return; // older reports
+    const agency = up(p.agency_code, 4).toLowerCase();
+    if (agency === "bc") return;
+    const stage = up(p.stage_of_control_status, 8).toUpperCase();
+    if (!stage || stage === "OUT" || stage === "EX") return;
+    const c = ((f.geometry ?? {}) as Node).coordinates as unknown;
+    const lon = Array.isArray(c) ? c[0] : p.longitude, lat = Array.isArray(c) ? c[1] : p.latitude;
+    if (!okLat(lat) || !okLon(lon) || lat < 41 || lat > 84 || lon < -142 || lon > -52) return;
+    const id = str(p.agency_fire_id, 40);
+    if (!id) return;
+    const ha = num(p.fire_size);
+    const where = AGENCY[agency] ?? agency.toUpperCase();
+    const stageLabel = FIRE_STAGE[stage]?.label ?? "Active";
+    const prescribed = Number(p.fire_was_prescribed) === 1;
+    out.push({
+      key: `cwfis:${agency}:${id}`, kind: "FIRE", subtype: prescribed ? "Prescribed burn" : stageLabel,
+      title: truncate(`${prescribed ? "Prescribed burn" : "Wildfire"} ${id} (${where})`, 300),
+      description: [stageLabel, fmtHa(ha), str(p.national_fire_cause, 40) ? `Cause: ${str(p.national_fire_cause, 40)!.toLowerCase()}` : null,
+        `Reported by ${where}`].filter(Boolean).join(". ") + ".",
+      severity: prescribed ? 1 : fireSeverity(stage, ha), lat, lon, geometry: null,
+      area: where, province: PROV_OF_AGENCY[agency] ?? null,
+      url: "https://cwfis.cfs.nrcan.gc.ca/interactive-map",
+      startsAt: null, endsAt: null, updatedAt: date(p.status_date) ?? (reported ? new Date(reported) : null),
+    });
+  });
+  return out;
+}
+
 // ---------------------------------------------------------------- fetch + store
 
 export async function fetchIncidents(s: SourceRow): Promise<IncidentItem[]> {
@@ -389,6 +489,8 @@ export async function fetchIncidents(s: SourceRow): Promise<IncidentItem[]> {
     case "OPEN511": return parseOpen511(r.body, "BC");
     case "TORONTO_ROADS": return parseTorontoRoads(r.body);
     case "ARCGIS_ROADS": return parseArcgisClosures(r.body, s.name);
+    case "BCWS_FIRES": return parseBcWildfires(r.body);
+    case "CWFIS_FIRES": return parseCwfisFires(r.body);
     default: throw new ProviderError(`Unsupported incident source ${s.source_type}`);
   }
 }
