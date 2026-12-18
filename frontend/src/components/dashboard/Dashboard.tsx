@@ -296,7 +296,7 @@ export default function Dashboard() {
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
       <h1 className="sr-only">{admin ? "Live incident map and location alerts" : "Live incident map"}</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
-        <LiveMap key={theme} theme={theme} incidents={mapIncidents} offices={offices} selectedId={selectedId} onSelect={setSelectedId}
+        <LiveMap key={theme} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={admin && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />

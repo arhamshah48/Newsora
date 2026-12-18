@@ -8,7 +8,7 @@ import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import { HOME_SECTION_TITLES, regionName } from "@/lib/taxonomy";
-import { flag, plural } from "@/lib/format";
+import { plural } from "@/lib/format";
 import type { Story, Topic } from "@/lib/types";
 import {
   REGION_VIEW, TOPIC_MARKERS, inTopic, isRegion, isTopic, matchesTerm, topicLabel,
@@ -22,6 +22,7 @@ import TrendingClusters from "@/components/news/TrendingClusters";
 import { FeaturedStory, StoryCard } from "@/components/news/StoryCards";
 import { StatusBadge } from "@/components/ui/Badges";
 import TimeAgo from "@/components/ui/TimeAgo";
+import LinkList from "@/components/ui/LinkList";
 import { EmptyState, ErrorState, SectionHeader, Skeleton } from "@/components/ui/States";
 
 type View = { stories: Story[]; trending: Topic[]; countries: string[] | null };
@@ -183,18 +184,11 @@ function News() {
           )}
 
           {region && regionQ.data && regionQ.data.countries.length > 0 && (
-            <div className="card p-4">
-              <h2 className="headline text-base">Most covered in {regionName(region)}</h2>
-              <ul className="mt-2 divide-y divide-line">
-                {regionQ.data.countries.slice(0, 6).map((c) => (
-                  <li key={c.iso2}>
-                    <Link href={`/country/${c.iso2.toLowerCase()}`} className="flex items-center justify-between gap-2 py-1.5 text-sm hover:text-accent">
-                      <span className="truncate"><span aria-hidden>{flag(c.iso2)}</span> {c.name ?? c.iso2}</span>
-                      <span className="shrink-0 text-xs tabular-nums text-faint">{plural(c.stories, "story", "stories")}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            <div>
+              <h2 className="headline mb-2 text-base">Most covered in {regionName(region)}</h2>
+              <LinkList items={regionQ.data.countries.slice(0, 6).map((c) => ({
+                href: `/country/${c.iso2.toLowerCase()}`, label: c.name ?? c.iso2, country: c.iso2, meta: plural(c.stories, "story", "stories"),
+              }))} />
             </div>
           )}
 

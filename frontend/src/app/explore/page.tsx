@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { flag } from "@/lib/format";
-import { REGIONS } from "@/lib/taxonomy";
+import { plural } from "@/lib/format";
+import { REGION_NAV } from "@/components/layout/nav";
+import LinkList from "@/components/ui/LinkList";
 import PageHeader from "@/components/pages/PageHeader";
 import MapExplorer from "@/components/map/MapExplorer";
 import { SectionHeader } from "@/components/ui/States";
@@ -24,21 +24,14 @@ export default function ExplorePage() {
         <section>
           <SectionHeader title="Most active countries" eyebrow="Last 48 hours" />
           {active.length === 0 ? <p className="text-sm text-muted">No country activity has been recorded yet.</p> : (
-            <ul className="grid gap-x-6 sm:grid-cols-2">
-              {active.map((c) => (
-                <li key={c.iso2} className="flex items-center justify-between border-b border-line py-2 text-sm">
-                  <Link href={`/country/${c.iso2.toLowerCase()}`} className="link-quiet"><span aria-hidden className="mr-1.5">{flag(c.iso2)}</span>{c.name ?? c.iso2}</Link>
-                  <span className="tabular-nums text-faint">{c.stories} stories · {c.articles} reports</span>
-                </li>
-              ))}
-            </ul>
+            <LinkList columns={2} items={active.map((c) => ({
+              href: `/country/${c.iso2.toLowerCase()}`, label: c.name ?? c.iso2, country: c.iso2, meta: plural(c.stories, "story", "stories"),
+            }))} />
           )}
         </section>
         <section>
           <SectionHeader title="Regions" />
-          <ul className="flex flex-wrap gap-1.5">
-            {REGIONS.map((r) => <li key={r.slug}><Link className="chip" href={`/region/${r.slug}`}>{r.name}</Link></li>)}
-          </ul>
+          <LinkList items={REGION_NAV.map((r) => ({ href: r.href, label: r.label, icon: r.icon, country: r.flag }))} />
         </section>
       </div>
     </div>

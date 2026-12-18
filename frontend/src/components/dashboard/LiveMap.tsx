@@ -4,12 +4,60 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MLMap, type MapGeoJSONFeature } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import type { Incident } from "@/lib/types";
-import { circleRing, type Office } from "@/lib/alerts";
+import { circleRing, distanceKm, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
 import { KIND, KINDS } from "./kinds";
 import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
 
-const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
+const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
+
+/**
+ * Familiar street-map colours for the light basemap (pale land, green parks, blue water, white streets with grey edges,
+ * yellow highways), applied over OpenFreeMap's Liberty style. Layers missing from the style are skipped.
+ */
+const STREET_COLOURS: [layer: string, prop: string, value: string][] = [
+  ["background", "background-color", "#F5F6F7"],
+  ["landuse_residential", "fill-color", "#F1F2F4"],
+  ["park", "fill-color", "#C6E8B9"],
+  ["landcover_grass", "fill-color", "#CDEBC0"],
+  ["landcover_wood", "fill-color", "#BFE3B0"],
+  ["landuse_cemetery", "fill-color", "#D3E8CB"],
+  ["landuse_pitch", "fill-color", "#CDEBC0"],
+  ["landuse_school", "fill-color", "#E6E3F0"],
+  ["landuse_hospital", "fill-color", "#F8DEDE"],
+  ["water", "fill-color", "#9DC6F2"],
+  ["waterway_river", "line-color", "#9DC6F2"],
+  ["waterway_other", "line-color", "#9DC6F2"],
+  ["building", "fill-color", "#EAEBEE"],
+  ["building", "fill-outline-color", "#DCDEE2"],
+  ...["road", "bridge", "tunnel"].flatMap((p): [string, string, string][] => [
+    [`${p}_motorway`, "line-color", "#FDE293"],
+    [`${p}_motorway_link`, "line-color", "#FDE293"],
+    [`${p}_motorway_casing`, "line-color", "#F1C04F"],
+    [`${p}_motorway_link_casing`, "line-color", "#F1C04F"],
+    [`${p}_trunk_primary`, "line-color", "#FFFFFF"],
+    [`${p}_trunk_primary_casing`, "line-color", "#D5D8DC"],
+    [`${p}_secondary_tertiary`, "line-color", "#FFFFFF"],
+    [`${p}_secondary_tertiary_casing`, "line-color", "#D5D8DC"],
+    [`${p}_link`, "line-color", "#FFFFFF"],
+    [`${p}_link_casing`, "line-color", "#D5D8DC"],
+    [`${p}_minor_casing`, "line-color", "#DDE0E3"],
+  ]),
+  ["bridge_street_casing", "line-color", "#DDE0E3"],
+  ["tunnel_street_casing", "line-color", "#DDE0E3"],
+];
+
+function applyStreetColours(map: MLMap) {
+  for (const [layer, prop, value] of STREET_COLOURS) {
+    if (!map.getLayer(layer)) continue;
+    try { map.setPaintProperty(layer, prop, value); } catch { /* property not on this layer type */ }
+  }
+}
+
+/** Where a distance is measured from: a saved location or the visitor's own position (kept in the browser only). */
+interface Origin { lat: number; lon: number; name: string; you?: boolean }
+const ROUTE = { light: "#1A73E8", dark: "#8AB4F8" };
+const fmtDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`);
 export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
 export const CANADA_VIEW = { center: [-96, 55] as [number, number], zoom: 2.8 };
 
@@ -48,7 +96,7 @@ function officeCollections(offices: Office[]) {
 }
 
 /** Popup content built with DOM APIs only: feed text is never interpreted as HTML. */
-function popupContent(i: Incident): HTMLElement {
+function popupContent(i: Incident, dist: { text: string }[], onLocate?: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "max-w-[260px] text-xs leading-snug";
   const head = document.createElement("div");
@@ -71,6 +119,31 @@ function popupContent(i: Incident): HTMLElement {
   const when = i.updatedAt ?? i.startsAt ?? i.firstSeen;
   meta.textContent = `${i.publisher}${when ? ` · ${timeAgo(when, Date.now())}` : ""}${i.active ? "" : " · cleared"}`;
   root.append(meta);
+  if (dist.length || onLocate) {
+    const box = document.createElement("div");
+    box.className = "mt-1.5 space-y-0.5";
+    for (const d of dist) {
+      const line = document.createElement("div");
+      line.className = "font-medium tabular-nums text-ink";
+      line.textContent = d.text;
+      box.append(line);
+    }
+    if (dist.length) {
+      const note = document.createElement("div");
+      note.className = "text-[10.5px] text-faint";
+      note.textContent = "Straight-line distance, not driving distance.";
+      box.append(note);
+    }
+    if (onLocate) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "font-medium text-accent hover:underline";
+      b.textContent = "Show distance from my location";
+      b.addEventListener("click", onLocate);
+      box.append(b);
+    }
+    root.append(box);
+  }
   const href = safeHref(i.url);
   if (href) {
     const a = document.createElement("a");
@@ -99,10 +172,12 @@ function popupContent(i: Incident): HTMLElement {
   return root;
 }
 
-export default function LiveMap({ theme, incidents, offices, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
+export default function LiveMap({ theme, incidents, offices, originId, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices }: {
   theme: "dark" | "light";
   incidents: Incident[];
   offices: Office[];
+  /** The saved location currently open in the panel: distances are measured from it first. */
+  originId?: string | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onOffice?: (id: string) => void;
@@ -121,13 +196,71 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
   const cb = useRef({ onSelect, onPick, pickMode, onOffice });
   cb.current = { onSelect, onPick, pickMode, onOffice };
 
-  const openPopup = (i: Incident, at?: [number, number]) => {
+  const geoRef = useRef<maplibregl.GeolocateControl | null>(null);
+  const youRef = useRef<{ lat: number; lon: number } | null>(null);
+  const officesRef = useRef(offices);
+  officesRef.current = offices;
+  const originIdRef = useRef(originId);
+  originIdRef.current = originId;
+  const openRef = useRef<{ i: Incident; at?: [number, number] } | null>(null);
+
+  /** The open location if any, else the saved location nearest the incident, plus the visitor's position if known. */
+  const originsFor = (i: Incident): Origin[] => {
+    const out: Origin[] = [];
+    const list = officesRef.current;
+    const open = list.find((o) => o.id === originIdRef.current);
+    const nearest = open ?? [...list].sort((a, b) => distanceKm(a, i).km - distanceKm(b, i).km)[0];
+    if (nearest) out.push({ lat: nearest.lat, lon: nearest.lon, name: nearest.name });
+    if (youRef.current) out.push({ ...youRef.current, name: "you", you: true });
+    return out;
+  };
+
+  /** Dotted line from the first origin to the incident, with the distance at its midpoint. */
+  const drawDistance = (i: Incident | null, fit: boolean | "force") => {
+    const map = mapRef.current;
+    const line = map?.getSource("distance") as GeoJSONSource | undefined;
+    const label = map?.getSource("distance-label") as GeoJSONSource | undefined;
+    if (!map || !line || !label) return;
+    const o = i ? originsFor(i)[0] : undefined;
+    const d = i && o ? distanceKm(o, i) : null;
+    if (!i || !o || !d || d.inside || d.km > 400) { line.setData(empty); label.setData(empty); return; }
+    line.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: [[o.lon, o.lat], [i.lon, i.lat]] } }] });
+    label.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: { text: fmtDistance(d.km) },
+      geometry: { type: "Point", coordinates: [(o.lon + i.lon) / 2, (o.lat + i.lat) / 2] } }] });
+    if (fit) {
+      const b = new maplibregl.LngLatBounds([o.lon, o.lat], [o.lon, o.lat]).extend([i.lon, i.lat]);
+      const view = map.getBounds();
+      if (fit === "force" || !view.contains([o.lon, o.lat]) || !view.contains([i.lon, i.lat])) {
+        map.fitBounds(b, { padding: { top: 140, bottom: 60, left: 60, right: 60 }, maxZoom: 15, duration: 800 });
+      }
+    }
+  };
+
+  const distanceLines = (i: Incident) => originsFor(i).map((o) => {
+    const d = distanceKm(o, i);
+    return { text: d.inside ? `${o.you ? "You are" : `${o.name} is`} inside this area` : `${fmtDistance(d.km)} from ${o.name}` };
+  });
+
+  const openPopup = (i: Incident, at?: [number, number], fit: boolean | "force" = true) => {
     const map = mapRef.current;
     if (!map) return;
-    popupRef.current?.remove();
-    popupRef.current = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "280px" })
-      .setLngLat(at ?? [i.lon, i.lat]).setDOMContent(popupContent(i)).addTo(map);
-    popupRef.current.on("close", () => cb.current.onSelect(null));
+    // Detach before removing so the old popup's close handler doesn't clear the selection.
+    const prev = popupRef.current;
+    popupRef.current = null;
+    prev?.remove();
+    openRef.current = { i, at };
+    const locate = !youRef.current && geoRef.current ? () => geoRef.current?.trigger() : undefined;
+    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "280px" })
+      .setLngLat(at ?? [i.lon, i.lat]).setDOMContent(popupContent(i, distanceLines(i), locate)).addTo(map);
+    popupRef.current = popup;
+    popup.on("close", () => {
+      if (popupRef.current !== popup) return;
+      openRef.current = null;
+      drawDistance(null, false);
+      cb.current.onSelect(null);
+    });
+    drawDistance(i, fit);
   };
 
   // Create the map once per theme (the parent keys this component by theme).
@@ -147,12 +280,21 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-    map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false, showUserLocation: true }), "bottom-right");
+    const geo = new maplibregl.GeolocateControl({ trackUserLocation: false, showUserLocation: true, fitBoundsOptions: { maxZoom: 14 } });
+    geoRef.current = geo;
+    map.addControl(geo, "bottom-right");
+    // Your position stays in this browser: it is only used to measure distances on screen.
+    geo.on("geolocate", (e: GeolocationPosition) => {
+      youRef.current = { lat: e.coords.latitude, lon: e.coords.longitude };
+      const open = openRef.current;
+      if (open) openPopup(open.i, open.at, true);
+    });
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.on("error", (e) => { if (!map.loaded() && /style|fetch/i.test(String(e.error?.message))) setFailed(true); });
     mapRef.current = map;
 
     map.on("load", () => {
+      if (theme === "light") applyStreetColours(map);
       const officeStroke = theme === "dark" ? "#F3F4F6" : "#FFFFFF";
       const officeColor = "#E65127"; // Signal coral: saved locations are the reader's own markers
       map.addSource("areas", { type: "geojson", data: empty });
@@ -197,6 +339,16 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
         } });
       map.addLayer({ id: "point-selected", type: "circle", source: "points", filter: ["==", ["get", "id"], ""],
         paint: { "circle-radius": 13, "circle-color": "transparent", "circle-stroke-width": 2.5, "circle-stroke-color": officeColor } });
+
+      map.addSource("distance", { type: "geojson", data: empty });
+      map.addSource("distance-label", { type: "geojson", data: empty });
+      map.addLayer({ id: "distance-casing", type: "line", source: "distance", layout: { "line-cap": "round" },
+        paint: { "line-color": theme === "dark" ? "#11151C" : "#FFFFFF", "line-width": 6, "line-opacity": 0.9 } });
+      map.addLayer({ id: "distance-line", type: "line", source: "distance", layout: { "line-cap": "round" },
+        paint: { "line-color": ROUTE[theme], "line-width": 3.5, "line-dasharray": [0.2, 2] } });
+      map.addLayer({ id: "distance-label", type: "symbol", source: "distance-label",
+        layout: { "text-field": ["get", "text"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": ROUTE[theme], "text-halo-color": theme === "dark" ? "#11151C" : "#FFFFFF", "text-halo-width": 2.5 } });
 
       map.addLayer({ id: "office-pulse", type: "circle", source: "office-pins",
         paint: { "circle-color": "transparent", "circle-radius": 10, "circle-stroke-color": officeColor, "circle-stroke-width": 2, "circle-stroke-opacity": 0.4 } });
@@ -283,6 +435,13 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     (map.getSource("office-pins") as GeoJSONSource).setData(c.pins);
   }, [ready, offices]);
 
+  // Saved locations or the open one changed: re-measure the open incident.
+  useEffect(() => {
+    const open = openRef.current;
+    if (ready && open) openPopup(open.i, open.at, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, offices, originId]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
@@ -299,6 +458,9 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     const map = mapRef.current;
     if (!ready || !map || !focus) return;
     const i = focus.incidentId ? byId.current.get(focus.incidentId) : undefined;
+    // A point incident with somewhere to measure from: frame both ends of the distance line.
+    const o = i && !focus.radiusKm && !isArea(i) ? originsFor(i)[0] : undefined;
+    if (i && o && distanceKm(o, i).km <= 400) { openPopup(i, undefined, "force"); return; }
     if (focus.radiusKm) {
       const dLat = focus.radiusKm / 110.57, dLon = focus.radiusKm / (111.32 * Math.cos((focus.lat * Math.PI) / 180));
       map.fitBounds([[focus.lon - dLon, focus.lat - dLat], [focus.lon + dLon, focus.lat + dLat]], { padding: 40, duration: 900 });
@@ -307,7 +469,7 @@ export default function LiveMap({ theme, incidents, offices, selectedId, onSelec
     } else {
       map.flyTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), focus.zoom ?? 13), duration: 900 });
     }
-    if (i) openPopup(i);
+    if (i) openPopup(i, undefined, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus?.nonce]);
 

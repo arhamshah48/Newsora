@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import type { Article, CategoryRef, Story, Topic } from "@/lib/types";
 import LatestFeed from "@/components/home/LatestFeed";
 import TrendingTopics from "@/components/news/TrendingTopics";
 import { FeaturedStory, StoryCard } from "@/components/news/StoryCards";
 import { EmptyState, SectionHeader } from "@/components/ui/States";
+import LinkList from "@/components/ui/LinkList";
 
 /** Shared layout for category and region pages. */
 export default function StoryGridPage({ featured, topStories, trending, related, feed, emptyText, children }: {
@@ -40,9 +40,7 @@ export default function StoryGridPage({ featured, topStories, trending, related,
           {related && related.length > 0 && (
             <div>
               <SectionHeader title="Related categories" />
-              <ul className="flex flex-wrap gap-1.5">
-                {related.map((c) => <li key={c.slug}><Link className="chip" href={`/category/${c.slug}`}>{c.name}</Link></li>)}
-              </ul>
+              <LinkList items={related.map((c) => ({ href: `/category/${c.slug}`, label: c.name }))} />
             </div>
           )}
         </aside>
