@@ -2,7 +2,8 @@ import { z } from "zod";
 import { config } from "./config";
 
 /*
- * Driving routes from openrouteservice (free Standard key: about 2,000 directions a day, 40 a minute).
+ * Driving routes from openrouteservice (free Standard key: about 2,000 directions a day, 40 a minute), served from
+ * api.heigit.org since the old api.openrouteservice.org host was retired (it answers 410).
  * The key stays on the server (ORS_API_KEY). Answers are cached per instance by rounded coordinates, and a
  * per-instance minute budget keeps bursts under ORS's per-minute cap. Without a key the feature is off and the
  * map keeps showing straight-line distance.
