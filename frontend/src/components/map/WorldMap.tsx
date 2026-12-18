@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { Layers, LocateFixed } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import { useTheme } from "@/lib/site";
 import type { MapEventType } from "@/lib/types";
 import { flag, safeHref, timeAgo } from "@/lib/format";
 import { LAYER_COLOR, MAP_LAYERS } from "./layers";
@@ -43,7 +44,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
   });
   const [showLayers, setShowLayers] = useState(false);
   const { prefs } = usePrefs();
-  const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
+  const theme = isDarkTheme(useTheme().theme) ? "dark" : "light";
   const selectRef = useRef(onSelectCountry);
   selectRef.current = onSelectCountry;
 

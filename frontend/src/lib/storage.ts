@@ -23,6 +23,8 @@ export interface SavedItem {
 
 export interface Preferences {
   theme: ThemeId;
+  /** Whether the reader picked a theme themselves (else the site's default applies). */
+  themeChosen: boolean;
   categories: string[];
   countries: string[];
   /** News scope: the account's preferred countries, or the whole world. */
@@ -37,6 +39,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFS: Preferences = {
   theme: DEFAULT_THEME,
+  themeChosen: false,
   categories: [],
   countries: [],
   scope: "mine",
@@ -92,6 +95,8 @@ const prefsStore = createStore<Preferences>("wnp.prefs.v1", DEFAULT_PREFS, (v) =
     ...DEFAULT_PREFS,
     ...o,
     theme: normalizeTheme(o.theme),
+    // Older saves had no flag: a non-default theme there was the reader's choice.
+    themeChosen: typeof o.themeChosen === "boolean" ? o.themeChosen : normalizeTheme(o.theme) !== DEFAULT_THEME,
     density: o.density === "compact" ? "compact" : "comfortable",
     scope: o.scope === "world" ? "world" : "mine",
     categories: Array.isArray(o.categories) ? o.categories.filter((s) => typeof s === "string") : [],

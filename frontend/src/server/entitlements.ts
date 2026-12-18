@@ -1,5 +1,6 @@
 import { sql } from "./db";
-import { ACCESS, FEATURE_KEYS, SIGNUPS, type FeatureMap } from "@/lib/features";
+import { DEFAULT_SITE, parseSite, type SiteConfig } from "@/lib/siteConfig";
+import { ACCESS, FEATURE_KEYS, parentOf, SIGNUPS, type FeatureMap } from "@/lib/features";
 
 /*
  * Who is an admin, what each person may use, and the activity log. No request or cookie handling here, so the
@@ -21,7 +22,10 @@ export const isAdminEmail = (email: string | null | undefined) => !!email && adm
 export interface Entitlements { access: boolean; features: FeatureMap }
 
 const TTL = 20_000;
-const g = globalThis as unknown as { __wnpFeat?: Map<string, { at: number; v: Entitlements }>; __wnpSite?: { at: number; v: Record<string, boolean> } };
+const g = globalThis as unknown as {
+  __wnpFeat?: Map<string, { at: number; v: Entitlements }>; __wnpSite?: { at: number; v: Record<string, boolean> };
+  __wnpConfig?: { at: number; v: SiteConfig };
+};
 const cache = (g.__wnpFeat ??= new Map());
 
 /** Site-wide switches (a missing key is on). */
@@ -41,10 +45,16 @@ export async function entitlements(userId: string, email: string | null): Promis
   if (hit && Date.now() - hit.at < TTL) return hit.v;
   const [site, own] = await Promise.all([
     siteSettings(),
-    sql()<{ key: string; enabled: boolean }[]>`select key, enabled from user_feature where user_id = ${userId}`,
+    // The person's own settings and their group's, in one query.
+    sql()<{ src: "me" | "group"; key: string; enabled: boolean }[]>`
+      select 'me' as src, key, enabled from user_feature where user_id = ${userId}
+      union all
+      select 'group', f.key, f.enabled from group_member m join group_feature f on f.group_id = m.group_id
+      where m.user_id = ${userId}`,
   ]);
-  const mine = Object.fromEntries(own.map((r) => [r.key, r.enabled]));
-  const features = Object.fromEntries(FEATURE_KEYS.map((k) => [k, mine[k] ?? site[k] ?? true])) as FeatureMap;
+  const mine = Object.fromEntries(own.filter((r) => r.src === "me").map((r) => [r.key, r.enabled]));
+  const group = Object.fromEntries(own.filter((r) => r.src === "group").map((r) => [r.key, r.enabled]));
+  const features = resolveFeatures(site, group, mine);
   // An admin can't be locked out of their own site.
   const v = { access: isAdminEmail(email) || mine[ACCESS] !== false, features };
   if (cache.size > 5000) cache.clear();
@@ -52,10 +62,39 @@ export async function entitlements(userId: string, email: string | null): Promis
   return v;
 }
 
+/** Person beats group beats site-wide beats on; then a switch is off whenever its parent is. */
+export function resolveFeatures(site: Record<string, boolean>, group: Record<string, boolean>, mine: Record<string, boolean>): FeatureMap {
+  const own = Object.fromEntries(FEATURE_KEYS.map((k) => [k, mine[k] ?? group[k] ?? site[k] ?? true])) as FeatureMap;
+  return Object.fromEntries(FEATURE_KEYS.map((k) => {
+    const p = parentOf(k);
+    return [k, own[k] && (!p || own[p])];
+  })) as FeatureMap;
+}
+
 /** After an admin change: this server sees it at once; others within TTL. */
 export function forgetEntitlements(userId?: string) {
   if (userId) cache.delete(userId); else cache.clear();
   g.__wnpSite = undefined;
+  g.__wnpConfig = undefined;
+}
+
+// ---------------------------------------------------------------- site look and banner
+
+export { DEFAULT_SITE, type SiteConfig } from "@/lib/siteConfig";
+
+/** The admin's look and banner settings, validated, cached briefly per server. Defaults if unset or unreadable. */
+export async function siteConfig(): Promise<SiteConfig> {
+  if (g.__wnpConfig && Date.now() - g.__wnpConfig.at < TTL) return g.__wnpConfig.v;
+  let v: SiteConfig = DEFAULT_SITE;
+  try {
+    const rows = await sql()<{ key: string; value: unknown }[]>`select key, value from site_config`;
+    const raw = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    v = parseSite(raw);
+  } catch (e) {
+    console.error("site config failed", e instanceof Error ? e.message : e);
+  }
+  g.__wnpConfig = { at: Date.now(), v };
+  return v;
 }
 
 // ---------------------------------------------------------------- activity

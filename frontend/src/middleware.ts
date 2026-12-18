@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { featureFor, type FeatureKey } from "@/lib/features";
+import { featureFor, layerKey, LAYERS, type FeatureKey } from "@/lib/features";
 import { entitlements, isAdminEmail, type Entitlements } from "@/server/entitlements";
 
 /*
@@ -91,6 +91,14 @@ export async function middleware(req: NextRequest) {
       const to = new URL(fallback ?? "/off", req.url);
       if (!fallback) to.searchParams.set("f", feature);
       return withCookies(NextResponse.redirect(to), res);
+    }
+    if (path === "/api/incidents") {
+      // Map layers switched off for this reader are left out on the server, keyed in the (cached) address.
+      const url = req.nextUrl.clone();
+      const off = LAYERS.map(([k]) => k).filter((k) => !ent.features[layerKey(k)]);
+      url.searchParams.delete("off");
+      if (off.length) url.searchParams.set("off", off.join(","));
+      return withCookies(NextResponse.rewrite(url), res);
     }
     return res;
   }

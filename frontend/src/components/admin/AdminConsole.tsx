@@ -4,26 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ChevronDown, RefreshCw, Search, X } from "lucide-react";
-import { ACCESS, FEATURES, SIGNUPS } from "@/lib/features";
+import { ACCESS, FEATURE_KEYS, SIGNUPS } from "@/lib/features";
+import { Switch, SwitchBoard } from "./SwitchBoard";
+import GroupsTab from "./GroupsTab";
+import LookTab from "./LookTab";
+import { call, siteValues, type Group, type Overview, type Person, type SiteSetting } from "./shared";
 import { countryLabel, flag, formatDateTime, timeAgo } from "@/lib/format";
 
 /* ------------------------------------------------------------------ data */
 
-interface Counts { people: number; active24h: number; signups7d: number; events24h: number; failed24h: number }
-interface SiteSetting { enabled: boolean; updatedAt: string; updatedBy: string | null }
-interface Overview { counts: Counts; site: Record<string, SiteSetting> }
-interface Person {
-  id: string; email: string | null; createdAt: string; lastSignInAt: string | null; confirmed: boolean; provider: string;
-  admin: boolean; countries: string[]; overrides: Record<string, boolean>; lastSeenAt: string | null; events7d: number;
-}
 interface Event { id: number; at: string; userId: string | null; email: string | null; kind: string; detail: string | null }
-
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`/api/admin/${path}`, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((body as { error?: string }).error ?? "Something went wrong");
-  return body as T;
-}
 
 /* What each logged event means, and the colour of its dot: blue account, green changes, coral problems, grey pages,
    violet admin. `with` joins the detail to the label when there is one. */
@@ -46,6 +36,10 @@ const KINDS: Record<string, { label: string; with?: string; tone: Tone }> = {
   alerts_off: { label: "turned off phone alerts", tone: "change" },
   admin_site_switch: { label: "switched", tone: "admin" },
   admin_person_switch: { label: "changed", tone: "admin" },
+  admin_person_group: { label: "changed a group:", tone: "admin" },
+  admin_group: { label: "", tone: "admin" },
+  admin_group_switch: { label: "changed a group's switch:", tone: "admin" },
+  admin_site_look: { label: "", tone: "admin" },
 };
 const TONE: Record<Tone, string> = { acct: "#2563EB", change: "#16A34A", warn: "#E65127", page: "#94A3B8", admin: "#7C3AED" };
 const kindOf = (k: string) => KINDS[k] ?? { label: k.replace(/_/g, " "), tone: "page" as const };
@@ -54,35 +48,10 @@ const FILTERS: [string, string][] = [
   ["", "All activity"], ["signin", "Sign-ins"], ["signin_failed", "Failed sign-ins"], ["signup", "New accounts"],
   ["page", "Pages opened"], ["countries_changed", "Country changes"], ["location_saved", "Locations saved"],
   ["password_reset_requested", "Password resets"], ["admin_person_switch", "Admin: accounts"], ["admin_site_switch", "Admin: site switches"],
+  ["admin_group", "Admin: groups"], ["admin_group_switch", "Admin: group switches"], ["admin_site_look", "Admin: look and banner"],
 ];
 
 /* ------------------------------------------------------------------ bits */
-
-function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
-            className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40", on ? "bg-accent" : "bg-line")}>
-      <span className={clsx("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform", on ? "translate-x-[22px]" : "translate-x-0.5")} />
-    </button>
-  );
-}
-
-/** Follow the site-wide switch, or force on or off for this one person. */
-function Tri({ value, site, onChange, label }: { value: boolean | undefined; site: boolean; onChange: (v: boolean | null) => void; label: string }) {
-  const opts: [boolean | null, string][] = [[null, `Site (${site ? "on" : "off"})`], [true, "On"], [false, "Off"]];
-  const cur = value === undefined ? null : value;
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-grid grid-cols-3 rounded-md border border-line bg-bg p-0.5 text-xs">
-      {opts.map(([v, l]) => (
-        <button key={String(v)} type="button" role="radio" aria-checked={cur === v} onClick={() => onChange(v)}
-                className={clsx("h-7 whitespace-nowrap rounded-[5px] px-2.5 transition-colors",
-                  cur === v ? (v === false ? "bg-developing text-white" : "bg-accent text-on-accent") : "text-muted hover:text-ink")}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Stat({ n, label, warn }: { n: number | undefined; label: string; warn?: boolean }) {
   return (
@@ -167,16 +136,20 @@ function ActivityTab({ person, clearPerson }: { person: Person | null; clearPers
 
 /* ------------------------------------------------------------------ people */
 
-function PersonRow({ p, site, me, onActivity }: { p: Person; site: Record<string, SiteSetting>; me: string; onActivity: () => void }) {
+function PersonRow({ p, site, groups, me, onActivity }: { p: Person; site: Record<string, SiteSetting>; groups: Group[]; me: string; onActivity: () => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const set = useMutation({
     mutationFn: (v: { key: string; enabled: boolean | null }) => call(`people/${p.id}`, { method: "PUT", body: JSON.stringify(v) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
+  const move = useMutation({
+    mutationFn: (group: number | null) => call(`people/${p.id}`, { method: "PUT", body: JSON.stringify({ group }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
   const paused = p.overrides[ACCESS] === false;
-  const siteOn = (k: string) => site[k]?.enabled !== false;
-  const offCount = FEATURES.filter((f) => (p.overrides[f.key] ?? siteOn(f.key)) === false).length;
+  const group = groups.find((g) => g.id === p.groupId);
+  const own = Object.keys(p.overrides).filter((k) => k !== ACCESS && FEATURE_KEYS.includes(k)).length;
   return (
     <li className={clsx(paused && "bg-developing/5")}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
@@ -188,7 +161,9 @@ function PersonRow({ p, site, me, onActivity }: { p: Person; site: Record<string
             {paused && <span className="rounded bg-developing/15 px-1.5 py-0.5 text-[11px] font-medium text-developing">Paused</span>}
             {!p.confirmed && <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">Email not confirmed</span>}
             {p.provider === "google" && <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">Google</span>}
-            {offCount > 0 && !paused && <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">{offCount} off</span>}
+            {group && <span className="inline-flex items-center gap-1 rounded bg-raised px-1.5 py-0.5 text-[11px] text-ink">
+              <span className="h-2 w-2 rounded-full" style={{ background: group.color }} aria-hidden />{group.name}</span>}
+            {own > 0 && !paused && <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">{own} own setting{own === 1 ? "" : "s"}</span>}
           </div>
           <div className="mt-0.5 text-xs text-muted">
             Joined {timeAgo(p.createdAt)} · last active {p.lastSeenAt ? timeAgo(p.lastSeenAt) : p.lastSignInAt ? timeAgo(p.lastSignInAt) : "never"}
@@ -208,18 +183,25 @@ function PersonRow({ p, site, me, onActivity }: { p: Person; site: Record<string
             <Switch on={!paused} label="Account active" disabled={p.admin || set.isPending || p.email === me}
                     onChange={(v) => set.mutate({ key: ACCESS, enabled: v ? null : false })} />
           </div>
-          <div className="space-y-2.5">
-            {FEATURES.map((f) => (
-              <div key={f.key} className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm text-ink">{f.label}</p>
-                  <p className="text-xs text-faint">{f.help}</p>
-                </div>
-                <Tri value={p.overrides[f.key]} site={siteOn(f.key)} label={`${f.label} for ${p.email}`}
-                     onChange={(v) => set.mutate({ key: f.key, enabled: v })} />
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-ink">Group</p>
+              <p className="text-xs text-muted">{groups.length ? "Their group's settings apply unless they have their own." : "Make groups on the Groups tab."}</p>
+            </div>
+            <select value={p.groupId ?? ""} disabled={!groups.length || move.isPending} aria-label={`Group for ${p.email}`}
+                    onChange={(e) => move.mutate(e.target.value ? Number(e.target.value) : null)}
+                    className="h-9 min-w-[180px] rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-accent/60 focus:outline-none disabled:opacity-50">
+              <option value="">No group</option>
+              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
           </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-ink">What they can use</p>
+            <SwitchBoard level={2} openFirst={false} levels={{ site: siteValues(site), group: group?.features, own: p.overrides }}
+                         from={(k) => (group && k in group.features ? `the group ${group.name}` : "the site setting")}
+                         nameFor={p.email ?? "this person"} disabled={set.isPending} onChange={(key, enabled) => set.mutate({ key, enabled })} />
+          </div>
+          {move.isError && <p className="text-sm text-developing" role="alert">{(move.error as Error).message}</p>}
           {set.isError && <p className="text-sm text-developing" role="alert">{(set.error as Error).message}</p>}
           <div className="flex flex-wrap gap-2 border-t border-line pt-3">
             <button className="btn" onClick={onActivity}>See their activity</button>
@@ -231,7 +213,7 @@ function PersonRow({ p, site, me, onActivity }: { p: Person; site: Record<string
   );
 }
 
-function PeopleTab({ site, me, onActivity }: { site: Record<string, SiteSetting>; me: string; onActivity: (p: Person) => void }) {
+function PeopleTab({ site, groups, me, onActivity }: { site: Record<string, SiteSetting>; groups: Group[]; me: string; onActivity: (p: Person) => void }) {
   const q = useQuery({ queryKey: ["admin", "people"], queryFn: () => call<{ people: Person[] }>("people") });
   const [text, setText] = useState("");
   const list = useMemo(() => {
@@ -250,9 +232,9 @@ function PeopleTab({ site, me, onActivity }: { site: Record<string, SiteSetting>
       <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
         {q.isPending && <li className="skeleton h-40" />}
         {!q.isPending && !list.length && <li className="px-4 py-10 text-center text-sm text-muted">No one matches.</li>}
-        {list.map((p) => <PersonRow key={p.id} p={p} site={site} me={me} onActivity={() => onActivity(p)} />)}
+        {list.map((p) => <PersonRow key={p.id} p={p} site={site} groups={groups} me={me} onActivity={() => onActivity(p)} />)}
       </ul>
-      <p className="mt-4 text-xs text-faint">Changes reach everyone within about 20 seconds. Open a person to switch features for them alone.</p>
+      <p className="mt-4 text-xs text-faint">Changes reach everyone within about 20 seconds. Open a person to put them in a group or switch features for them alone.</p>
     </div>
   );
 }
@@ -265,37 +247,28 @@ function FeaturesTab({ site }: { site: Record<string, SiteSetting> }) {
     mutationFn: (v: { key: string; enabled: boolean }) => call("features", { method: "PUT", body: JSON.stringify(v) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
-  const rows = [
-    ...FEATURES.map((f) => ({ key: f.key as string, label: f.label, help: f.help })),
-    { key: SIGNUPS, label: "New accounts", help: "Whether new people can create an account (email or Google)" },
-  ];
+  const signups = site[SIGNUPS];
   return (
-    <div>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-        {rows.map((r) => {
-          const s = site[r.key];
-          const on = s?.enabled !== false;
-          return (
-            <li key={r.key} className="flex items-center justify-between gap-4 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">{r.label}</p>
-                <p className="text-xs text-muted">{r.help}</p>
-                {s && <p className="mt-0.5 text-[11px] text-faint">Turned {s.enabled ? "on" : "off"} {timeAgo(s.updatedAt)}{s.updatedBy ? ` by ${s.updatedBy}` : ""}</p>}
-              </div>
-              <Switch on={on} label={`${r.label} for everyone`} disabled={set.isPending} onChange={(v) => set.mutate({ key: r.key, enabled: v })} />
-            </li>
-          );
-        })}
-      </ul>
-      {set.isError && <p className="mt-3 text-sm text-developing" role="alert">{(set.error as Error).message}</p>}
-      <p className="mt-4 text-xs text-faint">These apply to everyone, unless a person has their own setting on the People tab.</p>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-ink">New accounts</p>
+          <p className="text-xs text-muted">Whether new people can create an account (email or Google)</p>
+          {signups && <p className="mt-0.5 text-[11px] text-faint">Turned {signups.enabled ? "on" : "off"} {timeAgo(signups.updatedAt)}{signups.updatedBy ? ` by ${signups.updatedBy}` : ""}</p>}
+        </div>
+        <Switch on={signups?.enabled !== false} label="New accounts" disabled={set.isPending} onChange={(v) => set.mutate({ key: SIGNUPS, enabled: v })} />
+      </div>
+      <SwitchBoard level={0} levels={{ site: siteValues(site) }} nameFor="everyone" disabled={set.isPending}
+                   onChange={(key, enabled) => set.mutate({ key, enabled: enabled !== false })} />
+      {set.isError && <p className="text-sm text-developing" role="alert">{(set.error as Error).message}</p>}
+      <p className="text-xs text-faint">These apply to everyone. A group&apos;s settings beat these, and a person&apos;s own settings beat both.</p>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ page */
 
-type Tab = "activity" | "people" | "features";
+type Tab = "activity" | "people" | "groups" | "features" | "look";
 
 export default function AdminConsole({ me }: { me: string }) {
   const [tab, setTab] = useState<Tab>("activity");
@@ -303,7 +276,8 @@ export default function AdminConsole({ me }: { me: string }) {
   const ov = useQuery({ queryKey: ["admin", "overview"], queryFn: () => call<Overview>("overview"), refetchInterval: 60_000 });
   const c = ov.data?.counts;
   const site = ov.data?.site ?? {};
-  const tabs: [Tab, string][] = [["activity", "Activity"], ["people", "People"], ["features", "Features"]];
+  const groups = ov.data?.groups ?? [];
+  const tabs: [Tab, string][] = [["activity", "Activity"], ["people", "People"], ["groups", "Groups"], ["features", "Features"], ["look", "Look & banner"]];
   return (
     <div className="mx-auto max-w-5xl">
       <h1 className="headline text-[2rem]">Admin</h1>
@@ -317,10 +291,10 @@ export default function AdminConsole({ me }: { me: string }) {
         <Stat n={c?.failed24h} label="Failed sign-ins today" warn />
       </div>
 
-      <div role="tablist" className="mt-8 flex gap-1 border-b border-line">
+      <div role="tablist" className="mt-8 flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map(([t, l]) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                  className={clsx("-mb-px border-b-2 px-3 py-2 text-sm transition-colors",
+                  className={clsx("-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
                     tab === t ? "border-signal font-medium text-ink" : "border-transparent text-muted hover:text-ink")}>
             {l}
           </button>
@@ -328,8 +302,10 @@ export default function AdminConsole({ me }: { me: string }) {
       </div>
       <div className="mt-5" key={tab}>
         {tab === "activity" && <ActivityTab person={person} clearPerson={() => setPerson(null)} />}
-        {tab === "people" && <PeopleTab site={site} me={me} onActivity={(p) => { setPerson(p); setTab("activity"); }} />}
+        {tab === "people" && <PeopleTab site={site} groups={groups} me={me} onActivity={(p) => { setPerson(p); setTab("activity"); }} />}
+        {tab === "groups" && <GroupsTab groups={groups} site={site} />}
         {tab === "features" && <FeaturesTab site={site} />}
+        {tab === "look" && (ov.data ? <LookTab config={ov.data.config} /> : <div className="skeleton h-60 rounded-lg" />)}
       </div>
     </div>
   );

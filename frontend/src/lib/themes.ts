@@ -27,5 +27,11 @@ export function applyTheme(t: ThemeId) {
   document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", THEME_BG[t]);
 }
 
-/** Runs before first paint (inlined in <head>) so the page never flashes the wrong theme. Mirrors normalizeTheme. */
-export const THEME_SCRIPT = `try{var t=(JSON.parse(localStorage.getItem('wnp.prefs.v1')||'{}')||{}).theme;if(t==='light')t='editorial';if(['editorial','dark','warm-editorial','signal-slate'].indexOf(t)<0)t='editorial';var d=document.documentElement;d.dataset.theme=t;d.classList.add(t==='dark'?'dark':'light')}catch(e){document.documentElement.classList.add('light')}`;
+/**
+ * Runs before first paint (inlined in <head>) so the page never flashes the wrong theme. Mirrors useTheme: the
+ * reader's own choice unless the admin locked the theme, else the site's default.
+ */
+export function themeScript(siteTheme: ThemeId, lock: boolean) {
+  const ids = JSON.stringify(THEMES.map((t) => t.id));
+  return `try{var p=JSON.parse(localStorage.getItem('wnp.prefs.v1')||'{}')||{},t=p.theme,s=${JSON.stringify(siteTheme)};if(t==='light')t='editorial';var c=p.themeChosen;if(c===undefined)c=!!t&&t!=='editorial';if(${lock}||!c||${ids}.indexOf(t)<0)t=s;var d=document.documentElement;d.dataset.theme=t;d.classList.add(t==='dark'?'dark':'light')}catch(e){document.documentElement.classList.add('light')}`;
+}

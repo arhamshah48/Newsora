@@ -2,7 +2,9 @@
 
 import clsx from "clsx";
 import type { IncidentKind } from "@/lib/types";
-import { KINDS } from "./kinds";
+import { KINDS as ALL } from "./kinds";
+import { useAuth } from "@/lib/officeStore";
+import { layerKey } from "@/lib/features";
 
 export type KindState = Record<IncidentKind, boolean>;
 export const ALL_KINDS: KindState = { POLICE: true, WEATHER: true, ROAD: true, POWER: true, FIRE: true, DISASTER: true };
@@ -11,6 +13,12 @@ export function countKinds<T>(items: T[], kindOf: (t: T) => IncidentKind): Recor
   const c: Record<IncidentKind, number> = { POLICE: 0, WEATHER: 0, ROAD: 0, POWER: 0, FIRE: 0, DISASTER: 0 };
   for (const t of items) c[kindOf(t)]++;
   return c;
+}
+
+/** The incident kinds whose map layer is switched on for this person. */
+export function useKinds() {
+  const f = useAuth().user?.features;
+  return ALL.filter((k) => !f || f[layerKey(k.kind)] !== false);
 }
 
 /**
@@ -23,6 +31,7 @@ export default function KindFilter({ kinds, setKinds, counts }: {
   setKinds: (k: KindState) => void;
   counts: Record<IncidentKind, number>;
 }) {
+  const KINDS = useKinds();
   const all = KINDS.every((k) => kinds[k.kind]);
   const tap = (kind: IncidentKind) => {
     if (all) { setKinds(Object.fromEntries(KINDS.map((k) => [k.kind, k.kind === kind])) as KindState); return; }

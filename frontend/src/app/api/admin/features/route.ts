@@ -3,7 +3,7 @@ import { handler, json } from "@/server/http";
 import { sql } from "@/server/db";
 import { forgetEntitlements, logActivity, requireAdmin } from "@/server/admin";
 import { SiteSwitch } from "@/server/adminData";
-import { FEATURES } from "@/lib/features";
+import { featureLabel } from "@/lib/features";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -17,7 +17,7 @@ export const PUT = handler(async (req: NextRequest) => {
   await sql()`insert into feature_setting (key, enabled, updated_by) values (${key}, ${enabled}, ${admin.email})
               on conflict (key) do update set enabled = excluded.enabled, updated_at = now(), updated_by = excluded.updated_by`;
   forgetEntitlements();
-  const label = FEATURES.find((f) => f.key === key)?.label ?? "New accounts";
+  const label = featureLabel(key);
   await logActivity(admin, "admin_site_switch", `${label} ${enabled ? "on" : "off"} for everyone`);
   return json({ ok: true });
 });

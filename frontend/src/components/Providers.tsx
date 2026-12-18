@@ -9,6 +9,9 @@ import { applyTheme } from "@/lib/themes";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import GlobeLoader from "@/components/brand/GlobeLoader";
 import { useProfile } from "@/lib/profile";
+import { SiteProvider, useTheme } from "@/lib/site";
+import type { SiteConfig } from "@/lib/siteConfig";
+import Banner from "@/components/layout/Banner";
 
 interface LiveState { connected: boolean; lastPush: number | null }
 const LiveContext = createContext<LiveState>({ connected: false, lastPush: null });
@@ -47,15 +50,15 @@ function LiveUpdates({ children }: { children: ReactNode }) {
 }
 
 function ThemeSync() {
-  const { prefs } = usePrefs();
+  const { theme } = useTheme();
   const first = useRef(true);
   useEffect(() => {
     const el = document.documentElement;
     // Cross-fade when the reader switches themes (not on first load).
     if (!first.current) { el.classList.add("theme-fade"); window.setTimeout(() => el.classList.remove("theme-fade"), 260); }
     first.current = false;
-    applyTheme(prefs.theme);
-  }, [prefs.theme]);
+    applyTheme(theme);
+  }, [theme]);
   return null;
 }
 
@@ -89,7 +92,7 @@ function PageViews() {
 
 const OPEN_PATHS = ["/welcome", "/about", "/settings", "/account"];
 
-export default function Providers({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
+export default function Providers({ children, signedIn, site }: { children: ReactNode; signedIn: boolean; site: SiteConfig }) {
   const [client] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -102,13 +105,16 @@ export default function Providers({ children, signedIn }: { children: ReactNode;
   }));
   return (
     <QueryClientProvider client={client}>
+     <SiteProvider value={site}>
       <ThemeSync />
+      <Banner signedIn={signedIn} />
       {signedIn ? <>
         <ProfileGate />
         <Suspense fallback={null}><PageViews /></Suspense>
         <AlertNotifier />
         <LiveUpdates>{children}</LiveUpdates>
       </> : children}
+     </SiteProvider>
     </QueryClientProvider>
   );
 }

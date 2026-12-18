@@ -5,6 +5,8 @@ import { config } from "./config";
 import type { Sql } from "./db";
 import { incidents } from "./incidentQueries";
 import { officesByUser } from "./offices";
+import { entitlements } from "./entitlements";
+import { layerKey } from "@/lib/features";
 import { matchAlerts, SEVERITY_LABEL, type Alert } from "@/lib/alerts";
 
 /*
@@ -96,9 +98,25 @@ export async function sendLocationAlerts(db: Sql): Promise<number> {
   }
   if (!alertsFor.size) return 0;
 
+  // Respect the admin's switches: nothing for paused accounts or anyone with alerts or saved locations switched off,
+  // and no incidents from map layers switched off for that person.
+  const allowed = new Map<string, ((kind: string) => boolean) | null>();
+  for (const user of alertsFor.keys()) {
+    try {
+      const e = await entitlements(user, null);
+      const f = e.features;
+      allowed.set(user, e.access && f.alerts !== false && f.locations !== false && f.map !== false
+        ? (kind) => f[layerKey(kind)] !== false : null);
+    } catch {
+      allowed.set(user, () => true);
+    }
+  }
+
   let sent = 0;
   for (const s of subs) {
-    const mine = (alertsFor.get(s.user_id) ?? []).filter((a) => a.incident.severity >= s.min_severity)
+    const ok = allowed.get(s.user_id);
+    if (!ok) continue;
+    const mine = (alertsFor.get(s.user_id) ?? []).filter((a) => a.incident.severity >= s.min_severity && ok(a.incident.kind))
       .sort((a, b) => b.incident.severity - a.incident.severity || a.distanceKm - b.distanceKm);
     if (!mine.length) continue;
     const batches = mine.length > 3 ? [mine] : mine.map((a) => [a]);

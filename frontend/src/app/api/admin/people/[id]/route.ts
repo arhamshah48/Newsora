@@ -3,8 +3,8 @@ import { z } from "zod";
 import { handler, json } from "@/server/http";
 import { sql } from "@/server/db";
 import { forgetEntitlements, isAdminEmail, logActivity, requireAdmin } from "@/server/admin";
-import { PersonSwitch } from "@/server/adminData";
-import { FEATURES } from "@/lib/features";
+import { PersonGroup, PersonSwitch } from "@/server/adminData";
+import { featureLabel } from "@/lib/features";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -15,11 +15,28 @@ export const PUT = handler(async (req: NextRequest, ctx: Ctx) => {
   const admin = await requireAdmin(req, true);
   if (admin instanceof Response) return admin;
   const id = z.string().uuid().safeParse((await ctx.params).id);
-  const parsed = PersonSwitch.safeParse(await req.json().catch(() => null));
-  if (!id.success || !parsed.success) return json({ error: "Invalid change" }, { status: 400 });
+  const body = await req.json().catch(() => null);
+  const parsed = PersonSwitch.safeParse(body);
+  const grp = PersonGroup.safeParse(body);
+  if (!id.success || (!parsed.success && !grp.success)) return json({ error: "Invalid change" }, { status: 400 });
   const db = sql();
   const [person] = await db<{ email: string | null }[]>`select email from admin_people() where id = ${id.data}`;
   if (!person) return json({ error: "No such account" }, { status: 404 });
+  if (!parsed.success && grp.success) {
+    const g = grp.data.group;
+    if (g === null) await db`delete from group_member where user_id = ${id.data}`;
+    else {
+      const [found] = await db<{ name: string }[]>`select name from user_group where id = ${g}`;
+      if (!found) return json({ error: "No such group" }, { status: 404 });
+      await db`insert into group_member (user_id, group_id) values (${id.data}, ${g})
+               on conflict (user_id) do update set group_id = excluded.group_id, added_at = now()`;
+    }
+    forgetEntitlements(id.data);
+    const [named] = g === null ? [] : await db<{ name: string }[]>`select name from user_group where id = ${g}`;
+    await logActivity(admin, "admin_person_group", `${person.email ?? id.data}: ${named ? `moved to ${named.name}` : "removed from their group"}`);
+    return json({ ok: true });
+  }
+  if (!parsed.success) return json({ error: "Invalid change" }, { status: 400 });
   const { key, enabled } = parsed.data;
   if (key === "access" && enabled === false && isAdminEmail(person.email)) {
     return json({ error: "Admins can't be paused. Remove them from ADMIN_EMAILS first." }, { status: 400 });
@@ -29,7 +46,7 @@ export const PUT = handler(async (req: NextRequest, ctx: Ctx) => {
                 on conflict (user_id, key) do update set enabled = excluded.enabled, updated_at = now(), updated_by = excluded.updated_by`;
   forgetEntitlements(id.data);
   const what = key === "access" ? (enabled === false ? "account paused" : "account active")
-    : `${FEATURES.find((f) => f.key === key)?.label ?? key} ${enabled === null ? "back to the site setting" : enabled ? "on" : "off"}`;
+    : `${featureLabel(key)} ${enabled === null ? "back to the default" : enabled ? "on" : "off"}`;
   await logActivity(admin, "admin_person_switch", `${person.email ?? id.data}: ${what}`);
   return json({ ok: true });
 });

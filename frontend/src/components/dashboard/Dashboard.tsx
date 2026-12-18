@@ -8,15 +8,15 @@ import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, 
 import type { Incident, IncidentKind } from "@/lib/types";
 import { distanceKm, officeItems, type Alert, type Office } from "@/lib/alerts";
 import { useAlertSettings, useAuth, useOffices } from "@/lib/officeStore";
-import { usePrefs } from "@/lib/storage";
+import { useTheme } from "@/lib/site";
 import { useProfile, useScope } from "@/lib/profile";
 import { countryList } from "@/lib/format";
 import { disablePush, enablePush, pushActive } from "@/lib/push";
 import { useFeature } from "@/lib/useFeatures";
 import TimeAgo from "@/components/ui/TimeAgo";
-import { KINDS, WEATHER_TIERS } from "./kinds";
+import { WEATHER_TIERS } from "./kinds";
 import { IncidentRow, fmtKm } from "./IncidentRow";
-import KindFilter, { ALL_KINDS, countKinds, type KindState } from "./KindFilter";
+import KindFilter, { ALL_KINDS, countKinds, useKinds, type KindState } from "./KindFilter";
 import OfficeView from "./OfficeView";
 import { useAlerts, useIncidents } from "./useIncidents";
 import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
@@ -235,14 +235,14 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
 }
 
 export default function Dashboard() {
-  const { prefs } = usePrefs();
-  const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
+  const theme = isDarkTheme(useTheme().theme) ? "dark" : "light";
   const { signedIn } = useAuth();
   const { offices } = useOffices();
   const locationsOn = useFeature("locations");
   const searchOn = useFeature("address_search");
   const newsOn = useFeature("news");
   const [kinds, setKinds] = useState<KindState>(ALL_KINDS);
+  const layerKinds = useKinds();
   const [officeId, setOfficeId] = useState<string | null>(null);
   const [officeRange, setOfficeRange] = useState(25);
   const [mapMinSev, setMapMinSev] = useState(2);
@@ -365,7 +365,7 @@ export default function Dashboard() {
         <div className="relative">
         <div role="toolbar" aria-label="Map filters"
              className="scrollbar-none flex touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain border-b border-line/70 bg-surface/95 px-3 py-2 pr-8 backdrop-blur md:flex-wrap md:items-start md:overflow-visible md:border-0 md:bg-transparent md:p-3 md:backdrop-blur-none">
-          {KINDS.map((k) => {
+          {layerKinds.map((k) => {
             const Icon = k.icon;
             return (
               <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}

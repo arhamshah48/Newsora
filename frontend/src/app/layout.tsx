@@ -8,7 +8,9 @@ import Header from "@/components/layout/Header";
 import MobileNav from "@/components/layout/MobileNav";
 import BreakingTicker from "@/components/news/BreakingTicker";
 import { BRAND } from "@/lib/brand";
-import { THEME_SCRIPT } from "@/lib/themes";
+import { themeScript } from "@/lib/themes";
+import { hexToTriplet } from "@/lib/siteConfig";
+import { siteConfig } from "@/server/entitlements";
 import { currentUser } from "@/server/auth";
 import PublicShell from "@/components/layout/PublicShell";
 
@@ -38,17 +40,21 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The middleware already keeps signed-out visitors on /signin and /about; this only picks the frame.
-  const signedIn = !!(await currentUser());
+  const [user, site] = await Promise.all([currentUser(), siteConfig()]);
+  const signedIn = !!user;
+  const { look } = site;
+  // The admin's highlight colour replaces the coral of every theme (logo marker, breaking strip, live markers).
+  const highlight = look.highlight ? { "--signal": hexToTriplet(look.highlight), "--brand": hexToTriplet(look.highlight) } as React.CSSProperties : undefined;
   return (
-    <html lang="en" data-theme="editorial" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme={look.theme} className={`${sans.variable} ${display.variable}`} style={highlight} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript(look.theme, look.lockTheme) }} />
       </head>
       <body className="font-sans">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1.5 focus:text-on-accent">
           Skip to content
         </a>
-        <Providers signedIn={signedIn}>
+        <Providers signedIn={signedIn} site={site}>
           {!signedIn ? <PublicShell>{children}</PublicShell> : <>
           <div className="flex min-h-screen">
             <Sidebar />

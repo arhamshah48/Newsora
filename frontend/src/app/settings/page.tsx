@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
+import { useTheme } from "@/lib/site";
 import { CATEGORIES } from "@/lib/taxonomy";
 import { countryLabel, flag, formatDateTime } from "@/lib/format";
 import { useProfile } from "@/lib/profile";
@@ -16,6 +17,7 @@ import { THEMES, normalizeTheme } from "@/lib/themes";
 
 export default function SettingsPage() {
   const { prefs, update, reset } = usePrefs();
+  const look = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { data: publishers } = useQuery({ queryKey: ["publishers"], queryFn: api.publishers, staleTime: 600_000 });
@@ -57,9 +59,11 @@ export default function SettingsPage() {
         )}
         <section>
           <SectionHeader title="Appearance" />
-          <Row label="Theme">
-            <Segmented value={prefs.theme} options={THEMES.map((t) => [t.id, t.label] as [string, string])} onChange={(v) => update({ theme: normalizeTheme(v) })} />
-          </Row>
+          {look.locked
+            ? <Row label="Theme" hint="Set by the site for everyone."><span className="text-sm text-muted">{THEMES.find((t) => t.id === look.theme)?.label}</span></Row>
+            : <Row label="Theme">
+                <Segmented value={look.theme} options={THEMES.map((t) => [t.id, t.label] as [string, string])} onChange={(v) => look.setTheme(normalizeTheme(v))} />
+              </Row>}
           <Row label="Layout density" hint="Compact hides thumbnails and summaries in feeds.">
             <Segmented value={prefs.density} options={[["comfortable", "Comfortable"], ["compact", "Compact"]]} onChange={(v) => update({ density: v as "comfortable" | "compact" })} />
           </Row>

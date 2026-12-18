@@ -8,7 +8,8 @@ import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
 import { useAuth } from "@/lib/officeStore";
 import { flag } from "@/lib/format";
-import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV, type NavItem as Item } from "./nav";
+import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, REGION_NAV, type NavItem as Item } from "./nav";
+import { useMainNav } from "./useMainNav";
 import { useIsAdmin, useLinkOn } from "@/lib/useFeatures";
 
 function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
@@ -53,7 +54,7 @@ export default function Sidebar() {
   const on = useLinkOn();
   const admin = useIsAdmin();
   const keep = (items: Item[]) => items.filter((i) => on(i.href));
-  const main = keep(MAIN_NAV.filter((i) => !i.signedIn || signedIn));
+  const main = keep(useMainNav().filter((i) => !i.signedIn || signedIn));
   const you = keep(admin ? [...EXTRA_NAV, ADMIN_NAV] : EXTRA_NAV);
   return (
     <aside

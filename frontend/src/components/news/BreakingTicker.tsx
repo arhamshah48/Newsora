@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import { scopeKey, useScope } from "@/lib/profile";
 import TimeAgo from "@/components/ui/TimeAgo";
+import { useFeature } from "@/lib/useFeatures";
 
 const DISMISS_KEY = "wnp.breakingDismissed";
 
@@ -15,7 +16,12 @@ const DISMISS_KEY = "wnp.breakingDismissed";
  * Shows only stories the backend classified as BREAKING (several independent publishers within a
  * short window on a consequential event). When there are none, it says so instead of filling space.
  */
+/** Off with the Breaking News switch. */
 export default function BreakingTicker() {
+  return useFeature("breaking") ? <Ticker /> : null;
+}
+
+function Ticker() {
   const { prefs, update } = usePrefs();
   const scope = useScope();
   const { data } = useQuery({
