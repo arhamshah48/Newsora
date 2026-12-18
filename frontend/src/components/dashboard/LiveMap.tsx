@@ -269,7 +269,7 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       const b = new maplibregl.LngLatBounds([o.lon, o.lat], [o.lon, o.lat]).extend([i.lon, i.lat]);
       for (const c of coords) b.extend(c);
       const view = map.getBounds();
-      if (fit === "force" || !view.contains([o.lon, o.lat]) || !view.contains([i.lon, i.lat])) {
+      if (fit === "force" || !view.contains(b.getNorthEast()) || !view.contains(b.getSouthWest())) {
         map.fitBounds(b, { padding: { top: 140, bottom: 60, left: 60, right: 60 }, maxZoom: 15, duration: 800 });
       }
     }
@@ -292,7 +292,7 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       const popup = popupRef.current;
       if (!popup || openRef.current?.i.id !== i.id || !drives.some(Boolean)) return;
       popup.setDOMContent(popupContent(i, distanceLines(i, drives), locate));
-      drawDistance(i, false, drives[0]);
+      drawDistance(i, true, drives[0]); // refits only if the road route runs off screen
     });
   };
 
