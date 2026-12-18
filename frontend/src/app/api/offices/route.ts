@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { BadRequest, handler, json } from "@/server/http";
 import { createOffices, listOffices, MAX_OFFICES, OfficeInput } from "@/server/offices";
 import { guard } from "./guard";
+import { logActivity } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -18,5 +19,6 @@ export const POST = handler(async (req: NextRequest) => {
   if (!parsed.success) throw new BadRequest("Invalid location");
   const created = await createOffices(user.id, [parsed.data]);
   if (!created) throw new BadRequest(`You can save up to ${MAX_OFFICES} locations`);
+  await logActivity(user, "location_saved", created[0].name);
   return json(created[0], { status: 201 });
 });

@@ -3,6 +3,7 @@ import { handler, json } from "@/server/http";
 import { authConfigured, LIMIT_MINUTES, recordAttempt, sameOrigin, siteOrigin, supabase, throttled, tooMany } from "@/server/auth";
 import { authMessage, Email } from "@/server/authFlows";
 import { z } from "zod";
+import { logActivity } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -14,6 +15,7 @@ export const POST = handler(async (req: NextRequest) => {
   const parsed = z.object({ email: Email }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "Enter a valid email address." }, { status: 400 });
   await recordAttempt(req, "reset");
+  await logActivity({ email: parsed.data.email }, "password_reset_requested");
   const { error } = await (await supabase()).auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${siteOrigin(req)}/auth/callback?next=/account/password`,
   });

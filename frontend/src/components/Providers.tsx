@@ -1,12 +1,12 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
 import AlertNotifier from "@/components/dashboard/AlertNotifier";
 import { applyTheme } from "@/lib/themes";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import GlobeLoader from "@/components/brand/GlobeLoader";
 import { useProfile } from "@/lib/profile";
 
@@ -74,6 +74,19 @@ function ProfileGate() {
   if (profile.isPending || (missing && !open)) return <GlobeLoader full label="Loading your news" />;
   return null;
 }
+/** Reports each page opened, for the admin's activity log. */
+function PageViews() {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const q = search.toString();
+  useEffect(() => {
+    const path = (pathname + (q ? `?${q}` : "")).slice(0, 300);
+    void fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }), keepalive: true })
+      .catch(() => undefined);
+  }, [pathname, q]);
+  return null;
+}
+
 const OPEN_PATHS = ["/welcome", "/about", "/settings", "/account"];
 
 export default function Providers({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
@@ -92,6 +105,7 @@ export default function Providers({ children, signedIn }: { children: ReactNode;
       <ThemeSync />
       {signedIn ? <>
         <ProfileGate />
+        <Suspense fallback={null}><PageViews /></Suspense>
         <AlertNotifier />
         <LiveUpdates>{children}</LiveUpdates>
       </> : children}

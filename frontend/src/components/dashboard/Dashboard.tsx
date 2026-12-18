@@ -12,6 +12,7 @@ import { usePrefs } from "@/lib/storage";
 import { useProfile, useScope } from "@/lib/profile";
 import { countryList } from "@/lib/format";
 import { disablePush, enablePush, pushActive } from "@/lib/push";
+import { useFeature } from "@/lib/useFeatures";
 import TimeAgo from "@/components/ui/TimeAgo";
 import { KINDS, WEATHER_TIERS } from "./kinds";
 import { IncidentRow, fmtKm } from "./IncidentRow";
@@ -97,6 +98,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
   alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void;
   offices: Office[]; onOffice: (o: Office) => void; fresh: Set<string>; kinds: KindState; setKinds: (k: KindState) => void;
 }) {
+  const alertsOn = useFeature("alerts");
   const { settings, update } = useAlertSettings();
   const notifyOn = settings.notify && typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted";
   const counts = useMemo(() => countKinds(alerts, (a) => a.incident.kind), [alerts]);
@@ -131,7 +133,7 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
               <option value={3}>Moderate and up</option><option value={4}>Severe only</option>
             </select>
           </label>
-          <NotifyToggle />
+          {alertsOn && <NotifyToggle />}
         </div>
         {notifyOn && (
           <label className="flex items-center gap-2 text-xs text-muted">
@@ -237,6 +239,9 @@ export default function Dashboard() {
   const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
   const { signedIn } = useAuth();
   const { offices } = useOffices();
+  const locationsOn = useFeature("locations");
+  const searchOn = useFeature("address_search");
+  const newsOn = useFeature("news");
   const [kinds, setKinds] = useState<KindState>(ALL_KINDS);
   const [officeId, setOfficeId] = useState<string | null>(null);
   const [officeRange, setOfficeRange] = useState(25);
@@ -309,7 +314,7 @@ export default function Dashboard() {
   const changeRange = (km: number) => { setOfficeRange(km); if (office) openOffice(office, km); };
   const pickTab = (t: Tab) => { setTab(t); setOfficeId(null); };
   // Alerts and locations are signed-in features; everyone else sees the incident list only.
-  const view: Tab = signedIn ? tab : "incidents";
+  const view: Tab = signedIn && locationsOn ? tab : "incidents";
   // "Open on map" from the daily briefing links here with ?location=<id> (formerly ?office=); open that location's view once offices load.
   const linked = useRef(false);
   useEffect(() => {
@@ -325,7 +330,7 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offices]);
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
-  const tabs = (signedIn
+  const tabs = (signedIn && locationsOn
     ? [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Locations", offices.length]]
     : [["incidents", "Incidents", visible.length]]) as [Tab, string, number][];
   // One underline that slides between tabs; re-measured when the counts change the tab widths.
@@ -355,7 +360,7 @@ export default function Dashboard() {
         )}
         <div className="absolute inset-x-0 top-0 z-10 md:pointer-events-none">
         <div className="relative z-20 bg-surface/95 px-3 pt-2 backdrop-blur md:bg-transparent md:px-3 md:pt-3 md:backdrop-blur-none">
-          <MapSearch place={place} nearby={placeNearby} onPlace={setPlace} />
+          {searchOn && <MapSearch place={place} nearby={placeNearby} onPlace={setPlace} />}
         </div>
         <div className="relative">
         <div role="toolbar" aria-label="Map filters"
@@ -448,10 +453,10 @@ export default function Dashboard() {
                                                 onFocusOffice={focusOffice} onOpenOffice={(o) => openOffice(o)} alertCounts={alertCounts} />}
           </>}
           <div className="mt-6 space-y-3 border-t border-line pt-4">
-            <Link href="/news" className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
+            {newsOn && <Link href="/news" className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
               <span className="inline-flex items-center gap-2"><Newspaper className="h-4 w-4 text-accent" /> Today&apos;s headlines</span>
               <ChevronRight className="h-4 w-4 text-faint" />
-            </Link>
+            </Link>}
             <p className="text-[11px] leading-relaxed text-faint">
               Sources: Toronto Police Service calls for service (initial reports, unconfirmed), Environment Canada weather alerts,
               road closures from the City of Toronto, Region of Waterloo, Cambridge, Brampton and DriveBC, Hydro-Québec power outages, USGS and GDACS. Police calls cover Toronto only.

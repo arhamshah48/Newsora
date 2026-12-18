@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { BadRequest, handler, json } from "@/server/http";
 import { sql } from "@/server/db";
 import { requireUser } from "@/server/auth";
+import { logActivity } from "@/server/entitlements";
 import { byIso } from "@/server/geo";
 import { CountriesInput, coverage, profileCountries, saveCountries } from "@/server/profile";
 export const dynamic = "force-dynamic";
@@ -26,5 +27,6 @@ export const PUT = handler(async (req: NextRequest) => {
   if (!parsed.data.countries.length) throw new BadRequest("Choose at least one country");
   const countries = await saveCountries(sql(), user.id, parsed.data.countries);
   const places = countries.map(byIso).filter((c) => c != null).map((c) => ({ iso2: c.iso2, lat: c.lat, lon: c.lon }));
+  await logActivity(user, "countries_changed", countries.join(", "));
   return json({ countries, places });
 });

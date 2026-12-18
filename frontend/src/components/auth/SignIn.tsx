@@ -172,6 +172,7 @@ const NOTICES: Record<string, string> = {
   expired: "That link has expired or was already used. Ask for a new one below.",
   failed: "We couldn't finish signing you in. Try again.",
   unavailable: "Accounts aren't set up on this site yet.",
+  closed: "New accounts are closed for now.",
 };
 
 /** The /signin page body: sign in, then go back to where the person came from (a same-site path only). */

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { handler, json } from "@/server/http";
 import { authConfigured, LIMIT_MINUTES, recordAttempt, sameOrigin, supabase, throttled, tooMany } from "@/server/auth";
 import { authMessage, Credentials } from "@/server/authFlows";
+import { logActivity } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -14,8 +15,12 @@ export const POST = handler(async (req: NextRequest) => {
   const { data, error } = await (await supabase()).auth.signInWithPassword(parsed.data);
   if (error || !data.user) {
     const m = authMessage(error);
-    if (m.status === 401) await recordAttempt(req, "signin");
+    if (m.status === 401) {
+      await recordAttempt(req, "signin");
+      await logActivity({ email: parsed.data.email }, "signin_failed");
+    }
     return json({ error: m.error }, { status: m.status });
   }
+  await logActivity({ id: data.user.id, email: data.user.email }, "signin", "email and password");
   return json({ user: { email: data.user.email ?? null } });
 });

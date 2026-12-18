@@ -712,6 +712,7 @@ async function archive(db: Sql) {
            and not exists (select 1 from article a where a.story_cluster_id = c.id)`;
   await db`delete from ingestion_run where started_at < ${ago(30 * 24 * HOUR)}`;
   await db`delete from incident where not active and last_seen < ${ago(7 * 24 * HOUR)}`;
+  await db`delete from activity where at < ${ago(90 * 24 * HOUR)}`; // the admin activity log keeps 90 days
 }
 
 // ---------------------------------------------------------------- run

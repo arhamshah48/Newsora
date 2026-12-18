@@ -4,6 +4,7 @@ import { BadRequest, handler, json } from "@/server/http";
 import { sql } from "@/server/db";
 import { PushSubscriptionInput, removeSubscription, saveSubscription, vapidKeys } from "@/server/push";
 import { guard } from "../offices/guard";
+import { logActivity } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -23,6 +24,7 @@ export const POST = handler(async (req: NextRequest) => {
   const parsed = PushSubscriptionInput.safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new BadRequest("Invalid push subscription");
   await saveSubscription(sql(), user.id, parsed.data);
+  await logActivity(user, "alerts_on");
   return json({ ok: true }, { status: 201 });
 });
 
@@ -33,5 +35,6 @@ export const DELETE = handler(async (req: NextRequest) => {
   const parsed = z.object({ endpoint: z.string().url().max(1000) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new BadRequest("Invalid push subscription");
   await removeSubscription(sql(), user.id, parsed.data.endpoint);
+  await logActivity(user, "alerts_off");
   return json({ ok: true });
 });

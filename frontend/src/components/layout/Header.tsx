@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
+import { useLinkOn } from "@/lib/useFeatures";
 import { RefreshCw, Search, Settings } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePrefs } from "@/lib/storage";
@@ -73,6 +74,7 @@ const PRIMARY = [
 
 export default function Header() {
   const router = useRouter();
+  const linkOn = useLinkOn();
   const pathname = usePathname();
   const [q, setQ] = useState("");
   const [today, setToday] = useState("");
@@ -115,7 +117,7 @@ export default function Header() {
         </div>
       </div>
       <nav aria-label="Sections" className="hidden h-10 items-stretch gap-5 overflow-x-auto px-4 scrollbar-none md:flex md:px-6 lg:hidden">
-        {PRIMARY.map((n) => {
+        {PRIMARY.filter((n) => linkOn(n.href)).map((n) => {
           const on = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}

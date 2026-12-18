@@ -46,7 +46,10 @@ const seenStore = createStore<Record<string, number>>("wnp.alertsSeen.v1", {}, (
 
 export const newOfficeId = () => `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-export interface AuthState { configured: boolean; google: boolean; user: { email: string | null } | null }
+export interface AuthState {
+  configured: boolean; google: boolean;
+  user: { email: string | null; admin?: boolean; features?: Record<string, boolean> | null } | null;
+}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -103,9 +106,10 @@ const officeBody = (o: Partial<Office>) => JSON.stringify({
  */
 export function useOffices() {
   const qc = useQueryClient();
-  const { signedIn } = useAuth();
+  const { signedIn, user } = useAuth();
+  const allowed = signedIn && user?.features?.locations !== false; // an admin can switch saved locations off
   const local = useSyncExternalStore(officeStore.subscribe, officeStore.read, officeStore.serverSnapshot);
-  const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: signedIn, staleTime: 60_000 });
+  const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: allowed, staleTime: 60_000 });
   const refresh = () => qc.invalidateQueries({ queryKey: ["offices"] });
 
   if (signedIn) {

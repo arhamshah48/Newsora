@@ -1,6 +1,6 @@
 import {
   Home, Zap, Globe2, TrendingUp, Landmark, Briefcase, Cpu, Bot, ShieldCheck, FlaskConical,
-  HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth, Radar, Mail,
+  HeartPulse, Trophy, Clapperboard, Leaf, Plane, Coffee, GraduationCap, Bookmark, Settings, MapPin, Earth, Radar, Mail, UserCog,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -49,3 +49,6 @@ export const EXTRA_NAV: NavItem[] = [
   { href: "/saved", label: "Saved Stories", icon: Bookmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+/** Shown only to admins. */
+export const ADMIN_NAV: NavItem = { href: "/admin", label: "Admin", icon: UserCog };

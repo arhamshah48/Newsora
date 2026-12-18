@@ -129,8 +129,9 @@ export default async function AboutPage() {
         <Section title="Your account and privacy" color={KINDS[5].color}>
           Reading Newsora needs a free account. We keep your email address, the countries you follow, your saved locations and, if you turn
           on background alerts, your browser&apos;s alert subscription. Sign-in runs on Supabase, which also hosts our database. You can
-          delete your account in Settings at any time, and everything saved with it goes too. There are no ads or trackers, and other
-          preferences stay in your browser.
+          delete your account in Settings at any time, and everything saved with it goes too. To keep the service running safely, the site&apos;s
+          admin can see an activity log for each account (sign-ins, pages opened and changes to settings, kept for 90 days) and can switch
+          features on or off. There are no ads or trackers, and other preferences stay in your browser.
         </Section>
       </div>
     </div>

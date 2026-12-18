@@ -3,6 +3,7 @@ import { z } from "zod";
 import { handler, json } from "@/server/http";
 import { requireUser, supabase } from "@/server/auth";
 import { authMessage, Password } from "@/server/authFlows";
+import { logActivity } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -17,5 +18,6 @@ export const POST = handler(async (req: NextRequest) => {
     const m = authMessage(error);
     return json({ error: m.error }, { status: m.status });
   }
+  await logActivity(user, "password_changed");
   return json({ ok: true });
 });

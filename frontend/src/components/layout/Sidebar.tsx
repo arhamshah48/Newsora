@@ -8,7 +8,8 @@ import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
 import { useAuth } from "@/lib/officeStore";
 import { flag } from "@/lib/format";
-import { CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV, type NavItem as Item } from "./nav";
+import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, MAIN_NAV, REGION_NAV, type NavItem as Item } from "./nav";
+import { useIsAdmin, useLinkOn } from "@/lib/useFeatures";
 
 function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
   return (
@@ -49,7 +50,11 @@ export default function Sidebar() {
   const { prefs, update } = usePrefs();
   const collapsed = prefs.sidebarCollapsed;
   const { configured, signedIn, logout } = useAuth();
-  const main = MAIN_NAV.filter((i) => !i.signedIn || signedIn);
+  const on = useLinkOn();
+  const admin = useIsAdmin();
+  const keep = (items: Item[]) => items.filter((i) => on(i.href));
+  const main = keep(MAIN_NAV.filter((i) => !i.signedIn || signedIn));
+  const you = keep(admin ? [...EXTRA_NAV, ADMIN_NAV] : EXTRA_NAV);
   return (
     <aside
       className={clsx(
@@ -68,9 +73,9 @@ export default function Sidebar() {
       </div>
       <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pb-4">
         <NavGroup items={main} collapsed={collapsed} path={path} />
-        <NavGroup title="Categories" items={CATEGORY_NAV} collapsed={collapsed} path={path} />
-        <NavGroup title="Regions" items={REGION_NAV} collapsed={collapsed} path={path} />
-        <NavGroup title="You" items={EXTRA_NAV} collapsed={collapsed} path={path} />
+        <NavGroup title="Categories" items={keep(CATEGORY_NAV)} collapsed={collapsed} path={path} />
+        <NavGroup title="Regions" items={keep(REGION_NAV)} collapsed={collapsed} path={path} />
+        <NavGroup title="You" items={you} collapsed={collapsed} path={path} />
       </nav>
       {configured && (
         <div className="border-t border-line px-2 py-2">

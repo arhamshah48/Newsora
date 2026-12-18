@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { authConfigured, siteOrigin, supabase } from "@/server/auth";
 import { safeNext } from "@/server/authFlows";
+import { logActivity, signupsOpen } from "@/server/entitlements";
+import type { User } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -23,20 +25,35 @@ export async function GET(req: NextRequest) {
   const code = p.get("code");
   const tokenHash = p.get("token_hash");
   const type = p.get("type") as EmailOtpType | null;
+  let user: User | null = null;
+  let how = "";
   try {
     if (code && /^[\w-]{8,200}$/.test(code)) {
-      const { error } = await sb.auth.exchangeCodeForSession(code);
+      const { data, error } = await sb.auth.exchangeCodeForSession(code);
+      user = data?.user ?? null;
+      how = user?.app_metadata?.provider === "google" ? "Google" : "an email link";
       // A confirmation link opened in a different browser can't finish the sign-in here, but the address is
       // confirmed by then: say so, and ask the person to sign in.
       if (error) return fail(next === "/account/password" ? "expired" : "confirmed");
     } else if (tokenHash && type && OTP_TYPES.includes(type) && /^[\w-]{8,200}$/.test(tokenHash)) {
-      const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type });
+      const { data, error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type });
+      user = data?.user ?? null;
+      how = type === "recovery" ? "a password-reset link" : "an email link";
       if (error) return fail("expired");
     } else {
       return fail("failed");
     }
   } catch {
     return fail("failed");
+  }
+  if (user) {
+    // A brand-new Google account while new accounts are closed: undo the sign-in.
+    const isNew = Date.now() - new Date(user.created_at).getTime() < 5 * 60_000;
+    if (isNew && how === "Google" && !(await signupsOpen())) {
+      await sb.auth.signOut({ scope: "local" }).catch(() => undefined);
+      return fail("closed");
+    }
+    await logActivity({ id: user.id, email: user.email }, isNew && how === "Google" ? "signup" : "signin", how);
   }
   return NextResponse.redirect(new URL(next, origin), { status: 303 });
 }

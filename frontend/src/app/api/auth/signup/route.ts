@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { handler, json } from "@/server/http";
 import { authConfigured, LIMIT_MINUTES, recordAttempt, sameOrigin, siteOrigin, supabase, throttled, tooMany } from "@/server/auth";
 import { authMessage, NewAccount } from "@/server/authFlows";
+import { logActivity, signupsOpen } from "@/server/entitlements";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ export const POST = handler(async (req: NextRequest) => {
     const pw = parsed.error.issues.find((i) => i.path[0] === "password");
     return json({ error: pw ? pw.message : "Enter a valid email address." }, { status: 400 });
   }
+  if (!(await signupsOpen())) return json({ error: "New accounts are closed for now." }, { status: 403 });
   await recordAttempt(req, "signup");
   const { data, error } = await (await supabase()).auth.signUp({
     ...parsed.data, options: { emailRedirectTo: `${siteOrigin(req)}/auth/callback?next=/` },
@@ -27,6 +29,7 @@ export const POST = handler(async (req: NextRequest) => {
     if (m.status === 503) console.error("Sign-up email failed", error.code ?? error.message);
     return json({ error: m.error }, { status: m.status });
   }
+  await logActivity({ id: data.user?.id, email: parsed.data.email }, "signup");
   // With email confirmation turned off, Supabase signs the person in straight away.
   if (data.session) return json({ signedIn: true, user: { email: data.user?.email ?? null } }, { status: 201 });
   return json({ signedIn: false, checkEmail: true }, { status: 201 });
