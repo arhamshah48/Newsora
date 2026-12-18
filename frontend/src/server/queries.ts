@@ -104,10 +104,14 @@ function filters(db: Sql, category: string | null, countries: string[] | null) {
                          or a.source_id in (select id from news_source where country = any(${countries}::text[])))` : db``}`;
 }
 
-/** Stories with at least one article about these countries or from their own publishers. */
+/**
+ * Stories about these countries. A story without a country of its own counts when one of these countries' own
+ * publishers covers it; a story placed in another country does not, however widely it is covered.
+ */
 function clusterIn(db: Sql, countries: string[] | null) {
-  return countries ? db`and exists (select 1 from article a where a.story_cluster_id = c.id and not a.archived
-      and (a.country = any(${countries}::text[]) or a.source_id in (select id from news_source where country = any(${countries}::text[]))))` : db``;
+  return countries ? db`and (c.country = any(${countries}::text[]) or (c.country is null and exists (
+      select 1 from article a where a.story_cluster_id = c.id and not a.archived
+        and a.source_id in (select id from news_source where country = any(${countries}::text[])))))` : db``;
 }
 
 /** Sources' standing in their own country (audience reach and trust), as a small ranking bonus. */
