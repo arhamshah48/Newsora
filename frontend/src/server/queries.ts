@@ -100,8 +100,8 @@ function filters(db: Sql, category: string | null, countries: string[] | null) {
   return db`
     ${category ? db`and exists (select 1 from article_category ac join category cat on cat.id = ac.category_id
                                 where ac.article_id = a.id and cat.slug = ${category})` : db``}
-    ${countries ? db`and (a.country = any(${countries}::text[])
-                         or a.source_id in (select id from news_source where country = any(${countries}::text[])))` : db``}`;
+    ${countries ? db`and (a.country = any(${countries}::text[]) or (a.country is null
+                         and a.source_id in (select id from news_source where country = any(${countries}::text[]))))` : db``}`;
 }
 
 /**
