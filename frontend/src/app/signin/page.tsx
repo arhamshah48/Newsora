@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 export default function SignInPage() {
   return (
     <div className="max-w-xl">
-      <PageHeader title="Sign in">Saved locations, location alerts and the daily briefing are available after you sign in.</PageHeader>
+      <PageHeader title="Sign in">A free account saves your locations, alerts you about incidents near them and builds your daily briefing.</PageHeader>
       <SignInPanel />
     </div>
   );

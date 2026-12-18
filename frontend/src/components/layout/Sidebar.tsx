@@ -48,8 +48,8 @@ export default function Sidebar() {
   const path = usePathname() || "/";
   const { prefs, update } = usePrefs();
   const collapsed = prefs.sidebarCollapsed;
-  const { configured, admin, logout } = useAuth();
-  const main = MAIN_NAV.filter((i) => !i.signedIn || admin);
+  const { configured, signedIn, logout } = useAuth();
+  const main = MAIN_NAV.filter((i) => !i.signedIn || signedIn);
   return (
     <aside
       className={clsx(
@@ -74,7 +74,7 @@ export default function Sidebar() {
       </nav>
       {configured && (
         <div className="border-t border-line px-2 py-2">
-          {admin ? (
+          {signedIn ? (
             <button onClick={() => logout.mutate()} title={collapsed ? "Sign out" : undefined}
                     className={clsx("flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] text-muted hover:bg-raised/60 hover:text-ink", collapsed && "justify-center px-0")}>
               <LogOut className="h-4 w-4 shrink-0 text-faint" aria-hidden />{!collapsed && "Sign out"}

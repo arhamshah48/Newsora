@@ -6,8 +6,8 @@ import { createStore } from "./storage";
 import type { Office } from "./alerts";
 
 /**
- * Saved locations (called "offices" in code and storage) are a signed-in feature: the administrator's
- * locations live on the server and follow them to any browser. Visitors who are not signed in have no
+ * Saved locations (called "offices" in code and storage) are a signed-in feature: each account's
+ * locations live on the server and follow the person to any browser. Visitors who are not signed in have no
  * locations, so the alerts, location view and daily briefing are hidden from them. Locations an older
  * version stored in this browser stay there untouched, and can be moved to the account after sign-in.
  * Alert settings always stay in the browser.
@@ -46,7 +46,7 @@ const seenStore = createStore<Record<string, number>>("wnp.alertsSeen.v1", {}, (
 
 export const newOfficeId = () => `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-export interface AuthState { configured: boolean; admin: boolean }
+export interface AuthState { configured: boolean; google: boolean; user: { email: string | null } | null }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -58,14 +58,36 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-/** Whether admin sign-in exists on this site, and whether this browser is signed in. */
+const post = <T,>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+/** Whether accounts exist on this site, which sign-in methods are on, and who is signed in. */
 export function useAuth() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["auth"], queryFn: () => call<AuthState>("/auth"), staleTime: 5 * 60_000, retry: 1 });
-  const after = (s: AuthState) => { qc.setQueryData(["auth"], s); qc.removeQueries({ queryKey: ["offices"] }); };
-  const login = useMutation({ mutationFn: (password: string) => call<AuthState>("/auth", { method: "POST", body: JSON.stringify({ password }) }), onSuccess: after });
-  const logout = useMutation({ mutationFn: () => call<AuthState>("/auth", { method: "DELETE" }), onSuccess: after });
-  return { configured: q.data?.configured ?? false, admin: q.data?.admin ?? false, loading: q.isLoading, login, logout };
+  /** After signing in or out: fetch the session again and drop anything that belonged to the previous one. */
+  const changed = async () => {
+    qc.removeQueries({ queryKey: ["offices"] });
+    await qc.invalidateQueries({ queryKey: ["auth"] });
+  };
+  const signIn = useMutation({ mutationFn: (c: { email: string; password: string }) => post<unknown>("/auth/signin", c), onSuccess: changed });
+  const signUp = useMutation({
+    mutationFn: (c: { email: string; password: string }) => post<{ signedIn: boolean; checkEmail?: boolean }>("/auth/signup", c),
+    onSuccess: (r) => { if (r.signedIn) void changed(); },
+  });
+  const google = useMutation({
+    mutationFn: (next: string) => post<{ url: string }>("/auth/google", { next }),
+    onSuccess: (r) => { window.location.assign(r.url); },
+  });
+  const reset = useMutation({ mutationFn: (email: string) => post<{ ok: boolean }>("/auth/reset", { email }) });
+  const logout = useMutation({
+    mutationFn: () => call<AuthState>("/auth", { method: "DELETE" }),
+    onSuccess: (s) => { qc.removeQueries({ queryKey: ["offices"] }); qc.setQueryData(["auth"], s); },
+  });
+  const user = q.data?.user ?? null;
+  return {
+    configured: q.data?.configured ?? false, googleOn: q.data?.google ?? false, user, signedIn: !!user, loading: q.isLoading,
+    signIn, signUp, google, reset, logout, refresh: changed,
+  };
 }
 
 const officeBody = (o: Partial<Office>) => JSON.stringify({
@@ -75,17 +97,17 @@ const officeBody = (o: Partial<Office>) => JSON.stringify({
 });
 
 /**
- * The office list in use: the admin's saved offices when signed in, otherwise this browser's.
+ * The location list in use: the signed-in account's saved locations; nobody else has any.
  * add() resolves to the stored office (with its server id when saved to the account).
  */
 export function useOffices() {
   const qc = useQueryClient();
-  const { admin } = useAuth();
+  const { signedIn } = useAuth();
   const local = useSyncExternalStore(officeStore.subscribe, officeStore.read, officeStore.serverSnapshot);
-  const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: admin, staleTime: 60_000 });
+  const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: signedIn, staleTime: 60_000 });
   const refresh = () => qc.invalidateQueries({ queryKey: ["offices"] });
 
-  if (admin) {
+  if (signedIn) {
     return {
       offices: server.data ?? [],
       source: "account" as const,

@@ -34,17 +34,25 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Settings">Preferences are stored in this browser only. Nothing is sent to our servers.</PageHeader>
+      <PageHeader title="Settings">The preferences below are stored in this browser only.</PageHeader>
       <div className="space-y-10">
         {auth.configured && (
           <section>
             <SectionHeader title="Account" />
-            <Row label={auth.admin ? "Signed in" : "Not signed in"}
-                 hint={auth.admin ? "Saved locations, location alerts and the daily briefing are on." : "Sign in for saved locations, location alerts and the daily briefing."}>
-              {auth.admin
+            <Row label={auth.signedIn ? (auth.user?.email ?? "Signed in") : "Not signed in"}
+                 hint={auth.signedIn ? "Your saved locations, alerts and daily briefing follow you to any browser you sign in on." : "Create a free account for saved locations, location alerts and the daily briefing."}>
+              {auth.signedIn
                 ? <button className="btn shrink-0" onClick={() => auth.logout.mutate()}>Sign out</button>
                 : <Link href="/signin?next=/settings" className="btn-primary shrink-0">Sign in</Link>}
             </Row>
+            {auth.signedIn && (
+              <>
+                <Row label="Password" hint="Set or change the password you sign in with by email.">
+                  <Link href="/account/password" className="btn shrink-0">Change password</Link>
+                </Row>
+                <DeleteAccount onDeleted={() => auth.refresh()} />
+              </>
+            )}
           </section>
         )}
         <section>
@@ -150,5 +158,46 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
             className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors", checked ? "bg-brand" : "bg-line")}>
       <span className={clsx("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform", checked ? "translate-x-[22px]" : "translate-x-0.5")} />
     </button>
+  );
+}
+
+/** Deletes the account and everything saved with it, after the person types DELETE. */
+function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch("/api/auth/account", {
+        method: "DELETE", credentials: "same-origin",
+        headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ confirm: text }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((body && typeof body.error === "string" && body.error) || "Couldn't delete the account");
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't delete the account");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Row label="Delete account" hint="Removes your account, saved locations and alert subscriptions for good.">
+      {!open ? (
+        <button className="btn shrink-0 text-developing" onClick={() => setOpen(true)}>Delete account</button>
+      ) : (
+        <form className="flex shrink-0 flex-col items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); if (text === "DELETE" && !busy) void run(); }}>
+          <div className="flex gap-2">
+            <input aria-label="Type DELETE to confirm" placeholder="Type DELETE" value={text} onChange={(e) => setText(e.target.value)} autoFocus
+                   className="h-8 w-32 rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-accent/60 focus:outline-none" />
+            <button type="submit" className="btn h-8 text-developing" disabled={text !== "DELETE" || busy}>Delete</button>
+            <button type="button" className="btn h-8" onClick={() => { setOpen(false); setText(""); }}>Cancel</button>
+          </div>
+          {error && <p className="text-xs text-developing" role="alert">{error}</p>}
+        </form>
+      )}
+    </Row>
   );
 }

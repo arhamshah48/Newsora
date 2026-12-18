@@ -4,7 +4,7 @@ import { z } from "zod";
 import { config } from "./config";
 import type { Sql } from "./db";
 import { incidents } from "./incidentQueries";
-import { listOffices } from "./offices";
+import { officesByUser } from "./offices";
 import { matchAlerts, SEVERITY_LABEL, type Alert } from "@/lib/alerts";
 
 /*
@@ -42,16 +42,17 @@ export const PushSubscriptionInput = z.object({
   minSeverity: z.number().int().min(1).max(4).default(3),
 });
 
-export async function saveSubscription(db: Sql, s: z.infer<typeof PushSubscriptionInput>) {
+/** Saves this browser's subscription for the account. A browser that signs in to another account moves to it. */
+export async function saveSubscription(db: Sql, userId: string, s: z.infer<typeof PushSubscriptionInput>) {
   await db`
-    insert into push_subscription (endpoint, p256dh, auth, min_severity)
-    values (${s.endpoint}, ${s.keys.p256dh}, ${s.keys.auth}, ${s.minSeverity})
-    on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth,
+    insert into push_subscription (user_id, endpoint, p256dh, auth, min_severity)
+    values (${userId}, ${s.endpoint}, ${s.keys.p256dh}, ${s.keys.auth}, ${s.minSeverity})
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
       min_severity = excluded.min_severity, failures = 0`;
 }
 
-export async function removeSubscription(db: Sql, endpoint: string) {
-  await db`delete from push_subscription where endpoint = ${endpoint}`;
+export async function removeSubscription(db: Sql, userId: string, endpoint: string) {
+  await db`delete from push_subscription where endpoint = ${endpoint} and user_id = ${userId}`;
 }
 
 const fmtKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`);
@@ -77,21 +78,27 @@ export async function sendLocationAlerts(db: Sql): Promise<number> {
     with prev as (select last_run_at from job_state where name = 'push_alerts' for update)
     update job_state set last_run_at = now() from prev where name = 'push_alerts' returning prev.last_run_at as prev`;
   if (!k || !claimed.length) return 0;
-  const subs = await db<{ id: number; endpoint: string; p256dh: string; auth: string; min_severity: number }[]>`
-    select id, endpoint, p256dh, auth, min_severity from push_subscription where failures < 6`;
+  const subs = await db<{ id: number; user_id: string; endpoint: string; p256dh: string; auth: string; min_severity: number }[]>`
+    select id, user_id, endpoint, p256dh, auth, min_severity from push_subscription where failures < 6 and user_id is not null`;
   if (!subs.length) return 0;
   // Never reach back more than six hours, even if alerts were off for a while.
   const since = Math.max(claimed[0].prev.getTime(), Date.now() - 6 * 3600_000);
-  const [feed, offices] = await Promise.all([incidents(0), listOffices()]);
-  if (!offices.length) return 0;
+  const [feed, byUser] = await Promise.all([incidents(0), officesByUser()]);
+  if (!byUser.size) return 0;
   const fresh = feed.incidents.filter((i) => i.active && Date.parse(i.firstSeen) > since);
-  // Same rule as the in-app list: police calls only when moderate or worse.
-  const alerts = matchAlerts(offices, fresh, 1).filter((a) => a.incident.kind !== "POLICE" || a.incident.severity >= 3);
-  if (!alerts.length) return 0;
+  if (!fresh.length) return 0;
+  // Each account is alerted only about its own locations. Same rule as the in-app list: police calls only when
+  // moderate or worse.
+  const alertsFor = new Map<string, Alert[]>();
+  for (const [user, offices] of byUser) {
+    const a = matchAlerts(offices, fresh, 1).filter((x) => x.incident.kind !== "POLICE" || x.incident.severity >= 3);
+    if (a.length) alertsFor.set(user, a);
+  }
+  if (!alertsFor.size) return 0;
 
   let sent = 0;
   for (const s of subs) {
-    const mine = alerts.filter((a) => a.incident.severity >= s.min_severity)
+    const mine = (alertsFor.get(s.user_id) ?? []).filter((a) => a.incident.severity >= s.min_severity)
       .sort((a, b) => b.incident.severity - a.incident.severity || a.distanceKm - b.distanceKm);
     if (!mine.length) continue;
     const batches = mine.length > 3 ? [mine] : mine.map((a) => [a]);

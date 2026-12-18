@@ -3,7 +3,7 @@ import { sql } from "./db";
 import { plainText } from "./text";
 import type { Office } from "@/lib/alerts";
 
-/** Offices saved by the signed-in administrator. Ids go to the client as "s<number>". */
+/** Locations ("offices" in code) saved by each signed-in account. Ids go to the client as "s<number>". */
 
 export const OfficeInput = z.object({
   name: z.string().trim().min(1).max(80),
@@ -22,21 +22,32 @@ const clean = (s: string | null | undefined, n: number) => (s == null ? null : p
 
 export const parseOfficeId = (id: string): number | null => (/^s\d{1,15}$/.test(id) ? Number(id.slice(1)) : null);
 
-export async function listOffices(): Promise<Office[]> {
-  return (await sql()<Row[]>`select id, name, address, city, latitude, longitude, radius_km from office order by id`).map(toOffice);
+export async function listOffices(userId: string): Promise<Office[]> {
+  return (await sql()<Row[]>`
+    select id, name, address, city, latitude, longitude, radius_km from office where user_id = ${userId} order by id`).map(toOffice);
 }
 
-export async function createOffices(items: z.infer<typeof OfficeInput>[]): Promise<Office[] | null> {
+/** Every account's locations, for push alerts: user id -> locations. */
+export async function officesByUser(): Promise<Map<string, Office[]>> {
+  const rows = await sql()<(Row & { user_id: string })[]>`
+    select id, name, address, city, latitude, longitude, radius_km, user_id from office where user_id is not null order by id`;
+  const out = new Map<string, Office[]>();
+  for (const r of rows) out.set(r.user_id, [...(out.get(r.user_id) ?? []), toOffice(r)]);
+  return out;
+}
+
+export async function createOffices(userId: string, items: z.infer<typeof OfficeInput>[]): Promise<Office[] | null> {
   const db = sql();
   return db.begin(async (tx) => {
-    await tx`lock table office in share row exclusive mode`;
-    const [{ n }] = await tx<{ n: number }[]>`select count(*)::int as n from office`;
+    // One account's inserts run one at a time, so two tabs can't push the count past the limit.
+    await tx`select pg_advisory_xact_lock(hashtextextended(${`office:${userId}`}, 0))`;
+    const [{ n }] = await tx<{ n: number }[]>`select count(*)::int as n from office where user_id = ${userId}`;
     if (n + items.length > MAX_OFFICES) return null;
     const out: Office[] = [];
     for (const o of items) {
       const [row] = await tx<Row[]>`
-        insert into office (name, address, city, latitude, longitude, radius_km)
-        values (${clean(o.name, 80) ?? "Office"}, ${clean(o.address, 200)}, ${clean(o.city, 80)}, ${o.lat}, ${o.lon}, ${o.radiusKm})
+        insert into office (user_id, name, address, city, latitude, longitude, radius_km)
+        values (${userId}, ${clean(o.name, 80) ?? "Location"}, ${clean(o.address, 200)}, ${clean(o.city, 80)}, ${o.lat}, ${o.lon}, ${o.radiusKm})
         returning id, name, address, city, latitude, longitude, radius_km`;
       out.push(toOffice(row));
     }
@@ -44,7 +55,7 @@ export async function createOffices(items: z.infer<typeof OfficeInput>[]): Promi
   }) as Promise<Office[] | null>;
 }
 
-export async function updateOffice(id: number, p: z.infer<typeof OfficePatch>): Promise<Office | null> {
+export async function updateOffice(userId: string, id: number, p: z.infer<typeof OfficePatch>): Promise<Office | null> {
   const [row] = await sql()<Row[]>`
     update office set
       name = coalesce(${p.name === undefined ? null : clean(p.name, 80)}, name),
@@ -54,12 +65,12 @@ export async function updateOffice(id: number, p: z.infer<typeof OfficePatch>): 
       longitude = coalesce(${p.lon ?? null}, longitude),
       radius_km = coalesce(${p.radiusKm ?? null}, radius_km),
       updated_at = now()
-    where id = ${id}
+    where id = ${id} and user_id = ${userId}
     returning id, name, address, city, latitude, longitude, radius_km`;
   return row ? toOffice(row) : null;
 }
 
-export async function deleteOffice(id: number): Promise<boolean> {
-  const r = await sql()`delete from office where id = ${id}`;
+export async function deleteOffice(userId: string, id: number): Promise<boolean> {
+  const r = await sql()`delete from office where id = ${id} and user_id = ${userId}`;
   return r.count > 0;
 }

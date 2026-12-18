@@ -198,7 +198,7 @@ export default function BriefingComposer() {
           <div className="text-xs text-muted">
             {q.isFetching ? "Gathering weather, news and disruptions…"
               : q.error ? <span className="text-developing">{(q.error as Error).message}</span>
-              : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} location{offices.length === 1 ? "" : "s"}{source === "account" ? " (admin account)" : " (this browser)"}</> : null}
+              : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} location{offices.length === 1 ? "" : "s"}{source === "account" ? " (your account)" : " (this browser)"}</> : null}
           </div>
         </div>
         <button className="btn press h-9 text-xs" onClick={() => q.refetch()} disabled={q.isFetching}>

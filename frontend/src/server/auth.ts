@@ -1,64 +1,68 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import type { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
+import { config } from "./config";
 import { sql } from "./db";
+import { json } from "./http";
 import { sha256 } from "./text";
 
 /*
- * Single-administrator sign-in. The password lives only in the ADMIN_PASSWORD environment variable
- * (set it in Vercel as a Sensitive variable). A signed-in browser holds an HttpOnly, SameSite=Strict
- * cookie carrying an expiry and an HMAC whose key is derived from the password, so changing the
- * password signs every browser out. Failed attempts are throttled per IP and globally in Postgres,
- * because serverless instances share no memory.
+ * User accounts, through Supabase Auth. Every call to Supabase is made here on the server: browsers only ever talk
+ * to this site. The session lives in HttpOnly, SameSite=Lax cookies that @supabase/ssr refreshes as needed (Lax so
+ * the Google and email-link redirects can complete). Requests that change anything must also come from this site's
+ * own pages (sameOrigin). Sign-in, sign-up and reset attempts are throttled per IP in Postgres, because every
+ * request reaches Supabase from this server's address, so Supabase's own per-IP limits can't tell visitors apart.
  */
 
-export const SESSION_COOKIE = "wnp_admin";
-const SESSION_DAYS = 30;
-const MIN_PASSWORD_LENGTH = 12;
-const MAX_FAILS_PER_IP = 8;       // per 15 minutes
-const MAX_FAILS_GLOBAL = 60;      // per 15 minutes, all IPs together
+export interface SessionUser { id: string; email: string | null }
 
-const password = () => process.env.ADMIN_PASSWORD ?? "";
-export const adminConfigured = () => password().length >= MIN_PASSWORD_LENGTH;
+export const authConfigured = () => !!(config.supabaseUrl && config.supabaseKey);
 
-const sessionKey = () => createHmac("sha256", "wnp-admin-session-v1").update(password(), "utf8").digest();
-const sign = (payload: string) => createHmac("sha256", sessionKey()).update(payload, "utf8").digest("base64url");
-
-function safeEqual(a: string | Buffer, b: string | Buffer): boolean {
-  const x = Buffer.isBuffer(a) ? a : Buffer.from(a, "utf8");
-  const y = Buffer.isBuffer(b) ? b : Buffer.from(b, "utf8");
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-
-/** Compares digests so the comparison takes the same time whatever the input length. */
-export function passwordMatches(candidate: string): boolean {
-  if (!adminConfigured()) return false;
-  const digest = (s: string) => createHmac("sha256", "wnp-admin-compare").update(s, "utf8").digest();
-  return safeEqual(digest(candidate), digest(password()));
-}
-
-export function isAdminSession(req: NextRequest): boolean {
-  if (!adminConfigured()) return false;
-  const value = req.cookies.get(SESSION_COOKIE)?.value ?? "";
-  const m = /^v1\.(\d{10,16})\.([A-Za-z0-9_-]{43})$/.exec(value);
-  if (!m) return false;
-  if (Number(m[1]) < Date.now()) return false;
-  return safeEqual(m[2], sign(`v1.${m[1]}`));
-}
-
-export function setSessionCookie(res: NextResponse): void {
-  const exp = Date.now() + SESSION_DAYS * 24 * 3600_000;
-  res.cookies.set(SESSION_COOKIE, `v1.${exp}.${sign(`v1.${exp}`)}`, {
-    httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", expires: new Date(exp),
+export async function supabase() {
+  const store = await cookies();
+  return createServerClient(config.supabaseUrl, config.supabaseKey, {
+    cookieOptions: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" },
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try {
+          for (const { name, value, options } of list) store.set(name, value, { ...options, httpOnly: true });
+        } catch { /* read-only context (a page render): the next API call refreshes the cookies instead */ }
+      },
+    },
+    auth: { flowType: "pkce", autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 
-export function clearSessionCookie(res: NextResponse): void {
-  res.cookies.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0 });
+/** The signed-in person, verified with Supabase (the token's signature, or Supabase itself), or null. */
+export async function currentUser(): Promise<SessionUser | null> {
+  if (!authConfigured()) return null;
+  const store = await cookies();
+  if (!store.getAll().some((c) => c.name.startsWith("sb-"))) return null; // no session cookie: skip the round trip
+  try {
+    const { data, error } = await (await supabase()).auth.getClaims();
+    const c = data?.claims;
+    if (error || !c?.sub || typeof c.sub !== "string") return null;
+    if (!/^[0-9a-f-]{36}$/i.test(c.sub)) return null;
+    return { id: c.sub, email: typeof c.email === "string" ? c.email : null };
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Requests that change state must come from this site's own pages. SameSite=Strict already keeps the
- * cookie off cross-site requests; this also rejects requests whose Origin names another site.
+ * For routes that need an account: the user, or the response to send instead. Writes must also come from this
+ * site's own pages, so another site can't drive a signed-in browser.
+ */
+export async function requireUser(req: NextRequest, write: boolean, message = "Sign in to use this"): Promise<SessionUser | Response> {
+  if (write && !sameOrigin(req)) return json({ error: "Forbidden" }, { status: 403 });
+  const user = await currentUser();
+  return user ?? json({ error: message }, { status: 401 });
+}
+
+/**
+ * Requests that change state must come from this site's own pages. This rejects requests whose Origin names
+ * another site, or that carry no Origin at all.
  */
 export function sameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get("origin");
@@ -71,22 +75,41 @@ export function sameOrigin(req: NextRequest): boolean {
   }
 }
 
+/** This site's address, for links in emails and the Google redirect (Supabase also checks it against its allow list). */
+export function siteOrigin(req: NextRequest): string {
+  return config.siteUrl || req.nextUrl.origin;
+}
+
+export type AttemptKind = "signin" | "signup" | "reset";
+const LIMITS: Record<AttemptKind, { perIp: number; global: number; minutes: number }> = {
+  signin: { perIp: 10, global: 200, minutes: 15 },   // failed sign-ins
+  signup: { perIp: 5, global: 60, minutes: 60 },     // accounts created
+  reset: { perIp: 5, global: 60, minutes: 60 },      // reset emails requested
+};
+
 const ipHash = (req: NextRequest) => {
   const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   return sha256(`wnp-login|${ip}`);
 };
 
-/** True when this IP, or everyone together, has failed too often in the last 15 minutes. */
-export async function loginThrottled(req: NextRequest): Promise<boolean> {
-  const db = sql();
-  const [r] = await db<{ ip: number; total: number }[]>`
+/** True when this IP, or everyone together, has hit the limit for this kind of attempt. */
+export async function throttled(req: NextRequest, kind: AttemptKind): Promise<boolean> {
+  const l = LIMITS[kind];
+  const [r] = await sql()<{ ip: number; total: number }[]>`
     select count(*) filter (where ip_hash = ${ipHash(req)})::int as ip, count(*)::int as total
-    from admin_login_attempt where at > now() - interval '15 minutes'`;
-  return r.ip >= MAX_FAILS_PER_IP || r.total >= MAX_FAILS_GLOBAL;
+    from admin_login_attempt where kind = ${kind} and at > now() - make_interval(mins => ${l.minutes})`;
+  return r.ip >= l.perIp || r.total >= l.global;
 }
 
-export async function recordFailedLogin(req: NextRequest): Promise<void> {
+export async function recordAttempt(req: NextRequest, kind: AttemptKind): Promise<void> {
   const db = sql();
-  await db`insert into admin_login_attempt (ip_hash) values (${ipHash(req)})`;
+  await db`insert into admin_login_attempt (ip_hash, kind) values (${ipHash(req)}, ${kind})`;
   await db`delete from admin_login_attempt where at < now() - interval '1 day'`;
 }
+
+export function tooMany(minutes: number) {
+  const r = json({ error: `Too many attempts. Try again in ${minutes} minutes.` }, { status: 429 });
+  r.headers.set("Retry-After", String(minutes * 60));
+  return r;
+}
+export const LIMIT_MINUTES = (k: AttemptKind) => LIMITS[k].minutes;

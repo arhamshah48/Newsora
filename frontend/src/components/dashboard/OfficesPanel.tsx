@@ -177,15 +177,15 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
 
 /** Signed-in status, and a one-time move of locations an older version kept in this browser. */
 function AccountBox({ localCount, importLocal }: { localCount: number; importLocal: () => Promise<void> }) {
-  const { admin, logout } = useAuth();
+  const { signedIn, user, logout } = useAuth();
   const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  if (!admin) return null;
+  if (!signedIn) return null;
   return (
     <section className="rounded-md border border-accent/30 bg-accent/5 p-3 text-xs">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
-        <span className="flex-1 font-medium text-ink">Signed in</span>
+        <span className="min-w-0 flex-1 truncate font-medium text-ink">{user?.email ? `Signed in as ${user.email}` : "Signed in"}</span>
         <button onClick={() => logout.mutate()} className="inline-flex items-center gap-1 text-muted hover:text-ink">
           <LogOut className="h-3.5 w-3.5" /> Sign out
         </button>

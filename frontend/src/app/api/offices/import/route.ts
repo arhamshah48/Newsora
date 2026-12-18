@@ -6,13 +6,13 @@ import { guard } from "../guard";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** Copies offices kept in this browser into the admin account in one step. */
+/** Copies locations kept in this browser into the signed-in account in one step. */
 export const POST = handler(async (req: NextRequest) => {
-  const denied = guard(req, true);
-  if (denied) return denied;
+  const user = await guard(req, true);
+  if (user instanceof Response) return user;
   const parsed = z.array(OfficeInput).min(1).max(MAX_OFFICES).safeParse(await req.json().catch(() => null));
-  if (!parsed.success) throw new BadRequest("Invalid offices");
-  const created = await createOffices(parsed.data);
-  if (!created) throw new BadRequest(`You can save up to ${MAX_OFFICES} offices`);
+  if (!parsed.success) throw new BadRequest("Invalid locations");
+  const created = await createOffices(user.id, parsed.data);
+  if (!created) throw new BadRequest(`You can save up to ${MAX_OFFICES} locations`);
   return json(created, { status: 201 });
 });

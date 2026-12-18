@@ -9,15 +9,15 @@ const toItem = (n: NavItem): LinkListItem => ({ href: n.href, label: n.label, ic
 
 /** The mobile "More" menu: every section, with signed-in pages and the sign-in link depending on the session. */
 export default function MoreLinks() {
-  const { configured, admin, logout } = useAuth();
+  const { configured, signedIn, logout } = useAuth();
   const you: LinkListItem[] = [...EXTRA_NAV.map(toItem), { href: "/about", label: "About & sources", icon: Info }];
   if (configured) {
-    you.push(admin
+    you.push(signedIn
       ? { key: "signout", label: "Sign out", icon: LogOut, onClick: () => logout.mutate() }
       : { href: "/signin?next=/more", label: "Sign in", icon: LogIn });
   }
   const groups: { title: string; items: LinkListItem[] }[] = [
-    { title: "Browse", items: MAIN_NAV.filter((i) => !i.signedIn || admin).map(toItem) },
+    { title: "Browse", items: MAIN_NAV.filter((i) => !i.signedIn || signedIn).map(toItem) },
     { title: "Categories", items: CATEGORY_NAV.map(toItem) },
     { title: "Regions", items: REGION_NAV.map(toItem) },
     { title: "You", items: you },

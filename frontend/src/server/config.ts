@@ -5,6 +5,11 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   cronSecret: process.env.CRON_SECRET ?? "",
   adminToken: process.env.ADMIN_TOKEN ?? "",
+  /** Supabase Auth for user accounts. The publishable key is meant to be public; it is still only used on the server. */
+  supabaseUrl: (process.env.SUPABASE_URL ?? "").replace(/\/+$/, ""),
+  supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+  /** This site's public address, used in email links and the Google redirect. Falls back to the request's own origin. */
+  siteUrl: (process.env.SITE_URL ?? "").replace(/\/+$/, ""),
   schedule: {
     highPriorityMs: num(process.env.HIGH_PRIORITY_INTERVAL_MS, 180_000),
     generalMs: num(process.env.GENERAL_INTERVAL_MS, 720_000),

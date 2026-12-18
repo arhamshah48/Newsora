@@ -233,7 +233,7 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
 export default function Dashboard() {
   const { prefs } = usePrefs();
   const theme = isDarkTheme(prefs.theme) ? "dark" : "light";
-  const { admin } = useAuth();
+  const { signedIn } = useAuth();
   const { offices } = useOffices();
   const [kinds, setKinds] = useState<KindState>(ALL_KINDS);
   const [officeId, setOfficeId] = useState<string | null>(null);
@@ -291,7 +291,7 @@ export default function Dashboard() {
   const changeRange = (km: number) => { setOfficeRange(km); if (office) openOffice(office, km); };
   const pickTab = (t: Tab) => { setTab(t); setOfficeId(null); };
   // Alerts and locations are signed-in features; everyone else sees the incident list only.
-  const view: Tab = admin ? tab : "incidents";
+  const view: Tab = signedIn ? tab : "incidents";
   // "Open on map" from the daily briefing links here with ?location=<id> (formerly ?office=); open that location's view once offices load.
   const linked = useRef(false);
   useEffect(() => {
@@ -300,30 +300,30 @@ export default function Dashboard() {
     const id = params.get("location") ?? params.get("office");
     if (!id) { linked.current = true; return; }
     const o = offices.find((x) => x.id === id);
-    if (!o) return; // offices from the admin account may still be loading
+    if (!o) return; // the account's locations may still be loading
     linked.current = true;
     openOffice(o);
     window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offices]);
   const severe = alerts.filter((a) => a.incident.severity === 4).length;
-  const tabs = (admin
+  const tabs = (signedIn
     ? [["alerts", "Alerts", shownAlerts.length], ["incidents", "Incidents", visible.length], ["offices", "Locations", offices.length]]
     : [["incidents", "Incidents", visible.length]]) as [Tab, string, number][];
   // One underline that slides between tabs; re-measured when the counts change the tab widths.
   useLayoutEffect(() => {
     const el = tabRefs.current[view];
     if (el) setIndicator({ left: el.offsetLeft + 8, width: el.offsetWidth - 16 });
-  }, [view, admin, shownAlerts.length, visible.length, offices.length]);
+  }, [view, signedIn, shownAlerts.length, visible.length, offices.length]);
   const unhealthy = (data?.sources ?? []).filter((s) => !s.healthy);
 
   return (
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
-      <h1 className="sr-only">{admin ? "Live incident map and location alerts" : "Live incident map"}</h1>
+      <h1 className="sr-only">{signedIn ? "Live incident map and location alerts" : "Live incident map"}</h1>
       <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
         <LiveMap key={theme} place={place} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
-                 pickMode={admin && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
+                 pickMode={signedIn && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />
         {kinds.WEATHER && (
           <div className="pointer-events-none absolute bottom-10 left-3 z-10 flex items-center gap-2 rounded-md border border-line/70 bg-surface/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
