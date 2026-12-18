@@ -100,7 +100,7 @@ export function featureFor(path: string): FeatureKey | null {
       return PARENT.has(k) ? k : "news";
     }
   }
-  if (is("/news", "/story", "/article", "/country", "/category", "/region",
+  if (is("/news", "/story", "/article", "/country", "/countries", "/category", "/region",
          "/api/articles", "/api/categories", "/api/countries", "/api/home", "/api/publishers",
          "/api/regions", "/api/stories", "/api/refresh", "/api/map")) return "news";
   return null;

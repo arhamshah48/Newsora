@@ -4,8 +4,8 @@ import { Info, LogIn, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/officeStore";
 import { useIsAdmin, useLinkOn } from "@/lib/useFeatures";
 import LinkList, { type LinkListItem } from "@/components/ui/LinkList";
-import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, REGION_NAV, type NavItem } from "./nav";
-import { useMainNav } from "./useMainNav";
+import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, type NavItem } from "./nav";
+import { useMainNav, useRegionNav } from "./useMainNav";
 
 const toItem = (n: NavItem): LinkListItem => ({ href: n.href, label: n.label, icon: n.icon, country: n.flag });
 
@@ -15,6 +15,7 @@ export default function MoreLinks() {
   const on = useLinkOn();
   const admin = useIsAdmin();
   const mainNav = useMainNav();
+  const regionNav = useRegionNav();
   const keep = (items: NavItem[]) => items.filter((i) => on(i.href)).map(toItem);
   const you: LinkListItem[] = [...keep(admin ? [...EXTRA_NAV, ADMIN_NAV] : EXTRA_NAV), { href: "/about", label: "About & sources", icon: Info }];
   if (configured) {
@@ -25,7 +26,7 @@ export default function MoreLinks() {
   const groups = ([
     { title: "Browse", items: keep(mainNav.filter((i) => !i.signedIn || signedIn)) },
     { title: "Categories", items: keep(CATEGORY_NAV) },
-    { title: "Regions", items: keep(REGION_NAV) },
+    { title: "Regions", items: keep(regionNav) },
     { title: "You", items: you },
   ] as { title: string; items: LinkListItem[] }[]).filter((g) => g.items.length);
   return (

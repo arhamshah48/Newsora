@@ -8,8 +8,8 @@ import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
 import { useAuth } from "@/lib/officeStore";
 import { flag } from "@/lib/format";
-import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, REGION_NAV, type NavItem as Item } from "./nav";
-import { useMainNav } from "./useMainNav";
+import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, type NavItem as Item } from "./nav";
+import { useMainNav, useRegionNav } from "./useMainNav";
 import { useIsAdmin, useLinkOn } from "@/lib/useFeatures";
 
 function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
@@ -54,6 +54,7 @@ export default function Sidebar() {
   const on = useLinkOn();
   const admin = useIsAdmin();
   const keep = (items: Item[]) => items.filter((i) => on(i.href));
+  const regions = keep(useRegionNav());
   const main = keep(useMainNav().filter((i) => !i.signedIn || signedIn));
   const you = keep(admin ? [...EXTRA_NAV, ADMIN_NAV] : EXTRA_NAV);
   return (
@@ -75,7 +76,7 @@ export default function Sidebar() {
       <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pb-4">
         <NavGroup items={main} collapsed={collapsed} path={path} />
         <NavGroup title="Categories" items={keep(CATEGORY_NAV)} collapsed={collapsed} path={path} />
-        <NavGroup title="Regions" items={keep(REGION_NAV)} collapsed={collapsed} path={path} />
+        <NavGroup title="Regions" items={regions} collapsed={collapsed} path={path} />
         <NavGroup title="You" items={you} collapsed={collapsed} path={path} />
       </nav>
       {configured && (

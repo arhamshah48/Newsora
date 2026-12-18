@@ -1,6 +1,9 @@
 "use client";
 
+import { Globe2, MapPin } from "lucide-react";
 import { useSite } from "@/lib/site";
+import { useProfile } from "@/lib/profile";
+import { countryLabel } from "@/lib/format";
 import { MAIN_NAV, type NavItem } from "./nav";
 
 /**
@@ -19,3 +22,15 @@ export function arrangeMenu(menu: { href: string; label: string }[] | null): Nav
 }
 
 export const useMainNav = () => arrangeMenu(useSite().look.menu);
+
+/**
+ * The Regions menu: the reader's own countries, then one link to every other country. Before the profile has
+ * loaded (or for an account without countries yet) it is just the link to all countries.
+ */
+export function useRegionNav(): NavItem[] {
+  const chosen = useProfile().data?.countries ?? [];
+  return [
+    ...chosen.map((iso) => ({ href: `/country/${iso.toLowerCase()}`, label: countryLabel(iso), icon: MapPin, flag: iso.toUpperCase() })),
+    { href: "/countries", label: chosen.length ? "Other countries" : "All countries", icon: Globe2 },
+  ];
+}

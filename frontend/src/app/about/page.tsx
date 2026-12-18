@@ -1,7 +1,6 @@
 import AboutHero from "@/components/about/AboutHero";
-import Route from "@/components/about/Route";
 import { KINDS } from "@/components/dashboard/kinds";
-import { MAKER, ROUTE } from "@/content/about";
+import { MAKER } from "@/content/about";
 import { sql } from "@/server/db";
 import { countryName } from "@/server/geo";
 import { flag } from "@/lib/format";
@@ -9,8 +8,6 @@ import { flag } from "@/lib/format";
 export const metadata = { title: "About Newsora", description: `Newsora is an independent project by ${MAKER.name}: live news and incidents from the people who report them.` };
 export const dynamic = "force-dynamic";
 
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-const days = (n: number) => `${WORDS[n] ?? n} day${n === 1 ? "" : "s"}`;
 
 const REACH = "#E65127"; // brand coral
 const TRUST = "#2563EB";
@@ -59,14 +56,6 @@ export default async function AboutPage() {
               </ul>
             )}
           </div>
-        </section>
-
-        <section className="mt-16" aria-labelledby="route">
-          <h2 id="route" className="headline text-3xl">The route so far</h2>
-          <p className="mt-1 text-sm text-muted">
-            From the first line of code to the site you&apos;re reading took {days(ROUTE.length)}. Each stop is one day&apos;s work.
-          </p>
-          <Route stops={ROUTE} />
         </section>
       </div>
 

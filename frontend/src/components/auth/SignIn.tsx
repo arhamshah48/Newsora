@@ -37,6 +37,7 @@ export function AuthForm({ onDone, initial = "signin" }: { onDone?: () => void; 
   const [mode, setMode] = useState<Mode>(initial);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [sentTo, setSentTo] = useState<{ kind: "confirm" | "reset"; email: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +68,7 @@ export function AuthForm({ onDone, initial = "signin" }: { onDone?: () => void; 
         await auth.reset.mutateAsync(email);
         setSentTo({ kind: "reset", email });
       } else if (mode === "signup") {
+        if (password !== confirm) { setError("The passwords don't match."); return; }
         const r = await auth.signUp.mutateAsync({ email, password });
         if (r.signedIn) onDone?.(); else setSentTo({ kind: "confirm", email });
       } else {
@@ -135,6 +137,18 @@ export function AuthForm({ onDone, initial = "signin" }: { onDone?: () => void; 
               </button>
             </div>
             {mode === "signup" && <p id="auth-password-hint" className="mt-1 text-xs text-faint">At least 8 characters.</p>}
+          </div>
+        )}
+        {mode === "signup" && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted" htmlFor="auth-confirm">Confirm password</label>
+            <input id="auth-confirm" type={show ? "text" : "password"} required maxLength={72} autoComplete="new-password"
+                   value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }} className={field}
+                   aria-invalid={confirm.length > 0 && confirm !== password}
+                   aria-describedby={confirm && confirm !== password ? "auth-confirm-hint" : undefined} />
+            {confirm.length > 0 && confirm !== password && !error && (
+              <p id="auth-confirm-hint" className="mt-1 text-xs text-developing">The passwords don&apos;t match yet.</p>
+            )}
           </div>
         )}
         {error && <p className="text-sm text-developing" role="alert">{error}</p>}

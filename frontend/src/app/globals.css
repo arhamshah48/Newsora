@@ -162,10 +162,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .about-draw > *:nth-child(4) { animation-delay: .45s; } .about-draw > *:nth-child(n+5) { animation-delay: .6s; }
 @keyframes aboutPing { 0% { transform: scale(.5); opacity: .7; } 70%, 100% { transform: scale(2.2); opacity: 0; } }
 .about-ping { transform-box: fill-box; transform-origin: center; animation: aboutPing 2.8s ease-out infinite; }
-/* The route line fills in as each day scrolls into view. */
-.route-seg { transform: scaleY(0); transform-origin: top; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
-.route-seg.is-drawn { transform: scaleY(1); }
-@media (prefers-reduced-motion: reduce) { .route-seg { transform: none; } .about-draw > * { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .about-draw > * { stroke-dashoffset: 0; } }
 .lift { transition: border-color .15s, background-color .15s; }
 .lift:hover { border-color: rgb(var(--faint) / .6); }
 
