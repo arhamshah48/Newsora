@@ -300,7 +300,9 @@ export default function Dashboard() {
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={admin && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} />
-        <div className="scrollbar-none pointer-events-none absolute inset-x-0 top-0 flex items-start gap-1.5 overflow-x-auto p-3 md:flex-wrap">
+        <div className="absolute inset-x-0 top-0 z-10 md:pointer-events-none">
+        <div role="toolbar" aria-label="Map filters"
+             className="scrollbar-none flex touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain border-b border-line/70 bg-surface/95 px-3 py-2 pr-8 backdrop-blur md:flex-wrap md:items-start md:overflow-visible md:border-0 md:bg-transparent md:p-3 md:backdrop-blur-none">
           {KINDS.map((k) => {
             const Icon = k.icon;
             return (
@@ -329,6 +331,8 @@ export default function Dashboard() {
               <Building2 className="h-3.5 w-3.5" aria-hidden /> My locations
             </button>
           )}
+        </div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent md:hidden" />
         </div>
         {office && !pickMode && (
           <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-md border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">
