@@ -52,9 +52,9 @@ export default function BreakingTicker() {
         {data.length > 0 && <span className="tabular-nums text-faint">{data.length}</span>}
       </div>
       {data.length === 0 ? (
-        <div className="flex flex-1 items-center px-3 text-xs text-muted">
-          No major breaking developments right now.
-          <Link href="/latest" className="ml-2 text-accent hover:underline">See the latest news</Link>
+        <div className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap px-3 text-xs text-muted">
+          <span className="min-w-0 truncate"><span className="sm:hidden">Nothing breaking right now.</span><span className="hidden sm:inline">No major breaking developments right now.</span></span>
+          <Link href="/latest" className="shrink-0 text-accent hover:underline">See the latest news</Link>
         </div>
       ) : (
         <div className="group relative flex-1 overflow-hidden">
