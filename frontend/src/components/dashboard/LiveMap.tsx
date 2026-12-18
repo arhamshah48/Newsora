@@ -58,6 +58,37 @@ function applyStreetColours(map: MLMap) {
 interface Origin { lat: number; lon: number; name: string; you?: boolean }
 const ROUTE = { light: "#1A73E8", dark: "#8AB4F8" };
 const fmtDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`);
+const fmtDuration = (s: number) => {
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+};
+
+/** A driving route from /api/route (openrouteservice). Answers are kept for this page visit. */
+interface Drive { meters: number; seconds: number; line: [number, number][] }
+type RouteAnswer = { available: true; route: Drive } | { available: false; reason: "off" | "busy" | "none" };
+const DRIVE_MAX_KM = 300;
+const driveCache = new Map<string, Promise<Drive | null>>();
+let drivingOff = false;
+function fetchDrive(o: Origin, i: Incident): Promise<Drive | null> {
+  // Your own position is rounded to about 100 m before it leaves the browser.
+  const p = o.you ? 1e3 : 1e4;
+  const from = `${Math.round(o.lat * p) / p},${Math.round(o.lon * p) / p}`;
+  const to = `${Math.round(i.lat * 1e4) / 1e4},${Math.round(i.lon * 1e4) / 1e4}`;
+  const key = `${from}|${to}`;
+  let hit = driveCache.get(key);
+  if (!hit) {
+    hit = fetch(`/api/route?from=${from}&to=${to}`)
+      .then((r) => (r.ok ? (r.json() as Promise<RouteAnswer>) : null))
+      .then((a) => {
+        if (a && !a.available && a.reason === "off") drivingOff = true;
+        if (!a || !a.available) { if (!a || a.reason === "busy") driveCache.delete(key); return null; }
+        return a.route;
+      })
+      .catch(() => { driveCache.delete(key); return null; });
+    driveCache.set(key, hit);
+  }
+  return hit;
+}
 export const CANADA_BOUNDS: [[number, number], [number, number]] = [[-128, 42], [-56, 57]];
 export const CANADA_VIEW = { center: [-96, 55] as [number, number], zoom: 2.8 };
 
@@ -96,7 +127,7 @@ function officeCollections(offices: Office[]) {
 }
 
 /** Popup content built with DOM APIs only: feed text is never interpreted as HTML. */
-function popupContent(i: Incident, dist: { text: string }[], onLocate?: () => void): HTMLElement {
+function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], onLocate?: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "max-w-[260px] text-xs leading-snug";
   const head = document.createElement("div");
@@ -131,7 +162,10 @@ function popupContent(i: Incident, dist: { text: string }[], onLocate?: () => vo
     if (dist.length) {
       const note = document.createElement("div");
       note.className = "text-[10.5px] text-faint";
-      note.textContent = "Straight-line distance, not driving distance.";
+      const driving = dist.some((d) => d.drive), straight = dist.some((d) => !d.drive);
+      note.textContent = driving
+        ? `Driving times from openrouteservice, without live traffic${straight ? "; others are straight-line" : ""}.`
+        : "Straight-line distance, not driving distance.";
       box.append(note);
     }
     if (onLocate) {
@@ -215,8 +249,8 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
     return out;
   };
 
-  /** Dotted line from the first origin to the incident, with the distance at its midpoint. */
-  const drawDistance = (i: Incident | null, fit: boolean | "force") => {
+  /** Dotted line from the first origin to the incident (or the driving route once known), with the distance on it. */
+  const drawDistance = (i: Incident | null, fit: boolean | "force", drive?: Drive | null) => {
     const map = mapRef.current;
     const line = map?.getSource("distance") as GeoJSONSource | undefined;
     const label = map?.getSource("distance-label") as GeoJSONSource | undefined;
@@ -224,12 +258,16 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
     const o = i ? originsFor(i)[0] : undefined;
     const d = i && o ? distanceKm(o, i) : null;
     if (!i || !o || !d || d.inside || d.km > 400) { line.setData(empty); label.setData(empty); return; }
-    line.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {},
-      geometry: { type: "LineString", coordinates: [[o.lon, o.lat], [i.lon, i.lat]] } }] });
-    label.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: { text: fmtDistance(d.km) },
-      geometry: { type: "Point", coordinates: [(o.lon + i.lon) / 2, (o.lat + i.lat) / 2] } }] });
+    const coords: [number, number][] = drive?.line.length ? drive.line : [[o.lon, o.lat], [i.lon, i.lat]];
+    const mid: [number, number] = drive?.line.length ? drive.line[Math.floor(drive.line.length / 2)] : [(o.lon + i.lon) / 2, (o.lat + i.lat) / 2];
+    line.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: { kind: drive ? "route" : "straight" },
+      geometry: { type: "LineString", coordinates: coords } }] });
+    label.setData({ type: "FeatureCollection", features: [{ type: "Feature",
+      properties: { text: drive ? `${fmtDuration(drive.seconds)} · ${fmtDistance(drive.meters / 1000)}` : fmtDistance(d.km) },
+      geometry: { type: "Point", coordinates: mid } }] });
     if (fit) {
       const b = new maplibregl.LngLatBounds([o.lon, o.lat], [o.lon, o.lat]).extend([i.lon, i.lat]);
+      for (const c of coords) b.extend(c);
       const view = map.getBounds();
       if (fit === "force" || !view.contains([o.lon, o.lat]) || !view.contains([i.lon, i.lat])) {
         map.fitBounds(b, { padding: { top: 140, bottom: 60, left: 60, right: 60 }, maxZoom: 15, duration: 800 });
@@ -237,10 +275,26 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
     }
   };
 
-  const distanceLines = (i: Incident) => originsFor(i).map((o) => {
-    const d = distanceKm(o, i);
-    return { text: d.inside ? `${o.you ? "You are" : `${o.name} is`} inside this area` : `${fmtDistance(d.km)} from ${o.name}` };
+  const distanceLines = (i: Incident, drives: (Drive | null)[] = []) => originsFor(i).map((o, k) => {
+    const d = distanceKm(o, i), r = drives[k];
+    if (d.inside) return { text: `${o.you ? "You are" : `${o.name} is`} inside this area` };
+    if (r) return { text: `${fmtDuration(r.seconds)} drive (${fmtDistance(r.meters / 1000)}) from ${o.name}`, drive: true };
+    return { text: `${fmtDistance(d.km)} from ${o.name}` };
   });
+
+  /** Ask for driving routes from each origin; when they arrive, update the open popup and the line in place. */
+  const measureDriving = (i: Incident, locate?: () => void) => {
+    if (drivingOff || isArea(i)) return;
+    const origins = originsFor(i);
+    const wanted = origins.map((o) => { const km = distanceKm(o, i).km; return km >= 0.05 && km <= DRIVE_MAX_KM; });
+    if (!wanted.some(Boolean)) return;
+    void Promise.all(origins.map((o, k) => (wanted[k] ? fetchDrive(o, i) : Promise.resolve(null)))).then((drives) => {
+      const popup = popupRef.current;
+      if (!popup || openRef.current?.i.id !== i.id || !drives.some(Boolean)) return;
+      popup.setDOMContent(popupContent(i, distanceLines(i, drives), locate));
+      drawDistance(i, false, drives[0]);
+    });
+  };
 
   const openPopup = (i: Incident, at?: [number, number], fit: boolean | "force" = true) => {
     const map = mapRef.current;
@@ -261,6 +315,7 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       cb.current.onSelect(null);
     });
     drawDistance(i, fit);
+    measureDriving(i, locate);
   };
 
   // Create the map once per theme (the parent keys this component by theme).
@@ -274,7 +329,7 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
         ? { center: [offices[0].lon, offices[0].lat] as [number, number], zoom: 10 }
         : { bounds: CANADA_BOUNDS, fitBoundsOptions: { padding: 20 } }),
       maxZoom: 17,
-      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS" },
+      attributionControl: { compact: true, customAttribution: "Data: Toronto Police Service, Environment Canada, City of Toronto, Region of Waterloo, City of Cambridge, City of Brampton, DriveBC, Hydro-Québec (CC BY-NC 4.0), USGS, GDACS · Driving routes: openrouteservice" },
       dragRotate: false,
       pitchWithRotate: false,
     });
@@ -283,7 +338,8 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
     const geo = new maplibregl.GeolocateControl({ trackUserLocation: false, showUserLocation: true, fitBoundsOptions: { maxZoom: 14 } });
     geoRef.current = geo;
     map.addControl(geo, "bottom-right");
-    // Your position stays in this browser: it is only used to measure distances on screen.
+    // Your position stays in this browser, except that a version rounded to about 100 m is sent to /api/route
+    // (and on to openrouteservice) to work out driving times when that feature is switched on.
     geo.on("geolocate", (e: GeolocationPosition) => {
       youRef.current = { lat: e.coords.latitude, lon: e.coords.longitude };
       const open = openRef.current;
@@ -345,7 +401,11 @@ export default function LiveMap({ theme, incidents, offices, originId, selectedI
       map.addLayer({ id: "distance-casing", type: "line", source: "distance", layout: { "line-cap": "round" },
         paint: { "line-color": theme === "dark" ? "#11151C" : "#FFFFFF", "line-width": 6, "line-opacity": 0.9 } });
       map.addLayer({ id: "distance-line", type: "line", source: "distance", layout: { "line-cap": "round" },
+        filter: ["!=", ["get", "kind"], "route"],
         paint: { "line-color": ROUTE[theme], "line-width": 3.5, "line-dasharray": [0.2, 2] } });
+      map.addLayer({ id: "route-line", type: "line", source: "distance", layout: { "line-cap": "round", "line-join": "round" },
+        filter: ["==", ["get", "kind"], "route"],
+        paint: { "line-color": ROUTE[theme], "line-width": 4.5, "line-opacity": 0.9 } });
       map.addLayer({ id: "distance-label", type: "symbol", source: "distance-label",
         layout: { "text-field": ["get", "text"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true },
         paint: { "text-color": ROUTE[theme], "text-halo-color": theme === "dark" ? "#11151C" : "#FFFFFF", "text-halo-width": 2.5 } });

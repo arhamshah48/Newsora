@@ -42,4 +42,9 @@ export const config = {
     newsApiCountries: (process.env.NEWSAPI_COUNTRIES ?? "us,gb,ca,in,au").split(",").map((s) => s.trim()).filter(Boolean),
   },
   rateLimitPerMinute: num(process.env.RATE_LIMIT_PER_MINUTE, 240),
+  /** openrouteservice key for driving routes on the live map (server only; optional). */
+  orsApiKey: process.env.ORS_API_KEY ?? "",
+  orsUrl: process.env.ORS_URL ?? "https://api.openrouteservice.org/v2/directions/driving-car/geojson",
+  /** Route lookups one server instance may make per minute (ORS's free key allows 40 across all of them). */
+  orsPerMinute: num(process.env.ORS_PER_MINUTE, 20),
 };
