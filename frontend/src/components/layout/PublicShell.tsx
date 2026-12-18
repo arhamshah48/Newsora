@@ -1,10 +1,18 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { LogoMark, Wordmark } from "@/components/ui/Logo";
 import { BRAND } from "@/lib/brand";
 
-/** The frame for signed-out visitors: only the sign-in page and About are open, so there is no app navigation. */
+/**
+ * The frame for signed-out visitors: only the sign-in page and About are open, so there is no app navigation.
+ * The sign-in page brings its own full-screen layout (the logo reveal is its header), so it gets no frame.
+ */
 export default function PublicShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname === "/signin") return <main id="main">{children}</main>;
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 md:px-8">

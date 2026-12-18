@@ -7,6 +7,7 @@ import { usePrefs } from "@/lib/storage";
 import AlertNotifier from "@/components/dashboard/AlertNotifier";
 import { applyTheme } from "@/lib/themes";
 import { usePathname, useRouter } from "next/navigation";
+import GlobeLoader from "@/components/brand/GlobeLoader";
 import { useProfile } from "@/lib/profile";
 
 interface LiveState { connected: boolean; lastPush: number | null }
@@ -68,6 +69,9 @@ function ProfileGate() {
     if (!missing || OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return;
     router.replace(`/welcome?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [missing, pathname, router]);
+  // The loading screen: covers the app until we know whose news to show (and while sending a new account to /welcome).
+  const open = OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (profile.isPending || (missing && !open)) return <GlobeLoader full label="Loading your news" />;
   return null;
 }
 const OPEN_PATHS = ["/welcome", "/about", "/settings", "/account"];
