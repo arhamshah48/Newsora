@@ -7,18 +7,14 @@ import { useAuth } from "@/lib/officeStore";
 import { LogoMark } from "@/components/ui/Logo";
 
 type Mode = "signin" | "signup" | "reset";
-type Step = "email" | "password" | "confirm";
 
-const STEPS: Record<Mode, Step[]> = { signin: ["email", "password"], signup: ["email", "password", "confirm"], reset: ["email"] };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const HEAD: Record<Mode, [string, string]> = {
-  signin: ["Pick up where you left off", "Your countries, places and alerts are waiting."],
-  signup: ["Start your edition", "Free, with no ads. Choose your countries next."],
-  reset: ["Get back in", "We'll email you a link to set a new password."],
+  signin: ["Welcome back", "Sign in to see your news, map and alerts."],
+  signup: ["Join Newsora", "It's free. You'll pick your countries next."],
+  reset: ["Forgot your password?", "Enter your email and we'll send you a link to set a new one."],
 };
-
-const LABEL: Record<Step, string> = { email: "Your email", password: "Password", confirm: "Same password again" };
 
 /** The Newsora mark, whose signal dot sends out map-style pings once you're in. */
 function Mark({ ping }: { ping: boolean }) {
@@ -47,14 +43,10 @@ function GoogleMark() {
   );
 }
 
-/**
- * The /signin form: a sheet of paper that asks one thing at a time. A coral rule along the top fills as you go,
- * and once you're in the logo's signal dot pings like an incident on the live map. `next` is where to go after.
- */
+/** The /signin form: email, password (and confirm when joining) on one screen. `next` is where to go after. */
 export default function SignInSheet({ initial = "signin", next, notice }: { initial?: Mode; next: string; notice?: string | null }) {
   const auth = useAuth();
   const [mode, setMode] = useState<Mode>(initial);
-  const [step, setStep] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -62,76 +54,70 @@ export default function SignInSheet({ initial = "signin", next, notice }: { init
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [sent, setSent] = useState<"confirm" | "reset" | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-
-  const steps = STEPS[mode];
-  const current = steps[step];
-  useEffect(() => { input.current?.focus(); }, [step, mode]);
+  const emailRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { emailRef.current?.focus(); }, [mode]);
 
   if (auth.loading) return <div className="ed-sheet mx-auto h-[440px] w-full max-w-[420px]" aria-busy="true" />;
   if (!auth.configured) return <p className="text-sm">Accounts aren&apos;t set up on this site yet.</p>;
 
   const busy = auth.signIn.isPending || auth.signUp.isPending || auth.reset.isPending || auth.google.isPending;
-  const switchMode = (m: Mode) => { setMode(m); setStep(0); setError(null); setPassword(""); setConfirm(""); setSent(null); };
+  const switchMode = (m: Mode) => { setMode(m); setError(null); setPassword(""); setConfirm(""); setSent(null); };
   const finish = () => { setDone(true); setTimeout(() => window.location.assign(next), 900); };
-  const last = step === steps.length - 1;
 
-  const advance = async () => {
+  const submit = async () => {
     setError(null);
-    if (current === "email") {
-      if (!EMAIL.test(email.trim())) { setError("Enter a full email address, like name@example.com."); return; }
-      if (mode !== "reset") { setStep(1); return; }
-    }
-    if (current === "password" && mode === "signup") {
-      if (password.length < 8) { setError("Use at least 8 characters."); return; }
-      setStep(2); return;
-    }
-    if (current === "confirm" && confirm !== password) { setError("The passwords don't match."); return; }
+    const addr = email.trim();
+    if (!EMAIL.test(addr)) { setError("Enter a full email address, like name@example.com."); return; }
+    if (mode !== "reset" && !password) { setError("Enter your password."); return; }
+    if (mode === "signup" && password.length < 8) { setError("Use at least 8 characters for your password."); return; }
+    if (mode === "signup" && confirm !== password) { setError("The passwords don't match."); return; }
     try {
-      if (mode === "reset") { await auth.reset.mutateAsync(email.trim()); setSent("reset"); }
+      if (mode === "reset") { await auth.reset.mutateAsync(addr); setSent("reset"); }
       else if (mode === "signup") {
-        const r = await auth.signUp.mutateAsync({ email: email.trim(), password });
+        const r = await auth.signUp.mutateAsync({ email: addr, password });
         if (r.signedIn) finish(); else setSent("confirm");
-      } else { await auth.signIn.mutateAsync({ email: email.trim(), password }); setPassword(""); finish(); }
+      } else { await auth.signIn.mutateAsync({ email: addr, password }); setPassword(""); finish(); }
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't work. Try again.");
     }
   };
 
   const [title, sub] = done
-    ? ["Your edition is ready", "Opening your news…"]
-    : sent ? ["Check your inbox", sent === "confirm" ? `Open the link we sent to ${email} to finish.` : `If ${email} has an account, a reset link is on its way.`]
+    ? ["You're in", "Taking you to your news…"]
+    : sent ? ["Check your email", sent === "confirm" ? `Open the link we sent to ${email} to finish joining.` : `If ${email} has an account, a link is on its way.`]
       : HEAD[mode];
-  const filled = done || sent ? steps.length : step;
   const action = busy
-    ? (mode === "signin" ? "Signing in…" : mode === "signup" ? "Creating your account…" : "Sending…")
-    : !last ? "Continue" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link";
-  const value = { email, password, confirm }[current];
-  const setValue = { email: setEmail, password: setPassword, confirm: setConfirm }[current];
+    ? (mode === "signin" ? "Signing in…" : mode === "signup" ? "Joining…" : "Sending…")
+    : mode === "signin" ? "Sign in" : mode === "signup" ? "Join" : "Email me a link";
+  const field = "h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:border-signal focus:ring-2 focus:ring-signal/20";
+  const describedBy = error ? "auth-error" : undefined;
 
   return (
     <div className="mx-auto w-full max-w-[420px]">
-      <div className="ed-sheet relative overflow-hidden px-7 pb-7 pt-10 sm:px-9">
-        {/* Progress: one segment per question, filled in coral as each is answered. */}
-        <div className="absolute inset-x-7 top-4 flex gap-1.5 sm:inset-x-9" aria-hidden>
-          {steps.map((s, i) => (
-            <span key={s} className="h-[3px] flex-1 overflow-hidden rounded-full bg-line">
-              <span className="ed-fill block h-full bg-signal" style={{ width: i < filled ? "100%" : i === step && !sent && !done ? "18%" : "0%" }} />
-            </span>
-          ))}
+      <div className="ed-sheet px-6 pb-7 pt-6 sm:px-8">
+        {mode !== "reset" && !done && !sent && (
+          <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 rounded-lg bg-raised p-1 text-sm font-medium">
+            {(["signin", "signup"] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
+                      className={clsx("h-9 rounded-md transition-colors", mode === m ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink")}>
+                {m === "signin" ? "Sign in" : "Join"}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-3">
+          <Mark ping={done} />
+          <div aria-live="polite" className="min-w-0">
+            <h2 className="font-display text-[1.6rem] font-semibold leading-tight text-ink">{title}</h2>
+          </div>
         </div>
+        <p className="mt-2 text-[0.92rem] leading-relaxed text-muted">{sub}</p>
 
-        <Mark ping={done} />
-
-        <div aria-live="polite">
-          <h2 key={title} className="ed-rise mt-5 font-display text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.01em] text-ink">{title}</h2>
-          <p className="mt-2 text-[0.92rem] leading-relaxed text-muted">{sub}</p>
-        </div>
-
-        {notice && !done && !sent && <p className="mt-4 border-l-2 border-signal pl-3 text-sm text-ink" role="status">{notice}</p>}
+        {notice && !done && !sent && <p className="mt-4 rounded-lg bg-raised px-3 py-2 text-sm text-ink" role="status">{notice}</p>}
 
         {sent && (
-          <div className="mt-7 flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-3">
             <MailCheck className="h-5 w-5 text-signal" aria-hidden />
             <button type="button" className="text-sm font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-signal"
                     onClick={() => switchMode("signin")}>Back to sign in</button>
@@ -139,72 +125,72 @@ export default function SignInSheet({ initial = "signin", next, notice }: { init
         )}
 
         {!done && !sent && (
-          <form noValidate className="mt-7" onSubmit={(e) => { e.preventDefault(); if (!busy) void advance(); }}>
-            {/* Lets password managers pair the password with the email given on the step before. */}
-            {current !== "email" && <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />}
-            {current !== "email" && (
-              <p className="mb-4 flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate text-muted">{email}</span>
-                <button type="button" onClick={() => { setStep(0); setError(null); }}
-                        className="shrink-0 text-[13px] font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-signal">
-                  Change
-                </button>
-              </p>
-            )}
-
-            <div key={`${mode}:${current}`} className="ed-rise">
-              <div className="flex items-baseline justify-between">
-                <label htmlFor={`auth-${current}`} className="text-[13px] font-medium text-muted">{LABEL[current]}</label>
-                {mode === "signin" && current === "password" && (
-                  <button type="button" onClick={() => switchMode("reset")} className="text-[13px] text-muted hover:text-ink">Forgot it?</button>
-                )}
-              </div>
-              <div className="ed-line mt-1 flex items-center gap-2">
-                <input ref={input} id={`auth-${current}`}
-                       type={current === "email" ? "email" : show ? "text" : "password"}
-                       autoComplete={current === "email" ? "email" : mode === "signin" ? "current-password" : "new-password"}
-                       inputMode={current === "email" ? "email" : undefined} maxLength={current === "email" ? 254 : 200}
-                       value={value} onChange={(e) => { setValue(e.target.value); setError(null); }}
-                       aria-invalid={!!error} aria-describedby={error ? "auth-error" : mode === "signup" && current === "password" ? "auth-hint" : undefined}
-                       placeholder={current === "email" ? "name@example.com" : ""}
-                       className="h-12 min-w-0 flex-1 bg-transparent font-display text-[1.35rem] text-ink outline-none placeholder:text-faint" />
-                {current !== "email" && (
-                  <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}
-                          className="rounded p-1.5 text-faint hover:text-ink">
-                    {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                )}
-              </div>
-              {mode === "signup" && current === "password" && !error && <p id="auth-hint" className="mt-2 text-[13px] text-faint">At least 8 characters.</p>}
-              <p id="auth-error" role="alert" className="mt-2 min-h-[1.25rem] text-[13px] text-developing">{error}</p>
+          <form noValidate className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) void submit(); }}>
+            <div>
+              <label htmlFor="auth-email" className="mb-1.5 block text-[13px] font-medium text-ink">Email</label>
+              <input ref={emailRef} id="auth-email" type="email" autoComplete="email" inputMode="email" maxLength={254}
+                     value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                     aria-invalid={!!error} aria-describedby={describedBy} placeholder="name@example.com" className={field} />
             </div>
 
-            <button type="submit" disabled={busy} className="ed-button relative mt-3 h-12 w-full overflow-hidden rounded-xl text-[0.95rem] font-semibold">
+            {mode !== "reset" && (
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <label htmlFor="auth-password" className="text-[13px] font-medium text-ink">Password</label>
+                  {mode === "signin" && (
+                    <button type="button" onClick={() => switchMode("reset")} className="text-[13px] text-muted hover:text-ink">Forgot it?</button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input id="auth-password" type={show ? "text" : "password"} maxLength={200}
+                         autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                         value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                         aria-invalid={!!error} aria-describedby={mode === "signup" && !error ? "auth-hint" : describedBy}
+                         className={clsx(field, "pr-10")} />
+                  <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-faint hover:text-ink">
+                    {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {mode === "signup" && <p id="auth-hint" className="mt-1.5 text-[12px] text-faint">At least 8 characters.</p>}
+              </div>
+            )}
+
+            {mode === "signup" && (
+              <div>
+                <label htmlFor="auth-confirm" className="mb-1.5 block text-[13px] font-medium text-ink">Confirm password</label>
+                <input id="auth-confirm" type={show ? "text" : "password"} autoComplete="new-password" maxLength={200}
+                       value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }}
+                       aria-invalid={!!error} aria-describedby={describedBy} className={field} />
+              </div>
+            )}
+
+            {error && <p id="auth-error" role="alert" className="text-[13px] text-developing">{error}</p>}
+
+            <button type="submit" disabled={busy} className="ed-button relative h-11 w-full overflow-hidden rounded-lg text-[0.95rem] font-semibold">
               {action}
               {busy && <span className="ed-sweep absolute bottom-0 left-0 h-[3px] w-1/3 bg-signal" aria-hidden />}
             </button>
 
             {mode !== "reset" && auth.googleOn && (
               <>
-                <div className="my-5 flex items-center gap-3 text-xs text-faint" aria-hidden><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+                <div className="flex items-center gap-3 text-xs text-faint" aria-hidden><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
                 <button type="button" disabled={busy}
                         onClick={() => { setError(null); auth.google.mutate(next, { onError: (e) => setError(e.message) }); }}
-                        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-transparent text-sm font-medium text-ink transition-colors hover:bg-raised">
+                        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-line bg-transparent text-sm font-medium text-ink transition-colors hover:bg-raised">
                   <GoogleMark /> Continue with Google
                 </button>
               </>
             )}
+
+            {mode === "reset" && (
+              <p className="text-center text-sm text-muted">
+                Remembered it? <button type="button" onClick={() => switchMode("signin")} className="font-medium text-ink underline decoration-signal/60 underline-offset-4">Back to sign in</button>
+              </p>
+            )}
           </form>
         )}
       </div>
-
-      {!done && !sent && (
-        <p className="mt-6 text-center text-sm text-muted">
-          {mode === "signin" && <>New to Newsora? <button type="button" onClick={() => switchMode("signup")} className="font-medium text-ink underline decoration-signal/60 underline-offset-4">Create an account</button></>}
-          {mode === "signup" && <>Already have an account? <button type="button" onClick={() => switchMode("signin")} className="font-medium text-ink underline decoration-signal/60 underline-offset-4">Sign in</button></>}
-          {mode === "reset" && <>Remembered it? <button type="button" onClick={() => switchMode("signin")} className="font-medium text-ink underline decoration-signal/60 underline-offset-4">Back to sign in</button></>}
-        </p>
-      )}
     </div>
   );
 }

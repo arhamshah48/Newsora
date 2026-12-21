@@ -212,8 +212,6 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
   box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 1px 2px rgb(var(--ink) / .06), 0 18px 40px -12px rgb(var(--ink) / .18);
 }
 .dark .ed-sheet { box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 18px 44px -10px rgb(0 0 0 / .55); }
-.ed-line { border-bottom: 1.5px solid rgb(var(--line)); transition: border-color .2s ease; }
-.ed-line:focus-within { border-color: rgb(var(--signal)); }
 .ed-button {
   background: rgb(var(--ink)); color: rgb(var(--bg));
   box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 6px 14px -6px rgb(var(--ink) / .55);
@@ -223,16 +221,13 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .ed-button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 3px -1px rgb(var(--ink) / .5) inset; }
 .ed-button:focus-visible { outline: 2px solid rgb(var(--signal)); outline-offset: 3px; }
 .ed-button:disabled { cursor: progress; }
-.ed-fill { transition: width .5s cubic-bezier(.3,.7,.2,1); }
-.ed-rise { animation: edRise .35s cubic-bezier(.2,.7,.2,1) both; }
 .ed-sweep { animation: edSweep 1.1s ease-in-out infinite; }
 .ed-ping { animation: edPing 1.4s cubic-bezier(.2,.6,.3,1) infinite; }
 .ed-ping-late { animation-delay: .45s; }
-@keyframes edRise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes edSweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @keyframes edPing { from { transform: scale(.5); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .ed-fill, .ed-line, .ed-button { transition: none; }
-  .ed-rise, .ed-sweep, .ed-ping { animation: none; }
+  .ed-button { transition: none; }
+  .ed-sweep, .ed-ping { animation: none; }
   .ed-ping { opacity: .5; transform: scale(1.4); }
 }
