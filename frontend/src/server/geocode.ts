@@ -47,3 +47,50 @@ export async function geocode(query: string): Promise<GeocodeResult[]> {
   chain = run.catch(() => {});
   return run;
 }
+
+/*
+ * Suggestions while someone types, through Photon (photon.komoot.io): an OpenStreetMap address search built for
+ * search-as-you-type, free for fair use. Limited to Canada and the US like the full search. Results are cached for a
+ * day per query, so retyping the same text, or many people typing the same street, costs one request.
+ */
+const suggestCache = new Map<string, { at: number; results: GeocodeResult[] }>();
+
+export async function suggest(query: string): Promise<GeocodeResult[]> {
+  const key = query.toLowerCase().replace(/\s+/g, " ");
+  const hit = suggestCache.get(key);
+  if (hit && Date.now() - hit.at < 24 * 3600_000) return hit.results;
+  const url = new URL("https://photon.komoot.io/api/");
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", "8");
+  url.searchParams.set("lang", "en");
+  url.searchParams.set("bbox", "-170,18,-52,84");
+  const res = await fetch(url, {
+    headers: { "User-Agent": config.ingestion.userAgent, Accept: "application/json" },
+    signal: AbortSignal.timeout(5000), cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Address suggestions failed (${res.status})`);
+  const body = (await res.json()) as { features?: { geometry?: { coordinates?: unknown }; properties?: Record<string, unknown> }[] };
+  const results: GeocodeResult[] = [];
+  const seen = new Set<string>();
+  for (const f of Array.isArray(body?.features) ? body.features : []) {
+    const p = f.properties ?? {};
+    const cc = typeof p.countrycode === "string" ? p.countrycode.toUpperCase() : "";
+    if (cc !== "CA" && cc !== "US") continue;
+    const coords = Array.isArray(f.geometry?.coordinates) ? f.geometry!.coordinates as unknown[] : [];
+    const lon = Number(coords[0]), lat = Number(coords[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const s = (k: string) => (typeof p[k] === "string" && p[k] ? plainText(p[k] as string, 120) : null);
+    const street = s("street"), num = s("housenumber"), name = s("name");
+    const first = num && street ? `${num} ${street}` : name ?? street;
+    const city = s("city") ?? s("town") ?? s("village") ?? s("district");
+    const parts = [first, city, s("state"), s("postcode"), s("country")].filter(Boolean) as string[];
+    const label = [...new Set(parts)].join(", ").slice(0, 200);
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    results.push({ label, lat, lon, city });
+    if (results.length >= 6) break;
+  }
+  if (suggestCache.size > 2000) suggestCache.clear();
+  suggestCache.set(key, { at: Date.now(), results });
+  return results;
+}

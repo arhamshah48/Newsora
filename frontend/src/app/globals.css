@@ -297,3 +297,8 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 @media (min-width: 768px) { .filter-panel { animation: selIn .18s cubic-bezier(.2,.7,.2,1); transform-origin: top left; } }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .filter-panel { animation: none; } }
+.wnp-projection { display: flex !important; align-items: center; justify-content: center; color: #333; }
+.dark .wnp-projection { color: #e5e7eb; }
+@keyframes pinIn { from { opacity: 0; } to { opacity: 1; } }
+.pin-card { animation: pinIn .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pin-card { animation: none; } }

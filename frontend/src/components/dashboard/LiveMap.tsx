@@ -8,6 +8,7 @@ import { circleRing, distanceKm, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Globe2, Map as MapIcon } from "lucide-react";
 import { KIND, KINDS, SEVERITY, weatherTier } from "./kinds";
 import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
 
@@ -231,6 +232,51 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
   return root;
 }
 
+/*
+ * Map or globe. The choice is remembered in this browser. Switching to the globe from close in zooms out far
+ * enough to see it as a globe; MapLibre flattens it again on its own as you zoom in.
+ */
+const PROJECTION_KEY = "wnp.mapProjection";
+type Projection = "mercator" | "globe";
+const savedProjection = (): Projection => {
+  try { return localStorage.getItem(PROJECTION_KEY) === "globe" ? "globe" : "mercator"; } catch { return "mercator"; }
+};
+const iconSvg = (globe: boolean) => renderToStaticMarkup(createElement(globe ? MapIcon : Globe2, { size: 17, strokeWidth: 1.9, "aria-hidden": true }));
+
+class ProjectionControl implements maplibregl.IControl {
+  private box?: HTMLDivElement;
+  private map?: MLMap;
+  onAdd(map: MLMap) {
+    this.map = map;
+    this.box = document.createElement("div");
+    this.box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "wnp-projection";
+    btn.addEventListener("click", () => this.set(savedProjection() === "globe" ? "mercator" : "globe", true));
+    this.box.appendChild(btn);
+    this.paint();
+    return this.box;
+  }
+  onRemove() { this.box?.remove(); this.map = undefined; }
+  apply() { this.map?.setProjection({ type: savedProjection() }); this.paint(); }
+  private set(p: Projection, animate: boolean) {
+    try { localStorage.setItem(PROJECTION_KEY, p); } catch { /* storage disabled: still switch for now */ }
+    this.map?.setProjection({ type: p });
+    if (animate && p === "globe" && this.map && this.map.getZoom() > 1.8) this.map.easeTo({ zoom: 1.8, duration: 900 });
+    this.paint();
+  }
+  private paint() {
+    const btn = this.box?.querySelector("button");
+    if (!btn) return;
+    const globe = savedProjection() === "globe";
+    btn.innerHTML = iconSvg(globe);
+    btn.title = globe ? "Show as a flat map" : "Show as a globe";
+    btn.setAttribute("aria-label", btn.title);
+    btn.setAttribute("aria-pressed", String(globe));
+  }
+}
+
 export default function LiveMap({ theme, incidents, offices, originId, place, selectedId, onSelect, onOffice, pickMode, onPick, focus, fitOffices, home }: {
   theme: "dark" | "light";
   incidents: Incident[];
@@ -368,6 +414,8 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
       pitchWithRotate: false,
     });
     map.touchZoomRotate.disableRotation();
+    const projection = new ProjectionControl();
+    map.addControl(projection, "bottom-right");
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     const geo = new maplibregl.GeolocateControl({ trackUserLocation: false, showUserLocation: true, fitBoundsOptions: { maxZoom: 14 } });
     geoRef.current = geo;
@@ -384,6 +432,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     mapRef.current = map;
 
     map.on("load", () => {
+      projection.apply();
       if (theme === "light") applyStreetColours(map);
       const officeStroke = theme === "dark" ? "#F3F4F6" : "#FFFFFF";
       const officeColor = "#E65127"; // Signal coral: saved locations are the reader's own markers
