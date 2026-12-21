@@ -43,15 +43,15 @@ export async function createOffices(userId: string, items: z.infer<typeof Office
     await tx`select pg_advisory_xact_lock(hashtextextended(${`office:${userId}`}, 0))`;
     const [{ n }] = await tx<{ n: number }[]>`select count(*)::int as n from office where user_id = ${userId}`;
     if (n + items.length > MAX_OFFICES) return null;
-    const out: Office[] = [];
-    for (const o of items) {
-      const [row] = await tx<Row[]>`
-        insert into office (user_id, name, address, city, latitude, longitude, radius_km)
-        values (${userId}, ${clean(o.name, 80) ?? "Location"}, ${clean(o.address, 200)}, ${clean(o.city, 80)}, ${o.lat}, ${o.lon}, ${o.radiusKm})
-        returning id, name, address, city, latitude, longitude, radius_km`;
-      out.push(toOffice(row));
-    }
-    return out;
+    if (!items.length) return [];
+    // One multi-row insert; rows come back in insert order because ids are taken from the sequence in order.
+    const rows = await tx<Row[]>`
+      insert into office ${tx(items.map((o) => ({
+        user_id: userId, name: clean(o.name, 80) ?? "Location", address: clean(o.address, 200), city: clean(o.city, 80),
+        latitude: o.lat, longitude: o.lon, radius_km: o.radiusKm,
+      })), "user_id", "name", "address", "city", "latitude", "longitude", "radius_km")}
+      returning id, name, address, city, latitude, longitude, radius_km`;
+    return rows.sort((x, y) => Number(x.id) - Number(y.id)).map(toOffice);
   }) as Promise<Office[] | null>;
 }
 

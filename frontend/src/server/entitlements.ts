@@ -62,6 +62,33 @@ export async function entitlements(userId: string, email: string | null): Promis
   return v;
 }
 
+/** The same as `entitlements` for many people at once: one query instead of one per person. */
+export async function entitlementsMany(userIds: string[]): Promise<Map<string, Entitlements>> {
+  const out = new Map<string, Entitlements>();
+  const missing: string[] = [];
+  for (const id of new Set(userIds)) {
+    const hit = cache.get(id);
+    if (hit && Date.now() - hit.at < TTL) out.set(id, hit.v); else missing.push(id);
+  }
+  if (!missing.length) return out;
+  const [site, rows] = await Promise.all([
+    siteSettings(),
+    sql()<{ user_id: string; src: "me" | "group"; key: string; enabled: boolean }[]>`
+      select user_id, 'me' as src, key, enabled from user_feature where user_id = any(${missing}::uuid[])
+      union all
+      select m.user_id, 'group', f.key, f.enabled from group_member m join group_feature f on f.group_id = m.group_id
+      where m.user_id = any(${missing}::uuid[])`,
+  ]);
+  for (const id of missing) {
+    const own = rows.filter((r) => r.user_id === id);
+    const mine = Object.fromEntries(own.filter((r) => r.src === "me").map((r) => [r.key, r.enabled]));
+    const group = Object.fromEntries(own.filter((r) => r.src === "group").map((r) => [r.key, r.enabled]));
+    // No email here, so the admin exemption isn't applied: callers use this for alerts, not for access.
+    out.set(id, { access: mine[ACCESS] !== false, features: resolveFeatures(site, group, mine) });
+  }
+  return out;
+}
+
 /** Person beats group beats site-wide beats on; then a switch is off whenever its parent is. */
 export function resolveFeatures(site: Record<string, boolean>, group: Record<string, boolean>, mine: Record<string, boolean>): FeatureMap {
   const own = Object.fromEntries(FEATURE_KEYS.map((k) => [k, mine[k] ?? group[k] ?? site[k] ?? true])) as FeatureMap;

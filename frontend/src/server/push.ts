@@ -5,7 +5,7 @@ import { config } from "./config";
 import type { Sql } from "./db";
 import { incidents } from "./incidentQueries";
 import { officesByUser } from "./offices";
-import { entitlements } from "./entitlements";
+import { entitlementsMany, type Entitlements } from "./entitlements";
 import { layerKey } from "@/lib/features";
 import { matchAlerts, SEVERITY_LABEL, type Alert } from "@/lib/alerts";
 
@@ -101,18 +101,19 @@ export async function sendLocationAlerts(db: Sql): Promise<number> {
   // Respect the admin's switches: nothing for paused accounts or anyone with alerts or saved locations switched off,
   // and no incidents from map layers switched off for that person.
   const allowed = new Map<string, ((kind: string) => boolean) | null>();
+  let ents: Map<string, Entitlements> | null = null;
+  try { ents = await entitlementsMany([...alertsFor.keys()]); } catch { ents = null; }
   for (const user of alertsFor.keys()) {
-    try {
-      const e = await entitlements(user, null);
-      const f = e.features;
-      allowed.set(user, e.access && f.alerts !== false && f.locations !== false && f.map !== false
-        ? (kind) => f[layerKey(kind)] !== false : null);
-    } catch {
-      allowed.set(user, () => true);
-    }
+    const e = ents?.get(user);
+    if (!e) { allowed.set(user, () => true); continue; }
+    const f = e.features;
+    allowed.set(user, e.access && f.alerts !== false && f.locations !== false && f.map !== false
+      ? (kind) => f[layerKey(kind)] !== false : null);
   }
 
   let sent = 0;
+  // Bookkeeping is written once at the end rather than after every notification.
+  const delivered = new Set<number>(), failed = new Set<number>(), gone = new Set<number>();
   for (const s of subs) {
     const ok = allowed.get(s.user_id);
     if (!ok) continue;
@@ -127,15 +128,18 @@ export async function sendLocationAlerts(db: Sql): Promise<number> {
           vapidDetails: { subject: "https://whatsnewpeeps.vercel.app/", publicKey: k.publicKey, privateKey: k.privateKey },
         });
         sent++;
-        await db`update push_subscription set last_sent_at = now(), failures = 0 where id = ${s.id}`;
+        delivered.add(s.id);
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) { await db`delete from push_subscription where id = ${s.id}`; break; } // browser unsubscribed
-        await db`update push_subscription set failures = failures + 1 where id = ${s.id}`;
+        if (status === 404 || status === 410) { gone.add(s.id); break; } // browser unsubscribed
+        failed.add(s.id);
         console.error("Push notification failed", status ?? (e as Error).message);
         break;
       }
     }
   }
+  if (delivered.size) await db`update push_subscription set last_sent_at = now(), failures = 0 where id = any(${[...delivered]}::bigint[])`;
+  if (failed.size) await db`update push_subscription set failures = failures + 1 where id = any(${[...failed].filter((id) => !delivered.has(id))}::bigint[])`;
+  if (gone.size) await db`delete from push_subscription where id = any(${[...gone]}::bigint[])`;
   return sent;
 }

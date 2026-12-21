@@ -21,11 +21,11 @@ function Meta({ publisher, time, extra }: { publisher?: string | null; time?: st
 }
 
 /** Large lead story: image, headline, summary, attribution, coverage count. */
-export function FeaturedStory({ story }: { story: Story }) {
+export function FeaturedStory({ story, priority = true }: { story: Story; priority?: boolean }) {
   return (
     <article className="cat group grid gap-4 md:grid-cols-5" style={catStyle(story.category)}>
       <Link href={`/story/${story.id}`} className="cat-ring relative block overflow-hidden rounded-md md:col-span-3" tabIndex={-1}>
-        <SafeImage src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
+        <SafeImage priority={priority} src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
       </Link>
       <div className="flex flex-col gap-2 md:col-span-2">
         <div className="flex flex-wrap items-center gap-2">

@@ -115,28 +115,33 @@ export function placeKeywords(o: { city?: string | null; name: string }): string
   return out.slice(0, 4);
 }
 
-async function localNews(o: { city?: string | null; name: string; lat: number; lon: number }): Promise<BriefingLink[]> {
-  const keys = placeKeywords(o);
-  if (!keys.length) return [];
-  const pats = keys.map((k) => `%${likeEscape(k)}%`);
-  const canadaOnly = inCanada(o.lat, o.lon);
-  const rows = await sql()<{ title: string; original_url: string; publisher: string; published_at: Date }[]>`
-    select a.title, a.original_url, a.publisher, a.published_at
-    from article a join news_source s on s.id = a.source_id
-    where not a.archived and a.published_at > now() - interval '36 hours'
-      and (a.title ilike any(${pats}::text[]) or a.description ilike any(${pats}::text[]) or s.locality ilike any(${pats}::text[]))
-      and (${!canadaOnly} or s.country = 'CA' or a.country = 'CA')
-    order by (a.title ilike any(${pats}::text[])) desc, a.published_at desc
-    limit 24`;
-  const seen = new Set<string>();
-  const out: BriefingLink[] = [];
+/** Local headlines for every location in one query (a lateral join per location), not one query each. */
+async function localNewsAll(list: { city?: string | null; name: string; lat: number; lon: number }[]): Promise<BriefingLink[][]> {
+  const specs = list.map((o, i) => ({ i, pats: placeKeywords(o).map((k) => `%${likeEscape(k)}%`), ca: inCanada(o.lat, o.lon) }))
+    .filter((x) => x.pats.length);
+  const out: BriefingLink[][] = list.map(() => []);
+  if (!specs.length) return out;
+  const rows = await sql()<{ i: number; title: string; original_url: string; publisher: string; published_at: Date }[]>`
+    select o.i, r.title, r.original_url, r.publisher, r.published_at
+    from jsonb_to_recordset(${JSON.stringify(specs)}::text::jsonb) as o(i int, pats text[], ca boolean)
+    cross join lateral (
+      select a.title, a.original_url, a.publisher, a.published_at
+      from article a join news_source s on s.id = a.source_id
+      where not a.archived and a.published_at > now() - interval '36 hours'
+        and (a.title ilike any(o.pats) or a.description ilike any(o.pats) or s.locality ilike any(o.pats))
+        and (not o.ca or s.country = 'CA' or a.country = 'CA')
+      order by (a.title ilike any(o.pats)) desc, a.published_at desc
+      limit 24) r
+    order by o.i`;
+  const seen = list.map(() => new Set<string>());
   for (const r of rows) {
+    const links = out[r.i], keys = seen[r.i];
+    if (links.length >= 8) continue;
     const k = normalizeTitle(r.title);
     const url = safeHttpUrl(r.original_url);
-    if (!url || seen.has(k)) continue;
-    seen.add(k);
-    out.push({ title: r.title, publisher: r.publisher, url, publishedAt: r.published_at.toISOString() });
-    if (out.length >= 8) break;
+    if (!url || keys.has(k)) continue;
+    keys.add(k);
+    links.push({ title: r.title, publisher: r.publisher, url, publishedAt: r.published_at.toISOString() });
   }
   return out;
 }
@@ -178,13 +183,13 @@ export async function briefing(input: z.infer<typeof BriefingRequest>): Promise<
     offices.length ? incidents(0) : Promise.resolve({ incidents: [], sources: [] } as unknown as Awaited<ReturnType<typeof incidents>>),
     nationalStories("CA", 24, 10).catch(() => []),
   ]);
-  const perOffice: BriefingOffice[] = await Promise.all(offices.map(async (o) => {
-    const [weather, news] = await Promise.all([
-      weatherAt(o.lat, o.lon, placeKeywords(o)).catch((e) => { console.warn("briefing weather failed", e instanceof Error ? e.message : e); return null; }),
-      localNews(o),
-    ]);
-    return { id: o.id, weather, news, disruptions: disruptionsFor(o, feed.incidents, news) };
-  }));
+  const [weathers, newsAll] = await Promise.all([
+    Promise.all(offices.map((o) => weatherAt(o.lat, o.lon, placeKeywords(o))
+      .catch((e) => { console.warn("briefing weather failed", e instanceof Error ? e.message : e); return null; }))),
+    localNewsAll(offices),
+  ]);
+  const perOffice: BriefingOffice[] = offices.map((o, i) =>
+    ({ id: o.id, weather: weathers[i], news: newsAll[i], disruptions: disruptionsFor(o, feed.incidents, newsAll[i]) }));
   return {
     generatedAt: new Date().toISOString(),
     offices: perOffice,

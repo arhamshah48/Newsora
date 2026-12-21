@@ -22,6 +22,14 @@ export function useProfile() {
   const q = useQuery({ queryKey: ["profile"], queryFn: () => call<Profile>(), staleTime: 5 * 60_000 });
   const save = useMutation({
     mutationFn: (countries: string[]) => call<{ countries: string[]; places: Place[] }>({ method: "PUT", body: JSON.stringify({ countries }) }),
+    // Optimistic: the new countries show at once (menus, scope); restored if the server refuses.
+    onMutate: async (countries) => {
+      await qc.cancelQueries({ queryKey: ["profile"] });
+      const before = qc.getQueryData<Profile>(["profile"]);
+      qc.setQueryData<Profile>(["profile"], (p) => ({ coverage: p?.coverage ?? [], places: p?.places ?? [], countries }));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(["profile"], ctx.before); },
     onSuccess: (r) => {
       qc.setQueryData<Profile>(["profile"], (p) => ({ coverage: p?.coverage ?? [], countries: r.countries, places: r.places }));
       // Everything scoped to the old countries is out of date.

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { SwitchBoard } from "./SwitchBoard";
-import { call, GROUP_COLORS, siteValues, type Group, type Person, type SiteSetting } from "./shared";
+import { call, edit, GROUP_COLORS, optimistic, siteValues, type Group, type Overview, type Person, type SiteSetting } from "./shared";
 
 /** Groups of people who share switches: a group's setting beats the site-wide one; a person's own beats both. */
 export default function GroupsTab({ groups, site }: { groups: Group[]; site: Record<string, SiteSetting> }) {
@@ -65,8 +65,16 @@ function GroupCard({ g, site, people }: { g: Group; site: Record<string, SiteSet
   const done = () => qc.invalidateQueries({ queryKey: ["admin"] });
   const save = useMutation({ mutationFn: () => call(`groups/${g.id}`, { method: "PATCH", body: JSON.stringify({ name: name.trim(), color }) }), onSuccess: done });
   const remove = useMutation({ mutationFn: () => call(`groups/${g.id}`, { method: "DELETE" }), onSuccess: done });
-  const sw = useMutation({ mutationFn: (v: { key: string; enabled: boolean | null }) => call(`groups/${g.id}`, { method: "PUT", body: JSON.stringify(v) }), onSuccess: done });
-  const member = useMutation({ mutationFn: (v: { id: string; group: number | null }) => call(`people/${v.id}`, { method: "PUT", body: JSON.stringify({ group: v.group }) }), onSuccess: done });
+  const sw = useMutation({
+    mutationFn: (v: { key: string; enabled: boolean | null }) => call(`groups/${g.id}`, { method: "PUT", body: JSON.stringify(v) }),
+    ...optimistic<{ key: string; enabled: boolean | null }>(qc, [
+      { key: ["admin", "overview"], apply: (d: Overview, v) => edit.groupSwitch(d, g.id, v.key, v.enabled) }]),
+  });
+  const member = useMutation({
+    mutationFn: (v: { id: string; group: number | null }) => call(`people/${v.id}`, { method: "PUT", body: JSON.stringify({ group: v.group }) }),
+    ...optimistic<{ id: string; group: number | null }>(qc, [
+      { key: ["admin", "people"], apply: (d: { people: Person[] }, v) => edit.personGroup(d, v.id, v.group) }]),
+  });
   const members = people.filter((p) => p.groupId === g.id);
   const others = people.filter((p) => p.groupId !== g.id).sort((a, b) => (a.email ?? "").localeCompare(b.email ?? ""));
   const changes = Object.keys(g.features).length;

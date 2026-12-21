@@ -201,19 +201,31 @@ async function storeItems(db: Sql, source: SourceFull, items: FetchedItem[]): Pr
   return inserted.length;
 }
 
-async function upsertHazard(db: Sql, item: FetchedItem): Promise<boolean> {
-  const h = item.hazard;
-  if (!h || !Number.isFinite(h.lat) || !Number.isFinite(h.lon) || Math.abs(h.lat) > 90 || Math.abs(h.lon) > 180) return false;
-  const key = truncate(item.externalId, 290);
-  const title = plainText(item.title, 600) ?? truncate(h.label, 600);
-  const rows = await db<{ inserted: boolean }[]>`
-    insert into map_event (external_key, title, event_type, latitude, longitude, location_precision, severity, verified, source_url, event_time)
-    values (${key}, ${title}, ${h.type}, ${h.lat}, ${h.lon}, 'EXACT', ${h.severity}, true, ${safeHttpUrl(item.url)}, ${item.publishedAt})
-    on conflict (external_key) do update set title = excluded.title, event_type = excluded.event_type,
-      latitude = excluded.latitude, longitude = excluded.longitude, severity = excluded.severity,
-      source_url = excluded.source_url, event_time = excluded.event_time
-    returning (xmax = 0) as inserted`;
-  return !!rows[0]?.inserted;
+/** One multi-row upsert per source instead of one round-trip per hazard. Returns how many rows were new. */
+async function upsertHazards(db: Sql, items: FetchedItem[]): Promise<number> {
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const item of items) {
+    const h = item.hazard;
+    if (!h || !Number.isFinite(h.lat) || !Number.isFinite(h.lon) || Math.abs(h.lat) > 90 || Math.abs(h.lon) > 180) continue;
+    const key = truncate(item.externalId, 290);
+    byKey.set(key, { // last one wins, so one statement never touches the same key twice
+      external_key: key, title: plainText(item.title, 600) ?? truncate(h.label, 600), event_type: h.type,
+      latitude: h.lat, longitude: h.lon, location_precision: "EXACT", severity: h.severity, verified: true,
+      source_url: safeHttpUrl(item.url), event_time: item.publishedAt,
+    });
+  }
+  const rows = [...byKey.values()];
+  let inserted = 0;
+  for (let i = 0; i < rows.length; i += 500) {
+    const out = await db<{ inserted: boolean }[]>`
+      insert into map_event ${db(rows.slice(i, i + 500) as never, "external_key", "title", "event_type", "latitude", "longitude", "location_precision", "severity", "verified", "source_url", "event_time")}
+      on conflict (external_key) do update set title = excluded.title, event_type = excluded.event_type,
+        latitude = excluded.latitude, longitude = excluded.longitude, severity = excluded.severity,
+        source_url = excluded.source_url, event_time = excluded.event_time
+      returning (xmax = 0) as inserted`;
+    inserted += out.filter((r) => r.inserted).length;
+  }
+  return inserted;
 }
 
 // ---------------------------------------------------------------- processing & clustering
@@ -248,6 +260,8 @@ const brief = (a: { publisher: string; title: string; description: string | null
 
 interface RunCtx {
   db: Sql; sources: Map<number, SourceFull>; categoryIds: Map<string, number>; deadline: number; llmChecks: number;
+  /** Category rows gathered per batch and written once, instead of a delete + insert per article. */
+  pendingCategories?: Map<number, number[]>;
 }
 
 async function processPending(ctx: RunCtx): Promise<number> {
@@ -259,15 +273,20 @@ async function processPending(ctx: RunCtx): Promise<number> {
       where processing_state = 'NEW' order by published_at asc limit 200`;
     if (!batch.length) break;
     const touched = new Set<number>();
-    for (const a of batch) {
-      if (Date.now() >= ctx.deadline) break;
-      try {
-        touched.add(await processOne(ctx, a));
-      } catch (e) {
-        console.warn(`processing failed for article ${a.id}: ${String(e)}`);
-        await db`update article set processing_state = 'FAILED' where id = ${a.id}`;
+    ctx.pendingCategories = new Map();
+    try {
+      for (const a of batch) {
+        if (Date.now() >= ctx.deadline) break;
+        try {
+          touched.add(await processOne(ctx, a));
+        } catch (e) {
+          console.warn(`processing failed for article ${a.id}: ${String(e)}`);
+          await db`update article set processing_state = 'FAILED' where id = ${a.id}`;
+        }
+        processed++;
       }
-      processed++;
+    } finally {
+      await flushCategories(ctx);
     }
     await refreshClusters(db, [...touched]);
   }
@@ -301,10 +320,21 @@ async function processOne(ctx: RunCtx, a: PendingArticle): Promise<number> {
 }
 
 async function setCategories(ctx: RunCtx, articleId: number, slugs: Iterable<string>) {
-  const rows = [...new Set(slugs)].map((s) => ctx.categoryIds.get(s)).filter((id): id is number => id != null)
-    .map((category_id) => ({ article_id: articleId, category_id }));
-  await ctx.db`delete from article_category where article_id = ${articleId}`;
-  if (rows.length) await ctx.db`insert into article_category ${ctx.db(rows, "article_id", "category_id")} on conflict do nothing`;
+  const ids = [...new Set(slugs)].map((s) => ctx.categoryIds.get(s)).filter((id): id is number => id != null);
+  if (ctx.pendingCategories) { ctx.pendingCategories.set(articleId, ids); return; }
+  await writeCategories(ctx.db, new Map([[articleId, ids]]));
+}
+
+async function flushCategories(ctx: RunCtx) {
+  const pending = ctx.pendingCategories;
+  ctx.pendingCategories = undefined;
+  if (pending?.size) await writeCategories(ctx.db, pending);
+}
+
+async function writeCategories(db: Sql, byArticle: Map<number, number[]>) {
+  const rows = [...byArticle].flatMap(([article_id, ids]) => ids.map((category_id) => ({ article_id, category_id })));
+  await db`delete from article_category where article_id = any(${[...byArticle.keys()]})`;
+  if (rows.length) await db`insert into article_category ${db(rows, "article_id", "category_id")} on conflict do nothing`;
 }
 
 /**
@@ -319,11 +349,14 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
   let target: number | null = null;
   if (q) {
     const since = new Date(a.published_at.getTime() - config.ranking.clusterWindowHours * HOUR);
-    const candidates = await db<{ id: number; title: string; description: string | null; publisher: string; published_at: Date; story_cluster_id: number; country: string | null }[]>`
-      select id, title, description, publisher, published_at, story_cluster_id, country from article
-      where published_at > ${since} and id <> ${a.id} and story_cluster_id is not null
-        and search_tsv @@ to_tsquery('english', ${q})
-      order by ts_rank(search_tsv, to_tsquery('english', ${q})) desc limit 40`;
+    // The story's headline comes with each candidate, so the coherence check and the "story still
+    // exists" check need no extra round-trips.
+    const candidates = await db<{ id: number; title: string; description: string | null; publisher: string; published_at: Date; story_cluster_id: number; country: string | null; cluster_headline: string }[]>`
+      select a.id, a.title, a.description, a.publisher, a.published_at, a.story_cluster_id, a.country, sc.primary_headline as cluster_headline
+      from article a join story_cluster sc on sc.id = a.story_cluster_id
+      where a.published_at > ${since} and a.id <> ${a.id}
+        and a.search_tsv @@ to_tsquery('english', ${q})
+      order by ts_rank(a.search_tsv, to_tsquery('english', ${q})) desc limit 40`;
     const sig = signature(a.title, a.description, GEO_TOKENS);
     let best = 0;
     let bestRow: (typeof candidates)[number] | null = null;
@@ -331,7 +364,7 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
       const s = similarity(sig, signature(c.title, c.description, GEO_TOKENS));
       if (s > best) { best = s; bestRow = c; }
     }
-    if (bestRow && !(await coherent(db, sig, best, fields.country, bestRow))) bestRow = null;
+    if (bestRow && !coherent(sig, best, fields.country, bestRow)) bestRow = null;
     if (bestRow) {
       if (best >= config.ranking.clusterThreshold) {
         target = bestRow.story_cluster_id;
@@ -342,10 +375,7 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
       }
     }
   }
-  if (target != null) {
-    const exists = await db`select 1 from story_cluster where id = ${target}`;
-    if (exists.length) return target;
-  }
+  if (target != null) return target;
   const [row] = await db<{ id: number }[]>`
     insert into story_cluster (primary_headline, first_published_at, last_updated_at, primary_category, country, region, summary, summary_type)
     values (${a.title}, ${a.published_at}, ${a.published_at}, ${fields.primaryCategory}, ${fields.country}, ${fields.region},
@@ -359,12 +389,10 @@ async function assignCluster(ctx: RunCtx, a: PendingArticle,
  * the report must also share distinctive terms with the story's current headline, and reports centred
  * on different countries need a much stronger match.
  */
-async function coherent(db: Sql, sig: ReturnType<typeof signature>, best: number, country: string | null,
-  candidate: { story_cluster_id: number; country: string | null }): Promise<boolean> {
+function coherent(sig: ReturnType<typeof signature>, best: number, country: string | null,
+  candidate: { cluster_headline: string; country: string | null }): boolean {
   if (country && candidate.country && country !== candidate.country && best < 0.6) return false;
-  const [c] = await db<{ primary_headline: string }[]>`select primary_headline from story_cluster where id = ${candidate.story_cluster_id}`;
-  if (!c) return false;
-  return similarity(sig, signature(c.primary_headline, null, GEO_TOKENS)) > 0;
+  return similarity(sig, signature(candidate.cluster_headline, null, GEO_TOKENS)) > 0;
 }
 
 function mostCommon<T>(items: T[], f: (t: T) => string | null | undefined): string | null {
@@ -401,11 +429,19 @@ async function membersOf(db: Sql, clusterIds: number[]): Promise<Map<number, Mem
   return out;
 }
 
+let credCache: { at: number; map: Map<number, number> } | null = null;
+/** Source weights change only when an admin edits a source, so one read per minute is plenty. */
+async function credibilityMap(db: Sql): Promise<Map<number, number>> {
+  if (credCache && Date.now() - credCache.at < 60_000) return credCache.map;
+  const rows = await db<{ id: number; credibility_weight: number }[]>`select id, credibility_weight from news_source`;
+  credCache = { at: Date.now(), map: new Map(rows.map((s) => [s.id, s.credibility_weight])) };
+  return credCache.map;
+}
+
 /** Recomputes counts, dates, headline and dominant category/country of clusters from their member articles. */
 async function refreshClusters(db: Sql, ids: number[]) {
   if (!ids.length) return;
-  const credMap = new Map((await db<{ id: number; credibility_weight: number }[]>`select id, credibility_weight from news_source`)
-    .map((s) => [s.id, s.credibility_weight]));
+  const credMap = await credibilityMap(db);
   const cred = (id: number) => credMap.get(id) ?? 0.7;
   const clusters = await db<ClusterRow[]>`select * from story_cluster where id = any(${ids}::bigint[])`;
   const members = await membersOf(db, ids);
@@ -461,8 +497,7 @@ async function rerank(db: Sql) {
   const now = Date.now();
   const clusters = await db<ClusterRow[]>`select * from story_cluster where last_updated_at > ${ago(72 * HOUR)}`;
   if (!clusters.length) return;
-  const credMap = new Map((await db<{ id: number; credibility_weight: number }[]>`select id, credibility_weight from news_source`)
-    .map((s) => [s.id, s.credibility_weight]));
+  const credMap = await credibilityMap(db);
   const cred = (id: number) => credMap.get(id) ?? 0.7;
   const members = await membersOf(db, clusters.map((c) => c.id));
   const r = config.ranking;
@@ -570,10 +605,11 @@ async function applyInsight(ctx: RunCtx, c: ClusterRow, m: MemberRow[], v: Valid
   const existing = await db<{ article_id: number; slug: string }[]>`
     select ac.article_id, c.slug from article_category ac join category c on c.id = ac.category_id
     where ac.article_id = any(${m.map((a) => a.id)}::bigint[])`;
+  const cats = new Map<number, number[]>();
   for (const a of m) {
     if (v.categories.length) {
       const own = existing.filter((e) => e.article_id === a.id).map((e) => e.slug).slice(0, 1); // keep the feed's own section
-      await setCategories(ctx, a.id, [...v.categories, ...own]);
+      cats.set(a.id, [...new Set([...v.categories, ...own])].map((s) => ctx.categoryIds.get(s)).filter((id): id is number => id != null));
     }
     let aCountry = a.country, aRegion = a.region, aCountries = a.countries;
     if (!aCountry && v.countries.length) { aCountry = v.countries[0]; aRegion = navRegionOf(aCountry); }
@@ -585,6 +621,7 @@ async function applyInsight(ctx: RunCtx, c: ClusterRow, m: MemberRow[], v: Valid
         keywords = ${joinCsv([...splitCsv(a.keywords), ...v.keywords], 600)}, ai_processed = true
       where id = ${a.id}`;
   }
+  if (cats.size) await writeCategories(db, cats);
 }
 
 // ---------------------------------------------------------------- map markers
@@ -766,7 +803,7 @@ export async function runPipeline(opts: { budgetMs: number; all?: boolean; highO
         }
         const out = await fetchSource(s);
         const articles = out.items.filter((i) => !i.hazard);
-        for (const h of out.items.filter((i) => i.hazard)) if (await upsertHazard(db, h)) result.newHazards++;
+        result.newHazards += await upsertHazards(db, out.items.filter((i) => i.hazard));
         result.newArticles += await storeItems(db, s, articles);
         await recordSuccess(db, s, out.items.length, out.etag, out.lastModified);
         result.sourcesOk++;

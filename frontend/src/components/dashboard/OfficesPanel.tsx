@@ -153,16 +153,16 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
               <div className="mt-2 flex items-center justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <label className="flex items-center gap-2 text-xs text-muted">
-                    Radius <RadiusSelect value={o.radiusKm} onChange={(v) => update(o.id, { radiusKm: v })} />
+                    Radius <RadiusSelect value={o.radiusKm} onChange={(v) => update(o.id, { radiusKm: v }).catch(() => setError("Couldn't change the radius. It's back to what it was."))} />
                   </label>
                   <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                     <span className="shrink-0">Town</span>
                     <input key={`${o.id}:${o.city ?? ""}`} defaultValue={o.city ?? ""} maxLength={80} placeholder="for news"
-                           onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== (o.city ?? null)) update(o.id, { city: v }); }}
+                           onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== (o.city ?? null)) update(o.id, { city: v }).catch(() => setError("Couldn't save the city. It's back to what it was.")); }}
                            className="h-8 w-28 min-w-0 rounded-md border border-line bg-bg px-2 text-xs text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
                   </label>
                 </div>
-                <button onClick={() => { if (confirm(`Remove ${o.name}?`)) remove(o.id); }}
+                <button onClick={() => { if (confirm(`Remove ${o.name}?`)) remove(o.id).catch(() => setError(`Couldn't remove ${o.name}. It's back in the list.`)); }}
                         className="rounded p-1.5 text-faint hover:bg-raised hover:text-breaking" aria-label={`Remove ${o.name}`}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

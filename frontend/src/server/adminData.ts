@@ -18,13 +18,18 @@ export async function people(db: Sql): Promise<Person[]> {
     countries: string[] | null; overrides: Record<string, boolean> | null; last_seen: Date | null; events7d: number;
     group_id: number | null;
   }[]>`
+    -- Aggregate each related table once and join, instead of three sub-queries per person.
+    with ov as (select user_id, jsonb_object_agg(key, enabled) as overrides from user_feature group by user_id),
+         act as (select user_id, max(at) as last_seen,
+                        count(*) filter (where at > now() - interval '7 days')::int as events7d
+                 from activity where user_id is not null group by user_id)
     select u.id, u.email, u.created_at, u.last_sign_in_at, u.confirmed, u.provider, p.countries, m.group_id,
-           (select jsonb_object_agg(f.key, f.enabled) from user_feature f where f.user_id = u.id) as overrides,
-           (select max(a.at) from activity a where a.user_id = u.id) as last_seen,
-           (select count(*)::int from activity a where a.user_id = u.id and a.at > now() - interval '7 days') as events7d
+           ov.overrides, act.last_seen, coalesce(act.events7d, 0) as events7d
     from admin_people() u
     left join user_profile p on p.user_id = u.id
-    left join group_member m on m.user_id = u.id`;
+    left join group_member m on m.user_id = u.id
+    left join ov on ov.user_id = u.id
+    left join act on act.user_id = u.id`;
   return rows.map((r) => ({
     id: r.id, email: r.email, createdAt: r.created_at.toISOString(), lastSignInAt: r.last_sign_in_at?.toISOString() ?? null,
     confirmed: r.confirmed, provider: r.provider, admin: isAdminEmail(r.email), countries: r.countries ?? [],
@@ -37,10 +42,11 @@ export interface Group { id: number; name: string; color: string; members: numbe
 
 export async function groups(db: Sql): Promise<Group[]> {
   const rows = await db<{ id: number; name: string; color: string; members: number; features: Record<string, boolean> | null }[]>`
-    select g.id, g.name, g.color,
-           (select count(*)::int from group_member m where m.group_id = g.id) as members,
-           (select jsonb_object_agg(f.key, f.enabled) from group_feature f where f.group_id = g.id) as features
-    from user_group g order by g.name`;
+    with mem as (select group_id, count(*)::int as n from group_member group by group_id),
+         feat as (select group_id, jsonb_object_agg(key, enabled) as features from group_feature group by group_id)
+    select g.id, g.name, g.color, coalesce(mem.n, 0) as members, feat.features
+    from user_group g left join mem on mem.group_id = g.id left join feat on feat.group_id = g.id
+    order by g.name`;
   return rows.map((r) => ({ ...r, features: r.features ?? {} }));
 }
 
@@ -52,11 +58,13 @@ export async function siteLook(db: Sql): Promise<SiteConfig> {
 export async function overview(db: Sql) {
   const [[c], site, grp, config] = await Promise.all([
     db<{ people: number; active24h: number; signups7d: number; events24h: number; failed24h: number }[]>`
-      select (select count(*)::int from admin_people()) as people,
-             (select count(distinct user_id)::int from activity where at > now() - interval '24 hours' and user_id is not null) as active24h,
-             (select count(*)::int from admin_people() where created_at > now() - interval '7 days') as signups7d,
-             (select count(*)::int from activity where at > now() - interval '24 hours') as events24h,
-             (select count(*)::int from activity where kind = 'signin_failed' and at > now() - interval '24 hours') as failed24h`,
+      -- admin_people() and the 24-hour activity window are each read once.
+      with ppl as (select count(*)::int as people,
+                          count(*) filter (where created_at > now() - interval '7 days')::int as signups7d from admin_people()),
+           day as (select count(distinct user_id)::int as active24h, count(*)::int as events24h,
+                          count(*) filter (where kind = 'signin_failed')::int as failed24h
+                   from activity where at > now() - interval '24 hours')
+      select ppl.people, day.active24h, ppl.signups7d, day.events24h, day.failed24h from ppl, day`,
     db<{ key: string; enabled: boolean; updated_at: Date; updated_by: string | null }[]>`select * from feature_setting`,
     groups(db),
     siteLook(db),

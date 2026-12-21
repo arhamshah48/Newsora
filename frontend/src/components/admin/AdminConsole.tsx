@@ -8,7 +8,7 @@ import { ACCESS, FEATURE_KEYS, SIGNUPS } from "@/lib/features";
 import { Switch, SwitchBoard } from "./SwitchBoard";
 import GroupsTab from "./GroupsTab";
 import LookTab from "./LookTab";
-import { call, siteValues, type Group, type Overview, type Person, type SiteSetting } from "./shared";
+import { call, edit, optimistic, siteValues, type Group, type Overview, type Person, type SiteSetting } from "./shared";
 import { countryLabel, flag, formatDateTime, timeAgo } from "@/lib/format";
 
 /* ------------------------------------------------------------------ data */
@@ -141,11 +141,12 @@ function PersonRow({ p, site, groups, me, onActivity }: { p: Person; site: Recor
   const [open, setOpen] = useState(false);
   const set = useMutation({
     mutationFn: (v: { key: string; enabled: boolean | null }) => call(`people/${p.id}`, { method: "PUT", body: JSON.stringify(v) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+    ...optimistic<{ key: string; enabled: boolean | null }>(qc, [
+      { key: ["admin", "people"], apply: (d: { people: Person[] }, v) => edit.personOverride(d, p.id, v.key, v.enabled) }]),
   });
   const move = useMutation({
     mutationFn: (group: number | null) => call(`people/${p.id}`, { method: "PUT", body: JSON.stringify({ group }) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+    ...optimistic<number | null>(qc, [{ key: ["admin", "people"], apply: (d: { people: Person[] }, g) => edit.personGroup(d, p.id, g) }]),
   });
   const paused = p.overrides[ACCESS] === false;
   const group = groups.find((g) => g.id === p.groupId);
@@ -245,7 +246,8 @@ function FeaturesTab({ site }: { site: Record<string, SiteSetting> }) {
   const qc = useQueryClient();
   const set = useMutation({
     mutationFn: (v: { key: string; enabled: boolean }) => call("features", { method: "PUT", body: JSON.stringify(v) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+    ...optimistic<{ key: string; enabled: boolean }>(qc, [
+      { key: ["admin", "overview"], apply: (d: Overview, v) => edit.siteSwitch(d, v.key, v.enabled) }]),
   });
   const signups = site[SIGNUPS];
   return (

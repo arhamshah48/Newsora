@@ -1,3 +1,4 @@
+import { cached } from "./cache";
 import { sql, type Sql } from "./db";
 import { byIso, COUNTRIES, countriesInRegion, countryName, isoForPhrase, navRegionOf, REGION_NAMES } from "./geo";
 import { splitCsv } from "./text";
@@ -32,8 +33,11 @@ const C_COLS = "c.id, c.primary_headline, c.summary, c.summary_type, c.summary_g
 // ---------------------------------------------------------------- mapping
 
 async function credibility(db: Sql): Promise<(id: number) => number> {
-  const rows = await db<{ id: number; credibility_weight: number }[]>`select id, credibility_weight from news_source`;
-  const m = new Map(rows.map((r) => [r.id, r.credibility_weight]));
+  // Source weights only change when a source is edited, so they are read at most once a minute.
+  const m = await cached("news_source:cred", 60_000, async () => {
+    const rows = await db<{ id: number; credibility_weight: number }[]>`select id, credibility_weight from news_source`;
+    return new Map(rows.map((r) => [r.id, r.credibility_weight]));
+  });
   return (id) => m.get(id) ?? 0.7;
 }
 
@@ -62,6 +66,12 @@ export async function mapArticles(db: Sql, list: ArticleRow[]): Promise<Article[
       status: (c?.status ?? "NORMAL") as Article["status"],
     };
   });
+}
+
+/** Undo a `flat()`: hand each key back its own slice of the mapped list, in order. */
+function splitBack<K>(keys: readonly K[], parts: readonly unknown[][], mapped: Article[]): (readonly [K, Article[]])[] {
+  let at = 0;
+  return keys.map((k, i) => { const n = parts[i].length; const out = [k, mapped.slice(at, at + n)] as const; at += n; return out; });
 }
 
 export async function mapStories(db: Sql, input: ClusterRow[]): Promise<Story[]> {
@@ -213,11 +223,13 @@ export async function home(countries: string[] | null = null): Promise<Home> {
   if (pool.length < 8) pool = await topSince(db, hoursAgo(72), 0, 60, countries);
   const topStories = await mapStories(db, diversify(pool, 8));
   const shown = new Set(topStories.map((s) => s.id));
-  const sectionLists = await Promise.all(HOME_SECTIONS.map(async (slug) => {
+  const picked = await Promise.all(HOME_SECTIONS.map(async (slug) => {
     let list = await important(db, slug, countries, hoursAgo(36), 0, 30);
     if (list.length < 4) list = await latest(db, slug, countries, 0, 30);
-    return [slug, await mapArticles(db, onePerStory(list, shown, 4))] as const;
+    return onePerStory(list, shown, 4);
   }));
+  // One mapping pass for every section, not one per section.
+  const sectionLists = splitBack(HOME_SECTIONS, picked, await mapArticles(db, picked.flat()));
   const [ov, trending, breaking] = await Promise.all([overview(db, countries), trendingTopics(10, countries), breakingTicker(countries)]);
   return { overview: ov, topStories, highlights: Object.fromEntries(sectionLists), trending, breaking };
 }
@@ -358,7 +370,7 @@ async function related(db: Sql, c: ClusterRow): Promise<Story[]> {
 // ---------------------------------------------------------------- categories, countries, regions
 
 export async function categories(): Promise<CategoryRef[]> {
-  return sql()<CategoryRef[]>`select slug, name, description from category order by sort_order`;
+  return cached("category:list", 10 * 60_000, () => sql()<CategoryRef[]>`select slug, name, description from category order by sort_order`);
 }
 
 export async function category(slug: string): Promise<CategoryPage> {
@@ -398,9 +410,9 @@ export async function country(code: string): Promise<CountryPage> {
   if (!c) throw new NotFoundError("Unknown country");
   const isos = [c.iso2];
   const top = await mapStories(db, await topByCountries(db, isos, hoursAgo(72), 12));
-  const sectionEntries = await Promise.all(["politics", "business", "technology", "sports"].map(async (s) =>
-    [s, await mapArticles(db, await important(db, s, isos, hoursAgo(72), 0, 4))] as const));
-  const [activity, recent, international, latestRows] = await Promise.all([
+  const SECTIONS = ["politics", "business", "technology", "sports"];
+  const [sectionRows, activity, recent, international, latestRows] = await Promise.all([
+    Promise.all(SECTIONS.map((s) => important(db, s, isos, hoursAgo(72), 0, 4))),
     countryActivity(db, hoursAgo(24)),
     important(db, null, isos, hoursAgo(72), 0, 300),
     db<ArticleRow[]>`
@@ -411,10 +423,17 @@ export async function country(code: string): Promise<CountryPage> {
     latest(db, null, isos, 0, 15),
   ]);
   const row = activity.find((r) => r.iso2 === c.iso2);
+  // One mapping pass for sections, international and latest together.
+  const sections = new Map<string, Article[]>();
+  const extra = new Map<string, Article[]>();
+  const groups = [...SECTIONS.map((k, i) => [k, sectionRows[i]] as const), ["@international", international] as const, ["@latest", latestRows] as const];
+  for (const [k, v] of splitBack(groups.map(([k]) => k), groups.map(([, v]) => v), await mapArticles(db, groups.flatMap(([, v]) => v)))) {
+    (k.startsWith("@") ? extra : sections).set(k.replace("@", ""), v);
+  }
   return {
     country: countryRef(c.iso2), articles24h: row?.articles ?? 0, stories24h: row?.stories ?? 0, topStories: top,
-    breaking: top.filter((s) => s.status !== "NORMAL"), sections: Object.fromEntries(sectionEntries),
-    international: await mapArticles(db, international), latest: await mapArticles(db, latestRows),
+    breaking: top.filter((s) => s.status !== "NORMAL"), sections: Object.fromEntries(sections),
+    international: extra.get("international") ?? [], latest: extra.get("latest") ?? [],
     trending: await topicsFor(db, recent, 2, 8),
   };
 }
@@ -472,8 +491,10 @@ export function countries(): CountryRef[] {
 }
 
 export async function publishers(): Promise<string[]> {
-  const rows = await sql()<{ publisher: string }[]>`select distinct publisher from article order by publisher`;
-  return rows.map((r) => r.publisher);
+  return cached("article:publishers", 10 * 60_000, async () => {
+    const rows = await sql()<{ publisher: string }[]>`select distinct publisher from article order by publisher`;
+    return rows.map((r) => r.publisher);
+  });
 }
 
 export async function search(p: { q: string; category: string | null; country: string | null; publisher: string | null;

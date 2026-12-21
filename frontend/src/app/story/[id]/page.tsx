@@ -49,7 +49,7 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div>
-          {story.imageUrl && <SafeImage src={story.imageUrl} alt="" className="mb-5 aspect-[16/9] w-full rounded-md" />}
+          {story.imageUrl && <SafeImage priority src={story.imageUrl} alt="" className="mb-5 aspect-[16/9] w-full rounded-md" />}
           <Summary text={story.summary} type={story.summaryType} className="text-[1.05rem] leading-relaxed" />
           {story.summaryType === "AI" && story.summaryGeneratedAt && (
             <p className="mt-2 text-2xs text-faint">

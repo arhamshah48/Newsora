@@ -111,6 +111,13 @@ export function useOffices() {
   const local = useSyncExternalStore(officeStore.subscribe, officeStore.read, officeStore.serverSnapshot);
   const server = useQuery({ queryKey: ["offices"], queryFn: () => call<Office[]>("/offices"), enabled: allowed, staleTime: 60_000 });
   const refresh = () => qc.invalidateQueries({ queryKey: ["offices"] });
+  /** Apply a change to the cached list now (cancelling any fetch that would overwrite it); returns the old list for rollback. */
+  const optimistic = async (change: (cur: Office[]) => Office[]) => {
+    await qc.cancelQueries({ queryKey: ["offices"] });
+    const before = qc.getQueryData<Office[]>(["offices"]);
+    qc.setQueryData<Office[]>(["offices"], (cur) => change(cur ?? []));
+    return before;
+  };
 
   if (signedIn) {
     return {
@@ -118,12 +125,26 @@ export function useOffices() {
       source: "account" as const,
       loading: server.isLoading,
       localCount: local.length,
-      add: async (o: Office) => { const saved = await call<Office>("/offices", { method: "POST", body: officeBody(o) }); await refresh(); return saved; },
-      update: async (id: string, patch: Partial<Office>) => {
-        qc.setQueryData<Office[]>(["offices"], (cur) => cur?.map((o) => (o.id === id ? { ...o, ...patch } : o)));
-        try { await call<Office>(`/offices/${encodeURIComponent(id)}`, { method: "PATCH", body: officeBody(patch) }); } finally { await refresh(); }
+      // Optimistic: the list changes on screen at once; if the server refuses, it goes back and the error is raised.
+      add: async (o: Office) => {
+        const tempId = `pending-${Date.now()}`;
+        const before = await optimistic((cur) => [...cur, { ...o, id: tempId }]);
+        try {
+          const saved = await call<Office>("/offices", { method: "POST", body: officeBody(o) });
+          qc.setQueryData<Office[]>(["offices"], (cur) => cur?.map((x) => (x.id === tempId ? saved : x)));
+          return saved;
+        } catch (e) { qc.setQueryData(["offices"], before); throw e; } finally { void refresh(); }
       },
-      remove: async (id: string) => { await call(`/offices/${encodeURIComponent(id)}`, { method: "DELETE" }); await refresh(); },
+      update: async (id: string, patch: Partial<Office>) => {
+        const before = await optimistic((cur) => cur.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+        try { await call<Office>(`/offices/${encodeURIComponent(id)}`, { method: "PATCH", body: officeBody(patch) }); }
+        catch (e) { qc.setQueryData(["offices"], before); throw e; } finally { void refresh(); }
+      },
+      remove: async (id: string) => {
+        const before = await optimistic((cur) => cur.filter((o) => o.id !== id));
+        try { await call(`/offices/${encodeURIComponent(id)}`, { method: "DELETE" }); }
+        catch (e) { qc.setQueryData(["offices"], before); throw e; } finally { void refresh(); }
+      },
       /** Copies this browser's offices into the account, then clears them from the browser. */
       importLocal: async () => {
         if (!local.length) return;

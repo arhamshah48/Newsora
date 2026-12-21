@@ -3,4 +3,4 @@ import { categories } from "@/server/queries";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export const GET = handler(async () => json(await categories(), { cache: "public" }));
+export const GET = handler(async () => json(await categories(), { cache: "static" }));

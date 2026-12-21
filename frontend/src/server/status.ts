@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { cached } from "./cache";
 import { sql } from "./db";
 import type { Status } from "@/lib/types";
 
@@ -8,11 +9,18 @@ import type { Status } from "@/lib/types";
  * (floored at 30 minutes, since the external scheduler fires every few minutes).
  */
 export async function status(): Promise<Status> {
+  // Every open tab polls this; one instance answers them all from a 15-second copy.
+  const s = await cached("status", 15_000, load);
+  return { ...s, serverTime: new Date().toISOString() };
+}
+
+async function load(): Promise<Status> {
   const db = sql();
   const [last, attempt, stored, sources] = await Promise.all([
     db<{ t: Date | null }[]>`select max(finished_at) as t from ingestion_run where success`,
     db<{ t: Date | null }[]>`select max(started_at) as t from ingestion_run`,
-    db<{ n: number }[]>`select count(*)::int as n from article where not archived`,
+    // Counting stored articles scans the table, and the number only matters roughly: refresh it every 5 minutes.
+    cached("article:count", 5 * 60_000, () => db<{ n: number }[]>`select count(*)::int as n from article where not archived`),
     db<{ id: number; name: string; source_type: string; feed_url: string; active: boolean; consecutive_failures: number;
       last_success_at: Date | null; last_attempt_at: Date | null; last_error: string | null; backoff_until: Date | null; last_item_count: number }[]>`
       select id, name, source_type, feed_url, active, consecutive_failures, last_success_at, last_attempt_at, last_error,

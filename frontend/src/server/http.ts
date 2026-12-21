@@ -23,9 +23,13 @@ function rateLimited(req: NextRequest): boolean {
   return next.count > config.rateLimitPerMinute;
 }
 
-export function json(body: unknown, init: { status?: number; cache?: "public" | "none" } = {}) {
+export function json(body: unknown, init: { status?: number; cache?: "public" | "static" | "none" } = {}) {
   const res = NextResponse.json(body, { status: init.status ?? 200 });
-  if (init.cache === "public") {
+  if (init.cache === "static") {
+    // Reference data that changes rarely (categories, countries, publishers): the browser keeps it
+    // for 10 minutes and may show a stale copy for a day while it fetches a fresh one.
+    res.headers.set("Cache-Control", "private, max-age=600, stale-while-revalidate=86400");
+  } else if (init.cache === "public") {
     // Browsers always revalidate (so polling sees fresh data); the edge CDN may hold responses briefly.
     res.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
     res.headers.set("CDN-Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
