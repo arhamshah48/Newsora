@@ -5,7 +5,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Eye, EyeOff, Loader2, Lock, MailCheck } from "lucide-react";
 import { useAuth } from "@/lib/officeStore";
-import SoftAuth from "./SoftAuth";
+import SignInSheet from "./SignInSheet";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -206,14 +206,14 @@ export function SignInPanel() {
   }, []);
   if (!loading && signedIn && wasSignedIn !== false) {
     return (
-      <div className="soft-raised mx-auto max-w-[370px] space-y-4 rounded-[36px] p-7 text-sm">
-        <p>You&apos;re signed in{user?.email ? <> as <strong>{user.email}</strong></> : null}. Saved locations, alerts and the daily briefing are on.</p>
+      <div className="ed-sheet mx-auto max-w-[420px] space-y-4 p-7 text-sm text-muted">
+        <p>You&apos;re signed in{user?.email ? <> as <strong className="text-ink">{user.email}</strong></> : null}. Saved locations, alerts and the daily briefing are on.</p>
         <div className="flex gap-2">
-          <Link href="/" className="soft-btn soft-raised-sm rounded-full px-4 py-2 font-medium">Go to the live map</Link>
-          <button className="soft-btn soft-raised-sm soft-muted rounded-full px-4 py-2" onClick={() => logout.mutate()}>Sign out</button>
+          <Link href="/" className="ed-button inline-flex h-10 items-center rounded-xl px-4 font-semibold">Go to the live map</Link>
+          <button className="h-10 rounded-xl border border-line px-4 text-ink hover:bg-raised" onClick={() => logout.mutate()}>Sign out</button>
         </div>
       </div>
     );
   }
-  return <SoftAuth key={initial} initial={notice === NOTICES.expired ? "reset" : initial} next={nextPath()} notice={notice} />;
+  return <SignInSheet key={initial} initial={notice === NOTICES.expired ? "reset" : initial} next={nextPath()} notice={notice} />;
 }
