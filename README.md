@@ -153,7 +153,7 @@ All backend settings come from environment variables. Defaults are in `backend/s
 | `SCHEDULER_ENABLED` | true | Turn background collection on or off |
 | `HIGH_PRIORITY_INTERVAL_MS` | 180000 | Breaking-news feeds, GDELT, USGS, GDACS |
 | `GENERAL_INTERVAL_MS` | 720000 | All other feeds |
-| `TRENDING_INTERVAL_MS` | 1800000 | Trending recalculation |
+| `TRENDING_INTERVAL_MS` | 7200000 | Trending recalculation |
 | `MAINTENANCE_INTERVAL_MS` | 900000 | Re-rank, catch up on summaries, rebuild map |
 | `ARCHIVAL_CRON` | `0 30 3 * * *` | Daily archival job |
 | `ARCHIVE_AFTER_DAYS` / `DELETE_AFTER_DAYS` | 7 / 60 | Hide from feeds / delete |

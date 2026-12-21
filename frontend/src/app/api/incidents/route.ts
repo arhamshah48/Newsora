@@ -15,5 +15,5 @@ export const GET = handler(async (req) => {
   const off = new Set((req.nextUrl.searchParams.get("off") ?? "").split(",").filter((k) => KINDS.has(k)));
   const feed = await incidents(hours);
   if (off.size) feed.incidents = feed.incidents.filter((i) => !off.has(i.kind));
-  return json(feed, { cache: "public" });
+  return json(feed, { cache: "collected" });
 });

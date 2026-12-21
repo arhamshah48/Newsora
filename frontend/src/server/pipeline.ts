@@ -27,6 +27,9 @@ export interface SourceFull extends SourceRow {
   consecutive_failures: number; backoff_until: Date | null; last_item_count: number;
 }
 
+/** What article processing needs to know about a source. */
+type SourceHints = Pick<SourceFull, "id" | "category_hint" | "country_hint" | "region_hint">;
+
 interface PendingArticle {
   id: number; source_id: number; title: string; description: string | null; publisher: string; published_at: Date;
 }
@@ -181,18 +184,18 @@ async function storeItems(db: Sql, source: SourceFull, items: FetchedItem[]): Pr
     rows.push(p);
   }
   if (!rows.length) return 0;
-  const [byHash, byExt, byTitle] = await Promise.all([
-    db<{ url_hash: string }[]>`select url_hash from article where url_hash = any(${rows.map((r) => r.url_hash)}::text[])`,
-    db<{ external_id: string }[]>`select external_id from article where source_id = ${source.id} and external_id = any(${rows.map((r) => r.external_id)}::text[])`,
-    db<{ publisher: string; title_normalized: string }[]>`
-      select publisher, title_normalized from article
-      where title_normalized = any(${rows.map((r) => r.title_normalized)}::text[]) and published_at > ${ago(72 * HOUR)}`,
-  ]);
-  const hashes = new Set(byHash.map((r) => r.url_hash));
-  const exts = new Set(byExt.map((r) => r.external_id));
-  const titles = new Set(byTitle.map((r) => `${r.publisher}\u0000${r.title_normalized}`));
-  const fresh = rows.filter((r) => !hashes.has(r.url_hash) && !exts.has(r.external_id)
-    && !(r.title_normalized && titles.has(`${r.publisher}\u0000${r.title_normalized}`)));
+  // The database answers with only the positions of unseen items. Most of a feed is already stored, so this
+  // returns almost nothing, where fetching the matching hashes, ids and titles returned most of the feed.
+  const unseen = await db<{ i: number }[]>`
+    select r.i::int as i
+    from unnest(${rows.map((r) => r.url_hash)}::text[], ${rows.map((r) => r.external_id)}::text[],
+      ${rows.map((r) => r.title_normalized)}::text[], ${rows.map((r) => r.publisher)}::text[])
+      with ordinality as r(url_hash, external_id, title_normalized, publisher, i)
+    where not exists (select 1 from article a where a.url_hash = r.url_hash)
+      and not exists (select 1 from article a where a.source_id = ${source.id} and a.external_id = r.external_id)
+      and (r.title_normalized = '' or not exists (select 1 from article a where a.title_normalized = r.title_normalized
+        and a.publisher = r.publisher and a.published_at > ${ago(72 * HOUR)}))`;
+  const fresh = unseen.map((r) => rows[r.i - 1]);
   if (!fresh.length) return 0;
   const inserted = await db`
     insert into article ${db(fresh, "external_id", "title", "title_normalized", "description", "original_url", "url_hash",
@@ -259,7 +262,7 @@ const brief = (a: { publisher: string; title: string; description: string | null
   ({ publisher: a.publisher, title: a.title, description: a.description, publishedAt: a.published_at });
 
 interface RunCtx {
-  db: Sql; sources: Map<number, SourceFull>; categoryIds: Map<string, number>; deadline: number; llmChecks: number;
+  db: Sql; sources: Map<number, SourceHints>; categoryIds: Map<string, number>; deadline: number; llmChecks: number;
   /** Category rows gathered per batch and written once, instead of a delete + insert per article. */
   pendingCategories?: Map<number, number[]>;
 }
@@ -473,7 +476,7 @@ async function refreshClusters(db: Sql, ids: number[]) {
     const chunk = updates.slice(i, i + 500);
     await db`
       update story_cluster c set primary_headline = v.h, summary = v.s, summary_type = v.st,
-        first_published_at = v.f::timestamptz, last_updated_at = v.l::timestamptz, publisher_count = v.pc::int,
+        first_published_at = v.f::timestamptz, last_updated_at = v.l::timestamptz, score_base = null, publisher_count = v.pc::int,
         article_count = v.ac::int, primary_category = v.cat, country = v.cc, region = v.r, keywords = v.kw
       from (values ${db(chunk as never)}) as v(id, h, s, st, f, l, pc, ac, cat, cc, r, kw)
       where c.id = v.id::bigint`;
@@ -487,63 +490,93 @@ const CATEGORY_WEIGHT: Record<string, number> = {
   ai: 0.4, technology: 0.4, education: 0.3, sports: 0.25, entertainment: 0.2, travel: 0.15, lifestyle: 0.1,
 };
 
-export function scoreStory(i: { publishers: number; avgCredibility: number; hoursSinceUpdate: number; category: string | null; countries: number; severity: number }): number {
-  return 2 * Math.log1p(i.publishers) + 1.5 * i.avgCredibility + 3 * Math.exp(-i.hoursSinceUpdate / 8)
+/** The part of a story's score that changes only when its reports change. Freshness is added in `rerank`. */
+export function baseScore(i: { publishers: number; avgCredibility: number; category: string | null; countries: number; severity: number }): number {
+  return 2 * Math.log1p(i.publishers) + 1.5 * i.avgCredibility
     + (CATEGORY_WEIGHT[i.category ?? ""] ?? 0.3) + 0.3 * Math.min(3, i.countries) + i.severity;
 }
 
-/** Re-scores clusters updated in the last 72h and their articles; sets breaking/developing status from real coverage. */
-async function rerank(db: Sql) {
-  const now = Date.now();
-  const clusters = await db<ClusterRow[]>`select * from story_cluster where last_updated_at > ${ago(72 * HOUR)}`;
-  if (!clusters.length) return;
+type RankMember = Pick<MemberRow, "source_id" | "publisher" | "title" | "description" | "countries" | "story_cluster_id">;
+
+/** Works out score_base and severity for recent stories whose reports changed since the last pass. */
+async function scoreChanged(db: Sql, since: Date) {
+  const changed = await db<{ id: number; publisher_count: number; primary_category: string | null }[]>`
+    select id, publisher_count, primary_category from story_cluster where score_base is null and last_updated_at > ${since}`;
+  if (!changed.length) return;
   const credMap = await credibilityMap(db);
-  const cred = (id: number) => credMap.get(id) ?? 0.7;
-  const members = await membersOf(db, clusters.map((c) => c.id));
+  for (let i = 0; i < changed.length; i += 1000) {
+    const chunk = changed.slice(i, i + 1000);
+    const rows = await db<RankMember[]>`
+      select source_id, publisher, title, description, countries, story_cluster_id
+      from article where story_cluster_id = any(${chunk.map((c) => c.id)}::bigint[])`;
+    const members = new Map<number, RankMember[]>();
+    for (const r of rows) {
+      const l = members.get(r.story_cluster_id);
+      if (l) l.push(r); else members.set(r.story_cluster_id, [r]);
+    }
+    const updates: unknown[][] = [];
+    for (const c of chunk) {
+      const m = members.get(c.id);
+      if (!m) continue;
+      const bestCred = new Map<string, number>();
+      const countries = new Set<string>();
+      let sev = 0;
+      for (const a of m) {
+        bestCred.set(a.publisher, Math.max(bestCred.get(a.publisher) ?? 0, credMap.get(a.source_id) ?? 0.7));
+        splitCsv(a.countries).forEach((x) => countries.add(x));
+        sev = Math.max(sev, severity(a.title, a.description));
+      }
+      const avgCredibility = [...bestCred.values()].reduce((x, y) => x + y, 0) / bestCred.size;
+      updates.push([c.id, baseScore({ publishers: c.publisher_count, avgCredibility, category: c.primary_category,
+        countries: countries.size, severity: sev }), sev]);
+    }
+    if (updates.length) await db`
+      update story_cluster c set score_base = v.b::float8, severity = v.s::float8
+      from (values ${db(updates as never)}) as v(id, b, s) where c.id = v.id::bigint`;
+  }
+}
+
+/**
+ * Re-scores stories updated in the last 72h and their articles, and sets breaking/developing status from real
+ * coverage. Runs inside the database: only stories whose reports changed are downloaded (see scoreChanged).
+ */
+async function rerank(db: Sql) {
+  const now = new Date();
+  const since = new Date(now.getTime() - 72 * HOUR);
+  await scoreChanged(db, since);
   const r = config.ranking;
-  const clusterUpdates: unknown[][] = [];
-  const articleUpdates: unknown[][] = [];
-  for (const c of clusters) {
-    const m = members.get(c.id) ?? [];
-    if (!m.length) continue;
-    const bestCred = new Map<string, number>();
-    for (const a of m) bestCred.set(a.publisher, Math.max(bestCred.get(a.publisher) ?? 0, cred(a.source_id)));
-    const avgCred = [...bestCred.values()].reduce((x, y) => x + y, 0) / bestCred.size;
-    const countries = new Set<string>();
-    let sev = 0;
-    for (const a of m) {
-      splitCsv(a.countries).forEach((x) => countries.add(x));
-      sev = Math.max(sev, severity(a.title, a.description));
-    }
-    const hours = Math.max(0, (now - c.last_updated_at.getTime()) / HOUR);
-    const score = scoreStory({ publishers: c.publisher_count, avgCredibility: avgCred, hoursSinceUpdate: hours,
-      category: c.primary_category, countries: countries.size, severity: sev });
-
-    const windowStart = now - r.breakingWindowHours * HOUR;
-    const recentPublishers = new Set(m.filter((a) => a.published_at.getTime() > windowStart).map((a) => a.publisher)).size;
-    const fresh = c.first_published_at.getTime() > now - r.breakingMaxAgeHours * HOUR;
-    const breaking = fresh && recentPublishers >= r.breakingMinPublishers && (sev >= 0.35 || recentPublishers >= r.breakingMinPublishers + 2);
-    const developing = c.publisher_count >= 2 && c.last_updated_at.getTime() > now - 12 * HOUR && (c.article_count >= 3 || c.developing_hint);
-    const status = breaking ? "BREAKING" : developing ? "DEVELOPING" : "NORMAL";
-    const breakingSince = breaking ? (c.status === "BREAKING" && c.breaking_since ? c.breaking_since : new Date(now)) : null;
-    clusterUpdates.push([c.id, score, status, breakingSince?.toISOString() ?? null]);
-
-    for (const a of m) {
-      const ageH = Math.max(0, (now - a.published_at.getTime()) / HOUR);
-      const s = score + 0.3 * cred(a.source_id) + 0.5 * Math.exp(-ageH / 6);
-      if (Math.abs(s - a.importance_score) > 0.001) articleUpdates.push([a.id, s]);
-    }
-  }
-  for (let i = 0; i < clusterUpdates.length; i += 1000) {
-    await db`
-      update story_cluster c set importance_score = v.s::float8, status = v.st, breaking_since = v.b::timestamptz
-      from (values ${db(clusterUpdates.slice(i, i + 1000) as never)}) as v(id, s, st, b) where c.id = v.id::bigint`;
-  }
-  for (let i = 0; i < articleUpdates.length; i += 2000) {
-    await db`
-      update article a set importance_score = v.s::float8
-      from (values ${db(articleUpdates.slice(i, i + 2000) as never)}) as v(id, s) where a.id = v.id::bigint`;
-  }
+  const freshSince = new Date(now.getTime() - r.breakingMaxAgeHours * HOUR);
+  const windowStart = new Date(now.getTime() - r.breakingWindowHours * HOUR);
+  const activeSince = new Date(now.getTime() - 12 * HOUR);
+  await db`
+    with recent as (
+      select a.story_cluster_id as id, count(distinct a.publisher) as publishers
+      from article a join story_cluster c on c.id = a.story_cluster_id
+      where a.published_at > ${windowStart} and c.first_published_at > ${freshSince}
+      group by a.story_cluster_id
+    ), scored as (
+      select c.id,
+        c.score_base + 3 * exp(-greatest(0, extract(epoch from ${now}::timestamptz - c.last_updated_at)::float8 / 3600) / 8) as score,
+        coalesce(recent.publishers >= ${r.breakingMinPublishers}::int
+          and (c.severity >= 0.35 or recent.publishers >= ${r.breakingMinPublishers}::int + 2), false) as breaking,
+        c.publisher_count >= 2 and c.last_updated_at > ${activeSince} and (c.article_count >= 3 or c.developing_hint) as developing
+      from story_cluster c left join recent on recent.id = c.id
+      where c.last_updated_at > ${since} and c.score_base is not null
+    )
+    update story_cluster c set importance_score = s.score,
+      status = case when s.breaking then 'BREAKING' when s.developing then 'DEVELOPING' else 'NORMAL' end,
+      breaking_since = case when not s.breaking then null
+        when c.status = 'BREAKING' and c.breaking_since is not null then c.breaking_since else ${now}::timestamptz end
+    from scored s where c.id = s.id`;
+  await db`
+    with scored as (
+      select a.id, c.importance_score + 0.3 * n.credibility_weight
+        + 0.5 * exp(-greatest(0, extract(epoch from ${now}::timestamptz - a.published_at)::float8 / 3600) / 6) as score
+      from story_cluster c join article a on a.story_cluster_id = c.id join news_source n on n.id = a.source_id
+      where c.last_updated_at > ${since} and c.score_base is not null
+    )
+    update article a set importance_score = s.score from scored s
+    where a.id = s.id and abs(s.score - a.importance_score) > 0.001`;
 }
 
 // ---------------------------------------------------------------- AI summaries
@@ -599,7 +632,7 @@ async function applyInsight(ctx: RunCtx, c: ClusterRow, m: MemberRow[], v: Valid
   const region = v.countries[0] ? navRegionOf(v.countries[0]) : c.region;
   await db`
     update story_cluster set summary = ${v.summary}, summary_type = 'AI', summary_article_count = ${c.article_count},
-      summary_generated_at = now(), developing_hint = ${v.developing},
+      summary_generated_at = now(), developing_hint = ${v.developing}, score_base = null,
       primary_category = ${v.primaryCategory ?? c.primary_category}, keywords = ${kw}, country = ${country}, region = ${region}
     where id = ${c.id}`;
   const existing = await db<{ article_id: number; slug: string }[]>`
@@ -634,8 +667,9 @@ const DISASTER = /\b(earthquake|wildfire|wildfires|volcano|eruption|tsunami|land
  * Official hazards (EXACT, verified) come only from USGS / GDACS coordinates.
  */
 async function rebuildNewsMarkers(db: Sql) {
-  const top = await db<ClusterRow[]>`
-    select * from story_cluster where last_updated_at > ${ago(48 * HOUR)} order by importance_score desc limit 250`;
+  const top = await db<Pick<ClusterRow, "id" | "country" | "status" | "publisher_count" | "primary_category" | "primary_headline" | "last_updated_at">[]>`
+    select id, country, status, publisher_count, primary_category, primary_headline, last_updated_at
+    from story_cluster where last_updated_at > ${ago(48 * HOUR)} order by importance_score desc limit 250`;
   const rows: Record<string, unknown>[] = [];
   let major = 0;
   for (const c of top) {
@@ -781,7 +815,7 @@ export async function runPipeline(opts: { budgetMs: number; all?: boolean; highO
   try {
     await registerOptionalSources(db);
     const sources = await dueSources(db, { highOnly: !!opts.highOnly, all: !!opts.all });
-    const all = await db<SourceFull[]>`select * from news_source`;
+    const all = await db<SourceHints[]>`select id, category_hint, country_hint, region_hint from news_source`;
     const categories = await db<{ id: number; slug: string }[]>`select id, slug from category`;
     const ctx: RunCtx = { db, sources: new Map(all.map((s) => [s.id, s])), categoryIds: new Map(categories.map((c) => [c.slug, c.id])),
       deadline: hardDeadline - 45_000, llmChecks: 0 };

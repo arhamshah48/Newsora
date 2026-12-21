@@ -28,5 +28,9 @@ export const PATCH = handler(async (req: NextRequest, ctx: { params: Promise<{ i
       consecutive_failures = case when ${reset} then 0 else consecutive_failures end
     where id = ${id} returning id, name, active, credibility_weight, priority`;
   if (!rows.length) throw new NotFoundError("Unknown source");
+  // A source's weight is part of its stories' scores: have the next pass work those out again.
+  if (p.credibilityWeight != null) await sql()`
+    update story_cluster set score_base = null
+    where last_updated_at > now() - interval '72 hours' and id in (select story_cluster_id from article where source_id = ${id})`;
   return json(rows[0]);
 });

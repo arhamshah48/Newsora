@@ -13,7 +13,7 @@ export const config = {
   schedule: {
     highPriorityMs: num(process.env.HIGH_PRIORITY_INTERVAL_MS, 180_000),
     generalMs: num(process.env.GENERAL_INTERVAL_MS, 720_000),
-    trendingMs: num(process.env.TRENDING_INTERVAL_MS, 1_800_000),
+    trendingMs: num(process.env.TRENDING_INTERVAL_MS, 7_200_000),
     archivalMs: 24 * 3600_000,
   },
   ingestion: {
