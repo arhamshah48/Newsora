@@ -1,7 +1,9 @@
 "use client";
 
+import Select, { type Option } from "@/components/ui/Select";
+
 import Link from "next/link";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useId, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
@@ -81,22 +83,14 @@ function SearchInner() {
              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out md:grid-rows-[1fr] md:opacity-100 ${filtersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
           <div className={`min-h-0 overflow-hidden ${filtersOpen ? "" : "max-md:invisible"}`}>
             <div className="grid grid-cols-2 gap-x-3 gap-y-3 p-px pb-1 md:grid-cols-6">
-              <Select label="Category" value={form.category} onChange={set("category")}>
-                <option value="">All categories</option>
-                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              </Select>
-              <Select label="Country" value={form.country} onChange={set("country")}>
-                <option value="">All countries</option>
-                {countries?.map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
-              </Select>
-              <Select label="Publisher" value={form.publisher} onChange={set("publisher")}>
-                <option value="">All publishers</option>
-                {publishers?.map((p) => <option key={p} value={p}>{p}</option>)}
-              </Select>
-              <Select label="Sort by" value={form.sort || "relevance"} onChange={set("sort")}>
-                <option value="relevance">Relevance</option>
-                <option value="latest">Latest</option>
-              </Select>
+              <Field label="Category" value={form.category} onChange={set("category")}
+                     options={[{ value: "", label: "All categories" }, ...CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))]} />
+              <Field label="Country" value={form.country} onChange={set("country")} searchable
+                     options={[{ value: "", label: "All countries" }, ...(countries ?? []).map((c) => ({ value: c.iso2, label: c.name ?? c.iso2 }))]} />
+              <Field label="Publisher" value={form.publisher} onChange={set("publisher")} searchable
+                     options={[{ value: "", label: "All publishers" }, ...(publishers ?? []).map((p) => ({ value: p, label: p }))]} />
+              <Field label="Sort by" value={form.sort || "relevance"} onChange={set("sort")}
+                     options={[{ value: "relevance", label: "Relevance" }, { value: "latest", label: "Latest" }]} />
               <label className="field-label">From
                 <input type="date" value={form.from} max={form.to || undefined} onChange={set("from")} className="field" />
               </label>
@@ -138,10 +132,14 @@ function SearchInner() {
   );
 }
 
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (e: { target: { value: string } }) => void; children: React.ReactNode }) {
+function Field({ label, value, onChange, options, searchable }: {
+  label: string; value: string; onChange: (e: { target: { value: string } }) => void; options: Option<string>[]; searchable?: boolean;
+}) {
+  const id = useId();
   return (
-    <label className="field-label">{label}
-      <select value={value} onChange={onChange} className="field">{children}</select>
-    </label>
+    <div className="field-label">
+      <label htmlFor={id}>{label}</label>
+      <Select id={id} value={value} onChange={(v) => onChange({ target: { value: v } })} options={options} searchable={searchable} block className="mt-1" />
+    </div>
   );
 }

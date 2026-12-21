@@ -1,5 +1,6 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -89,10 +90,7 @@ function ActivityTab({ person, clearPerson }: { person: Person | null; clearPers
                  className="h-9 w-full rounded-md border border-line bg-surface pl-8 pr-3 text-sm text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
         </label>
         <label className="sr-only" htmlFor="kind-filter">Kind of activity</label>
-        <select id="kind-filter" value={kind} onChange={(e) => setKind(e.target.value)}
-                className="h-9 rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-accent/60 focus:outline-none">
-          {FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <Select id="kind-filter" value={kind} onChange={setKind} className="h-9" options={FILTERS.map(([v, l]) => ({ value: v, label: l }))} />
         <button className="btn h-9" onClick={() => feed.refetch()} aria-label="Refresh">
           <RefreshCw className={clsx("h-4 w-4", feed.isFetching && "animate-spin")} />
         </button>
@@ -190,12 +188,9 @@ function PersonRow({ p, site, groups, me, onActivity }: { p: Person; site: Recor
               <p className="text-sm font-medium text-ink">Group</p>
               <p className="text-xs text-muted">{groups.length ? "Their group's settings apply unless they have their own." : "Make groups on the Groups tab."}</p>
             </div>
-            <select value={p.groupId ?? ""} disabled={!groups.length || move.isPending} aria-label={`Group for ${p.email}`}
-                    onChange={(e) => move.mutate(e.target.value ? Number(e.target.value) : null)}
-                    className="h-9 min-w-[180px] rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-accent/60 focus:outline-none disabled:opacity-50">
-              <option value="">No group</option>
-              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
+            <Select value={p.groupId ? String(p.groupId) : ""} disabled={!groups.length || move.isPending} label={`Group for ${p.email}`}
+                    onChange={(v) => move.mutate(v ? Number(v) : null)} className="h-9 min-w-[180px]"
+                    options={[{ value: "", label: "No group" }, ...groups.map((g) => ({ value: String(g.id), label: g.name }))]} />
           </div>
           <div>
             <p className="mb-2 text-sm font-medium text-ink">What they can use</p>

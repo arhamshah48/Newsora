@@ -1,5 +1,6 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -225,10 +226,9 @@ function BannerForm({ banner }: { banner: BannerConfig }) {
           <input value={v.linkLabel} maxLength={40} onChange={(e) => setV({ ...v, linkLabel: e.target.value })} placeholder="Read more" className={inputClass} />
         </Field>
         <Field label="Who sees it">
-          <select value={v.audience} onChange={(e) => setV({ ...v, audience: e.target.value as BannerConfig["audience"] })} className={inputClass}>
-            <option value="everyone">Everyone, including the sign-in page</option>
-            <option value="signed_in">Only people who are signed in</option>
-          </select>
+          <Select value={v.audience} onChange={(a) => setV({ ...v, audience: a })} block label="Who sees it"
+                  options={[{ value: "everyone" as BannerConfig["audience"], label: "Everyone, including the sign-in page" },
+                            { value: "signed_in" as BannerConfig["audience"], label: "Only people who are signed in" }]} />
         </Field>
         <Field label="Hide it after (optional)" help="In your time zone. Leave empty to keep it up.">
           <div className="flex gap-2">

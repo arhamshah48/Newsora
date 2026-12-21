@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
+import clsx from "clsx";
 import { ExternalLink } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatDateTime, hostOf, safeHref } from "@/lib/format";
@@ -13,6 +13,7 @@ import { articleSaveItem } from "@/components/news/saveItems";
 import { SaveButton, ShareButtons } from "@/components/ui/Actions";
 import { CategoryTag, CountryTag, CoverageBadge, StatusBadge } from "@/components/ui/Badges";
 import { EmptyState, ErrorState, RowsSkeleton, SectionHeader } from "@/components/ui/States";
+import { BackLink, Gist, PublisherMark, ReadingProgress, StoryLink } from "@/components/news/StoryParts";
 
 export default function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -32,62 +33,65 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
 
   return (
     <article className="mx-auto max-w-5xl">
+      <ReadingProgress />
+      <BackLink />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <StatusBadge status={article.status} />
         {article.categories.map((c) => <CategoryTag key={c} slug={c} />)}
         <CountryTag iso={article.country} name={article.countryName} />
       </div>
-      <h1 className="headline text-3xl leading-tight md:text-[2.4rem]">{article.title}</h1>
-      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        <span className="font-medium text-ink">{article.publisher}</span>
-        {hostOf(article.url) && <span className="text-faint">{hostOf(article.url)}</span>}
+      <h1 className="headline max-w-4xl text-balance text-3xl leading-[1.12] md:text-[2.6rem]">{article.title}</h1>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <span className="inline-flex items-center gap-2">
+          <PublisherMark name={article.publisher} size="sm" />
+          <span className="font-medium text-ink">{article.publisher}</span>
+          {hostOf(article.url) && <span className="text-faint">{hostOf(article.url)}</span>}
+        </span>
         <time dateTime={article.publishedAt}>{formatDateTime(article.publishedAt)}</time>
         <CoverageBadge count={article.coverage} />
-      </p>
+      </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div>
-          <SafeImage priority src={article.imageUrl} alt="" category={article.category} className="rise mb-5 aspect-[16/9] w-full rounded-xl" />
-          <Summary text={summary} type={summaryType} className="text-[1.05rem] leading-relaxed" />
+      <SafeImage priority src={article.imageUrl} alt="" category={article.category} label={article.publisher}
+                 className={clsx("rise mt-6 w-full rounded-2xl", article.imageUrl ? "aspect-[16/9] md:aspect-[21/9]" : "aspect-[5/2] md:aspect-[4/1]")} />
+
+      <div className={clsx("mt-8 grid gap-10", related.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_300px]" : "max-w-3xl")}>
+        <div className="min-w-0">
+          <Gist text={summary} type={summaryType} category={article.category} />
           {description && description !== article.summary && (
-            <div className="mt-4 rounded border border-line bg-surface p-3">
-              <p className="eyebrow mb-1">From {article.publisher}</p>
-              <p className="text-sm text-muted">{description}</p>
-            </div>
+            <figure className="rise mt-5 flex gap-3 rounded-2xl bg-raised/60 p-4" style={{ ["--i" as string]: 2 }}>
+              <PublisherMark name={article.publisher} />
+              <div className="min-w-0">
+                <figcaption className="text-xs font-medium text-muted">From {article.publisher}</figcaption>
+                <blockquote className="mt-1 text-sm leading-relaxed text-ink/85">{description}</blockquote>
+              </div>
+            </figure>
           )}
-          <p className="mt-4 text-xs text-faint">
-            Newsora shows headlines, short excerpts and summaries only. Read the full article on the publisher&apos;s site.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             {href && (
-              <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary">
-                Read original <ExternalLink className="h-3.5 w-3.5" />
+              <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary rounded-full">
+                Read the full article <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
             <SaveButton item={articleSaveItem(article)} label />
             <ShareButtons title={article.title} path={`/article/${article.id}`} />
           </div>
-          {story && (
-            <p className="mt-6 text-sm">
-              Part of the story <Link href={`/story/${story.id}`} className="font-medium text-accent hover:underline">“{story.headline}”</Link>
-              {story.publisherCount > 1 && <> · covered by {story.publisherCount} sources</>}
-            </p>
-          )}
+          <p className="mt-3 text-xs text-faint">
+            Newsora shows headlines, short excerpts and summaries only. The full article is on {article.publisher}&apos;s site.
+          </p>
+          {story && <StoryLink href={`/story/${story.id}`} headline={story.headline} sources={story.publisherCount} category={article.category} />}
           {otherCoverage.length > 0 && (
-            <section className="mt-10">
-              <SectionHeader title="Other publishers reporting this" />
+            <section className="mt-12">
+              <SectionHeader title="Other outlets reporting this" />
               <ArticleList articles={otherCoverage} compact />
             </section>
           )}
         </div>
-        <aside>
-          {related.length > 0 && (
-            <>
-              <SectionHeader title="Related stories" />
-              <div className="space-y-6">{related.slice(0, 4).map((s) => <StoryCard key={s.id} story={s} showImage={false} />)}</div>
-            </>
-          )}
-        </aside>
+        {related.length > 0 && (
+          <aside className="lg:sticky lg:top-20 lg:self-start">
+            <SectionHeader title="Related stories" />
+            <div className="space-y-6">{related.slice(0, 4).map((s, n) => <StoryCard key={s.id} story={s} showImage={false} i={n} />)}</div>
+          </aside>
+        )}
       </div>
     </article>
   );

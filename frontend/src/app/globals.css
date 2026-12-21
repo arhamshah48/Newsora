@@ -96,7 +96,7 @@ time, .tabular-nums { font-variant-numeric: tabular-nums; }
   .btn-primary { @apply inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50; }
   .chip { @apply inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent/50 hover:text-ink; }
   /* One height and box for every form control, so selects and date inputs line up on every browser. */
-  .field { @apply mt-1 block h-10 w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-sm text-ink transition-colors focus:border-accent focus:outline-none; }
+  .field { @apply mt-1 block h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-sm text-ink transition-colors focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20; }
   .field-label { @apply block min-w-0 text-2xs text-faint; }
   .press { @apply transition-transform duration-100 active:scale-[0.98]; }
   .skeleton { @apply rounded bg-raised; background-image: linear-gradient(90deg, transparent, rgb(var(--line) / .6), transparent); background-size: 400px 100%; background-repeat: no-repeat; animation: shimmer 1.4s linear infinite; }
@@ -271,3 +271,15 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .pop-head { background: linear-gradient(90deg, color-mix(in srgb, var(--k) 18%, transparent), transparent); border-bottom: 1px solid rgb(var(--line)); }
 @media (prefers-reduced-motion: reduce) { .maplibregl-popup-content { animation: none; } }
 @keyframes mapPop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+/* Dropdown panel: opens from its trigger. */
+.sel-panel { transform-origin: top; animation: selIn .16s cubic-bezier(.2,.7,.2,1); }
+.sel-panel.sel-up { transform-origin: bottom; }
+@keyframes selIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+.sel-up { animation-name: selUp; }
+@keyframes selUp { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sel-panel { animation: none; } }
+/* Map filter panel: rises from the bottom on phones, drops from the bar on wide screens. */
+.filter-panel { animation: sheetUp .28s cubic-bezier(.2,.7,.2,1); }
+@media (min-width: 768px) { .filter-panel { animation: selIn .18s cubic-bezier(.2,.7,.2,1); transform-origin: top left; } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .filter-panel { animation: none; } }

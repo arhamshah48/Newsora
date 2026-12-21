@@ -1,5 +1,7 @@
 "use client";
 
+import Select from "@/components/ui/Select";
+
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -91,11 +93,9 @@ function Welcome() {
             <label htmlFor="other-country" className="text-sm font-medium text-ink">Another country</label>
             <p className="text-xs text-muted">News about it from the publishers above and international outlets. It has no rated national sources yet.</p>
             <div className="mt-2 flex gap-2">
-              <select id="other-country" className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1.5 text-sm text-ink" value={other} onChange={(e) => setOther(e.target.value)}>
-                <option value="">Choose a country…</option>
-                {all.data?.filter((c) => !chosen.includes(c.iso2) && !ratedSet.has(c.iso2))
-                  .map((c) => <option key={c.iso2} value={c.iso2}>{c.name}</option>)}
-              </select>
+              <Select id="other-country" className="flex-1" value={other} onChange={setOther} searchable placeholder="Choose a country…"
+                      options={(all.data ?? []).filter((c) => !chosen.includes(c.iso2) && !ratedSet.has(c.iso2))
+                        .map((c) => ({ value: c.iso2, label: c.name ?? c.iso2, icon: <span aria-hidden>{flag(c.iso2)}</span> }))} />
               <button type="button" className="btn shrink-0" disabled={!other || chosen.length >= MAX}
                       onClick={() => { toggle(other); setOther(""); }}>Add</button>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -123,11 +124,9 @@ function GroupCard({ g, site, people }: { g: Group; site: Record<string, SiteSet
             {others.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <label className="sr-only" htmlFor={`add-${g.id}`}>Add a person to {g.name}</label>
-                <select id={`add-${g.id}`} value={adding} onChange={(e) => setAdding(e.target.value)}
-                        className="h-9 min-w-[220px] rounded-md border border-line bg-surface px-2 text-sm text-ink focus:border-accent/60 focus:outline-none">
-                  <option value="">Choose a person…</option>
-                  {others.map((p) => <option key={p.id} value={p.id}>{p.email}{p.groupId ? " (in another group)" : ""}</option>)}
-                </select>
+                <Select id={`add-${g.id}`} value={adding} onChange={setAdding} className="h-9 min-w-[220px]" searchable={others.length > 8}
+                        placeholder="Choose a person…"
+                        options={others.map((p) => ({ value: p.id, label: p.email ?? p.id, hint: p.groupId ? "In another group" : undefined }))} />
                 <button className="btn h-9" disabled={!adding || member.isPending}
                         onClick={() => { member.mutate({ id: adding, group: g.id }); setAdding(""); }}>Add to group</button>
               </div>

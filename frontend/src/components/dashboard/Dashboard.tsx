@@ -5,7 +5,7 @@ import Illustration from "@/components/ui/Illustration";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { Bell, BellOff, BellRing, Building2, ChevronRight, History, ListFilter, Newspaper, Search } from "lucide-react";
+import { ArrowDownWideNarrow, Bell, BellOff, BellRing, Building2, ChevronRight, ListFilter, Newspaper, Search } from "lucide-react";
 import type { Incident, IncidentKind } from "@/lib/types";
 import { distanceKm, officeItems, type Alert, type Office } from "@/lib/alerts";
 import { useAlertSettings, useAuth, useOffices } from "@/lib/officeStore";
@@ -18,7 +18,9 @@ import TimeAgo from "@/components/ui/TimeAgo";
 import { KINDS, WEATHER_TIERS } from "./kinds";
 import CountUp from "@/components/ui/CountUp";
 import { IncidentRow, fmtKm } from "./IncidentRow";
-import KindFilter, { ALL_KINDS, countKinds, useKinds, type KindState } from "./KindFilter";
+import { ALL_KINDS, useKinds, type KindState } from "./KindFilter";
+import { FilterBar, FilterPanel, FilterSummary, type FilterState } from "./MapFilters";
+import Select from "@/components/ui/Select";
 import OfficeView from "./OfficeView";
 import { useAlerts, useIncidents } from "./useIncidents";
 import OfficesPanel, { type PendingOffice } from "./OfficesPanel";
@@ -133,16 +135,15 @@ function Overview({ counts }: { counts: Record<IncidentKind, number> }) {
   );
 }
 
-const selectCls = "h-8 min-w-0 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent/60 focus:outline-none";
 
-function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, fresh, kinds, setKinds }: {
+function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, fresh, filters, onFilters }: {
   alerts: Alert[]; onOpen: (i: Incident) => void; selectedId: string | null; goOffices: () => void;
-  offices: Office[]; onOffice: (o: Office) => void; fresh: Set<string>; kinds: KindState; setKinds: (k: KindState) => void;
+  offices: Office[]; onOffice: (o: Office) => void; fresh: Set<string>; filters: FilterState; onFilters: () => void;
 }) {
+  const { kinds } = filters;
   const alertsOn = useFeature("alerts");
   const { settings, update } = useAlertSettings();
   const notifyOn = settings.notify && typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted";
-  const counts = useMemo(() => countKinds(alerts, (a) => a.incident.kind), [alerts]);
   const shown = useMemo(() => alerts.filter((a) => kinds[a.incident.kind]), [alerts, kinds]);
   const perOffice = useMemo(() => {
     const m = new Map<string, number>();
@@ -168,27 +169,24 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
             <ListFilter className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="shrink-0">Show</span>
-            <select value={settings.minSeverity} onChange={(e) => update({ minSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
-                    className={clsx(selectCls, "flex-1")}>
-              <option value={1}>Everything</option><option value={2}>Minor and up</option>
-              <option value={3}>Moderate and up</option><option value={4}>Severe only</option>
-            </select>
+            <Select size="sm" block className="min-w-0 flex-1" label="Alerts to show" value={settings.minSeverity}
+                    onChange={(v) => update({ minSeverity: v as 1 | 2 | 3 | 4 })}
+                    options={[{ value: 1, label: "Everything" }, { value: 2, label: "Minor and up" }, { value: 3, label: "Moderate and up" }, { value: 4, label: "Severe only" }]} />
           </label>
           {alertsOn && <NotifyToggle />}
         </div>
         {notifyOn && (
           <label className="flex items-center gap-2 text-xs text-muted">
             <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="shrink-0">Notify for</span>
-            <select value={settings.notifyMinSeverity} onChange={(e) => update({ notifyMinSeverity: Number(e.target.value) as 1 | 2 | 3 | 4 })}
-                    className={clsx(selectCls, "flex-1")}>
-              <option value={2}>Minor and up</option><option value={3}>Moderate and up</option><option value={4}>Severe only</option>
-            </select>
+            <Select size="sm" block className="min-w-0 flex-1" label="Notify for" value={settings.notifyMinSeverity}
+                    onChange={(v) => update({ notifyMinSeverity: v as 1 | 2 | 3 | 4 })}
+                    options={[{ value: 2, label: "Minor and up" }, { value: 3, label: "Moderate and up" }, { value: 4, label: "Severe only" }]} />
           </label>
         )}
         {notifyOn && <p className="text-[11px] text-faint">Notifications arrive while this site is open in a tab.</p>}
       </div>
 
-      <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
+      <FilterSummary f={filters} onOpen={onFilters} typesOnly />
 
       {/* Each location, with its alert count; opens the location view. */}
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -237,12 +235,12 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
   );
 }
 
-function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
-  pool: Incident[]; kinds: KindState; setKinds: (k: KindState) => void; onOpen: (i: Incident) => void; selectedId: string | null; fresh: Set<string>;
+function IncidentsTab({ pool, filters, onFilters, onOpen, selectedId, fresh }: {
+  pool: Incident[]; filters: FilterState; onFilters: () => void; onOpen: (i: Incident) => void; selectedId: string | null; fresh: Set<string>;
 }) {
+  const { kinds } = filters;
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"recent" | "severity">("recent");
-  const counts = useMemo(() => countKinds(pool, (i) => i.kind), [pool]);
   const incidents = useMemo(() => pool.filter((i) => kinds[i.kind]), [pool, kinds]);
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -257,14 +255,12 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
           <span className="sr-only">Filter incidents</span>
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by street, type, area…" maxLength={100}
-                 className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-xs text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
+                 className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-2 text-xs text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
         </label>
-        <select value={sort} onChange={(e) => setSort(e.target.value as "recent" | "severity")} aria-label="Sort"
-                className="h-8 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
-          <option value="recent">Newest</option><option value="severity">Most severe</option>
-        </select>
+        <Select size="sm" label="Sort" value={sort} onChange={setSort} icon={<ArrowDownWideNarrow className="h-3.5 w-3.5 text-faint" aria-hidden />}
+                options={[{ value: "recent", label: "Newest" }, { value: "severity", label: "Most severe" }]} />
       </div>
-      <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
+      <FilterSummary f={filters} onOpen={onFilters} />
       {list.length === 0 ? (
         <div className="rise py-4 text-center">
           <Illustration kind="watch" className="mx-auto w-32 opacity-80" />
@@ -299,6 +295,7 @@ export default function Dashboard() {
   const [pickMode, setPickMode] = useState(false);
   const [pending, setPending] = useState<PendingOffice | null>(null);
   const [fitOffices, setFitOffices] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const { data, isLoading, isError, dataUpdatedAt } = useIncidents(showCleared ? 24 : 0);
   const alerts = useAlerts();
@@ -334,6 +331,8 @@ export default function Dashboard() {
     for (const a of alerts) m.set(a.office.id, (m.get(a.office.id) ?? 0) + 1);
     return m;
   }, [alerts]);
+  const filters: FilterState = { kinds, setKinds, minSev: mapMinSev, setMinSev: setMapMinSev, cleared: showCleared, setCleared: setShowCleared, layers: layerKinds, counts };
+  const openFilters = () => setFiltersOpen(true);
   const shownAlerts = useMemo(() => alerts.filter((a) => kinds[a.incident.kind]), [alerts, kinds]);
   const office = offices.find((o) => o.id === officeId) ?? null;
   // The office view lists every active incident in range regardless of the map's severity setting,
@@ -408,39 +407,15 @@ export default function Dashboard() {
         <div className="relative z-20 bg-surface/95 px-3 pt-2 backdrop-blur md:bg-transparent md:px-3 md:pt-3 md:backdrop-blur-none">
           {searchOn && <MapSearch place={place} nearby={placeNearby} onPlace={setPlace} />}
         </div>
-        <div className="relative">
-        <div role="toolbar" aria-label="Map filters"
-             className="scrollbar-none flex touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain border-b border-line/70 bg-surface/95 px-3 py-2 pr-8 backdrop-blur md:flex-wrap md:items-start md:overflow-visible md:border-0 md:bg-transparent md:p-3 md:backdrop-blur-none">
-          {layerKinds.map((k) => {
-            const Icon = k.icon;
-            return (
-              <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
-                      title={`Source: ${k.source}`}
-                      style={kinds[k.kind] ? { borderColor: `${k.color}88`, backgroundImage: `linear-gradient(${k.color}26, ${k.color}26)` } : undefined}
-                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
-                        kinds[k.kind] ? "bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
-                <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
-                {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
+        <div className="relative px-3 py-2 md:p-3">
+          <FilterBar f={filters} open={filtersOpen} onOpen={() => setFiltersOpen((v) => !v)}
+            extra={offices.length > 0 ? (
+              <button type="button" onClick={() => setFitOffices((n) => n + 1)}
+                      className="press inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-medium text-muted hover:bg-raised hover:text-ink">
+                <Building2 className="h-3.5 w-3.5" aria-hidden /> My locations
               </button>
-            );
-          })}
-          <select value={mapMinSev} onChange={(e) => setMapMinSev(Number(e.target.value))} aria-label="Minimum severity on map"
-                  className="pointer-events-auto h-[26px] shrink-0 rounded-full border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
-            <option value={1}>All levels</option><option value={2}>Minor +</option><option value={3}>Moderate +</option><option value={4}>Severe</option>
-          </select>
-          <button onClick={() => setShowCleared((v) => !v)} aria-pressed={showCleared}
-                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs backdrop-blur",
-                    showCleared ? "border-accent/60 bg-surface/90 text-accent" : "border-line bg-surface/90 text-muted")}>
-            <History className="h-3.5 w-3.5" aria-hidden /> Last 24 h
-          </button>
-          {offices.length > 0 && (
-            <button onClick={() => setFitOffices((n) => n + 1)}
-                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
-              <Building2 className="h-3.5 w-3.5" aria-hidden /> My locations
-            </button>
-          )}
-        </div>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent md:hidden" />
+            ) : undefined} />
+          <FilterPanel f={filters} open={filtersOpen} onClose={() => setFiltersOpen(false)} />
         </div>
         </div>
         {office && !pickMode && (
@@ -490,12 +465,12 @@ export default function Dashboard() {
         </div>
         <div key={office ? `office:${office.id}` : view} className="flex-1 animate-riseIn overflow-y-auto p-4">
           {office ? (
-            <OfficeView office={office} items={nearOffice} rangeKm={officeRange} setRangeKm={changeRange} kinds={kinds} setKinds={setKinds}
+            <OfficeView office={office} items={nearOffice} rangeKm={officeRange} setRangeKm={changeRange} filters={filters} onFilters={openFilters}
                         onOpen={open} onBack={() => setOfficeId(null)} selectedId={selectedId} fresh={fresh} />
           ) : <>
             {view === "alerts" && <AlertsTab alerts={alerts} onOpen={open} selectedId={selectedId} offices={offices} onOffice={(o) => openOffice(o)}
-                                            goOffices={() => setTab("offices")} fresh={fresh} kinds={kinds} setKinds={setKinds} />}
-            {view === "incidents" && <IncidentsTab pool={bySeverity} kinds={kinds} setKinds={setKinds} onOpen={open} selectedId={selectedId} fresh={fresh} />}
+                                            goOffices={() => setTab("offices")} fresh={fresh} filters={filters} onFilters={openFilters} />}
+            {view === "incidents" && <IncidentsTab pool={bySeverity} filters={filters} onFilters={openFilters} onOpen={open} selectedId={selectedId} fresh={fresh} />}
             {view === "offices" && <OfficesPanel pending={pending} setPending={setPending} pickMode={pickMode} setPickMode={setPickMode}
                                                 onFocusOffice={focusOffice} onOpenOffice={(o) => openOffice(o)} alertCounts={alertCounts} />}
           </>}

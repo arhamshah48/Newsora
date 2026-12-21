@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import type { GeocodeResult } from "@/lib/types";
 import { newOfficeId, useAuth, useOffices } from "@/lib/officeStore";
 import type { Office } from "@/lib/alerts";
+import Select from "@/components/ui/Select";
 
 export interface PendingOffice { lat: number; lon: number; label: string | null; city?: string | null }
 
@@ -14,10 +15,8 @@ const RADII = [0.5, 1, 2, 5, 10, 25, 50];
 
 function RadiusSelect({ value, onChange, id }: { value: number; onChange: (v: number) => void; id?: string }) {
   return (
-    <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))}
-            className="h-8 rounded-md border border-line bg-surface px-2 text-xs text-ink focus:border-accent/60 focus:outline-none">
-      {RADII.map((r) => <option key={r} value={r}>{r < 1 ? `${r * 1000} m` : `${r} km`}</option>)}
-    </select>
+    <Select size="sm" id={id} label={id ? undefined : "Alert radius"} value={value} onChange={onChange}
+            options={RADII.map((r) => ({ value: r, label: r < 1 ? `${r * 1000} m` : `${r} km` }))} />
   );
 }
 

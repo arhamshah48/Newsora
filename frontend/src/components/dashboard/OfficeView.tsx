@@ -8,7 +8,8 @@ import { type Office, type OfficeItem } from "@/lib/alerts";
 import { utilitiesAt } from "@/lib/utilities";
 import { xAccountsAt, xUrl } from "@/lib/xAccounts";
 import { IncidentRow, fmtKm } from "./IncidentRow";
-import KindFilter, { countKinds, type KindState } from "./KindFilter";
+import { FilterSummary, type FilterState } from "./MapFilters";
+import Select from "@/components/ui/Select";
 
 export const OFFICE_RANGES = [5, 10, 25, 50, 100];
 
@@ -21,20 +22,20 @@ function ExtLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
-export default function OfficeView({ office, items, rangeKm, setRangeKm, kinds, setKinds, onOpen, onBack, selectedId, fresh }: {
+export default function OfficeView({ office, items, rangeKm, setRangeKm, filters, onFilters, onOpen, onBack, selectedId, fresh }: {
   office: Office;
   items: OfficeItem[];        // already limited to the range, not yet to the categories
   rangeKm: number;
   setRangeKm: (km: number) => void;
-  kinds: KindState;
-  setKinds: (k: KindState) => void;
+  filters: FilterState;
+  onFilters: () => void;
   onOpen: (i: Incident) => void;
   onBack: () => void;
   selectedId: string | null;
   fresh: Set<string>;
 }) {
   const [sort, setSort] = useState<"near" | "severity">("near");
-  const counts = useMemo(() => countKinds(items, (x) => x.incident.kind), [items]);
+  const { kinds } = filters;
   const list = useMemo(() => {
     const f = items.filter((x) => kinds[x.incident.kind]);
     return f.sort((a, b) => sort === "near"
@@ -67,17 +68,13 @@ export default function OfficeView({ office, items, rangeKm, setRangeKm, kinds, 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1.5 text-xs text-muted">
           <MapPin className="h-3.5 w-3.5" aria-hidden /> Within
-          <select value={rangeKm} onChange={(e) => setRangeKm(Number(e.target.value))}
-                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
-            {OFFICE_RANGES.map((r) => <option key={r} value={r}>{r} km</option>)}
-          </select>
+          <Select size="sm" label="Distance" value={rangeKm} onChange={setRangeKm}
+                  options={OFFICE_RANGES.map((r) => ({ value: r, label: `${r} km` }))} />
         </label>
-        <select value={sort} onChange={(e) => setSort(e.target.value as "near" | "severity")} aria-label="Sort"
-                className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
-          <option value="near">Nearest first</option><option value="severity">Most severe first</option>
-        </select>
+        <Select size="sm" label="Sort" value={sort} onChange={setSort}
+                options={[{ value: "near", label: "Nearest first" }, { value: "severity", label: "Most severe first" }]} />
       </div>
-      <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
+      <FilterSummary f={filters} onOpen={onFilters} typesOnly />
 
       {(utilities.length > 0 || accounts.length > 0) && (
         <div className="space-y-1.5 rounded-md border border-line bg-surface/60 p-2.5">

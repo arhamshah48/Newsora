@@ -1,5 +1,6 @@
 "use client";
 
+import Select from "@/components/ui/Select";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
@@ -51,10 +52,8 @@ export default function NearbyIncidents({ office, disruptions, onAdd }: {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={rangeKm} onChange={(e) => setRangeKm(Number(e.target.value))} aria-label="Distance from location"
-                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs text-ink">
-            {OFFICE_RANGES.map((r) => <option key={r} value={r}>Within {r} km</option>)}
-          </select>
+          <Select value={rangeKm} onChange={setRangeKm} label="Distance from location" size="sm" className="h-7"
+                  options={OFFICE_RANGES.map((r) => ({ value: r, label: `Within ${r} km` }))} />
           <Link href={`/?location=${encodeURIComponent(office.id)}`}
                 className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-xs text-muted hover:border-accent/50 hover:text-accent">
             <MapIcon className="h-3.5 w-3.5" aria-hidden /> Open on map
