@@ -15,7 +15,8 @@ import { countryList } from "@/lib/format";
 import { disablePush, enablePush, pushActive } from "@/lib/push";
 import { useFeature } from "@/lib/useFeatures";
 import TimeAgo from "@/components/ui/TimeAgo";
-import { WEATHER_TIERS } from "./kinds";
+import { KINDS, WEATHER_TIERS } from "./kinds";
+import CountUp from "@/components/ui/CountUp";
 import { IncidentRow, fmtKm } from "./IncidentRow";
 import KindFilter, { ALL_KINDS, countKinds, useKinds, type KindState } from "./KindFilter";
 import OfficeView from "./OfficeView";
@@ -90,6 +91,45 @@ function NotifyToggle() {
       {denied && <p className="basis-full text-[11px] text-developing">Allow notifications for this site in your browser settings.</p>}
       {note && !denied && <p className="basis-full text-[11px] text-muted">{note}</p>}
     </>
+  );
+}
+
+/** Panel overview: how many incidents are on the map, and a bar split by type that grows as counts change. */
+function Overview({ counts }: { counts: Record<IncidentKind, number> }) {
+  const total = KINDS.reduce((n, k) => n + counts[k.kind], 0);
+  const [grown, setGrown] = useState(false);
+  useEffect(() => { const t = requestAnimationFrame(() => setGrown(true)); return () => cancelAnimationFrame(t); }, []);
+  const shown = KINDS.filter((k) => counts[k.kind] > 0);
+  return (
+    <div className="rise mt-3 rounded-xl border border-line bg-surface p-3">
+      <div className="flex items-end gap-2">
+        <CountUp value={total} className="font-display text-[1.9rem] font-semibold leading-none tabular-nums text-ink" />
+        <span className="pb-0.5 text-xs text-muted">on the map now</span>
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-signal/10 px-2 py-0.5 text-[11px] font-semibold text-signal">
+          <span aria-hidden className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 animate-ping rounded-full bg-signal/70 motion-reduce:hidden" /><span className="relative h-1.5 w-1.5 rounded-full bg-signal" /></span>
+          Live
+        </span>
+      </div>
+      {total > 0 && (
+        <>
+          <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full bg-raised" role="img"
+               aria-label={shown.map((k) => `${k.label} ${counts[k.kind]}`).join(", ")}>
+            {shown.map((k) => (
+              <span key={k.kind} className="h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                    style={{ width: grown ? `${(counts[k.kind] / total) * 100}%` : "0%", background: k.color }} />
+            ))}
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+            {shown.map((k) => (
+              <li key={k.kind} className="inline-flex items-center gap-1">
+                <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: k.color }} />{k.short}
+                <span className="tabular-nums text-faint">{counts[k.kind]}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -225,7 +265,12 @@ function IncidentsTab({ pool, kinds, setKinds, onOpen, selectedId, fresh }: {
         </select>
       </div>
       <KindFilter kinds={kinds} setKinds={setKinds} counts={counts} />
-      {list.length === 0 ? <p className="text-center text-xs text-muted">Nothing matches these filters.</p> : (
+      {list.length === 0 ? (
+        <div className="rise py-4 text-center">
+          <Illustration kind="watch" className="mx-auto w-32 opacity-80" />
+          <p className="mt-1 text-xs text-muted">Nothing matches these filters.</p>
+        </div>
+      ) : (
         <ul className="space-y-2">
           {list.map((i) => <IncidentRow key={i.id} i={i} selected={selectedId === i.id} onClick={() => onOpen(i)} fresh={fresh.has(i.id)} />)}
         </ul>
@@ -372,7 +417,7 @@ export default function Dashboard() {
               <button key={k.kind} onClick={() => setKinds((s) => ({ ...s, [k.kind]: !s[k.kind] }))} aria-pressed={kinds[k.kind]}
                       title={`Source: ${k.source}`}
                       style={kinds[k.kind] ? { borderColor: `${k.color}88`, backgroundImage: `linear-gradient(${k.color}26, ${k.color}26)` } : undefined}
-                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
+                      className={clsx("press pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur transition-colors",
                         kinds[k.kind] ? "bg-surface/90 text-ink" : "border-line/60 bg-surface/60 text-faint line-through")}>
                 <Icon className="h-3.5 w-3.5" style={{ color: kinds[k.kind] ? k.color : undefined }} aria-hidden />
                 {k.label}<span className="tabular-nums text-faint">{counts[k.kind]}</span>
@@ -380,17 +425,17 @@ export default function Dashboard() {
             );
           })}
           <select value={mapMinSev} onChange={(e) => setMapMinSev(Number(e.target.value))} aria-label="Minimum severity on map"
-                  className="pointer-events-auto h-[26px] shrink-0 rounded-md border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
+                  className="pointer-events-auto h-[26px] shrink-0 rounded-full border border-line bg-surface/90 px-2 text-xs text-ink backdrop-blur">
             <option value={1}>All levels</option><option value={2}>Minor +</option><option value={3}>Moderate +</option><option value={4}>Severe</option>
           </select>
           <button onClick={() => setShowCleared((v) => !v)} aria-pressed={showCleared}
-                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs backdrop-blur",
+                  className={clsx("pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs backdrop-blur",
                     showCleared ? "border-accent/60 bg-surface/90 text-accent" : "border-line bg-surface/90 text-muted")}>
             <History className="h-3.5 w-3.5" aria-hidden /> Last 24 h
           </button>
           {offices.length > 0 && (
             <button onClick={() => setFitOffices((n) => n + 1)}
-                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
+                    className="pointer-events-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface/90 px-2.5 py-1 text-xs text-muted backdrop-blur hover:text-ink">
               <Building2 className="h-3.5 w-3.5" aria-hidden /> My locations
             </button>
           )}
@@ -424,6 +469,7 @@ export default function Dashboard() {
             {isLoading ? "Loading incidents…" : isError ? "Can't reach the incident service right now." :
               `${all.filter((i) => i.active).length} active incidents ${scope.countries ? `in ${countryList(scope.countries)}` : "across Canada and worldwide hazards"}${severe ? ` · ${severe} severe near you` : ""}`}
           </p>
+          {!isLoading && !isError && <Overview counts={counts} />}
           {outsideCanada && (
             <p className="mt-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] text-muted">
               Police, road, weather, power and wildfire feeds cover Canada only. For your countries the map shows earthquakes and
@@ -454,15 +500,26 @@ export default function Dashboard() {
                                                 onFocusOffice={focusOffice} onOpenOffice={(o) => openOffice(o)} alertCounts={alertCounts} />}
           </>}
           <div className="mt-6 space-y-3 border-t border-line pt-4">
-            {newsOn && <Link href="/news" className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
+            {newsOn && <Link href="/news" className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink hover:border-faint">
               <span className="inline-flex items-center gap-2"><Newspaper className="h-4 w-4 text-accent" /> Today&apos;s headlines</span>
               <ChevronRight className="h-4 w-4 text-faint" />
             </Link>}
-            <p className="text-[11px] leading-relaxed text-faint">
-              Sources: Toronto Police Service calls for service (initial reports, unconfirmed), Environment Canada weather alerts,
-              road closures from the City of Toronto, Region of Waterloo, Cambridge, Brampton and DriveBC, Hydro-Québec power outages, USGS and GDACS. Police calls cover Toronto only.
-              {unhealthy.length > 0 && <span className="text-developing"> Not responding right now: {unhealthy.map((s) => s.name).join(", ")}.</span>}
-            </p>
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-muted">Sources</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {(data?.sources ?? []).map((src) => (
+                  <li key={src.name} title={src.healthy ? "Responding" : "Not responding right now"}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] text-muted">
+                    <span aria-hidden className={clsx("h-1.5 w-1.5 rounded-full", src.healthy ? "bg-emerald-500" : "bg-developing")} />
+                    {src.name}<span className="sr-only">{src.healthy ? " (responding)" : " (not responding)"}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[11px] leading-relaxed text-faint">
+                Police calls are Toronto Police Service&apos;s initial reports, unconfirmed, and cover Toronto only.
+                {unhealthy.length > 0 && <span className="text-developing"> An amber dot means that feed isn&apos;t responding right now.</span>}
+              </p>
+            </div>
           </div>
         </div>
       </aside>

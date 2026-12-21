@@ -6,7 +6,9 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { Incident } from "@/lib/types";
 import { circleRing, distanceKm, type Office } from "@/lib/alerts";
 import { safeHref, timeAgo } from "@/lib/format";
-import { KIND, KINDS, weatherTier } from "./kinds";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { KIND, KINDS, SEVERITY, weatherTier } from "./kinds";
 import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
@@ -129,14 +131,34 @@ function officeCollections(offices: Office[]) {
   };
 }
 
+/** Each incident type's icon as SVG markup, made once from our own icon set. */
+const SVG_CACHE = new Map<string, string>();
+function kindSvg(kind: Incident["kind"]) {
+  let svg = SVG_CACHE.get(kind);
+  if (!svg) { svg = renderToStaticMarkup(createElement(KIND[kind].icon, { size: 15, strokeWidth: 2 })); SVG_CACHE.set(kind, svg); }
+  return svg;
+}
+
 /** Popup content built with DOM APIs only: feed text is never interpreted as HTML. */
 function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], onLocate?: () => void): HTMLElement {
   const root = document.createElement("div");
   root.className = "max-w-[260px] text-xs leading-snug";
+  const k = KIND[i.kind];
+  // Header band in the incident type's colour, with its icon (our own static SVG, never feed text).
   const head = document.createElement("div");
-  head.className = "mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider";
-  head.style.color = KIND[i.kind].color;
-  head.textContent = `${KIND[i.kind].label} · ${["", "Info", "Minor", "Moderate", "Severe"][i.severity]}`;
+  head.className = "pop-head -mx-3 -mt-2.5 mb-2 flex items-center gap-2 px-3 py-2";
+  head.style.setProperty("--k", k.color);
+  const badge = document.createElement("span");
+  badge.className = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full";
+  badge.style.background = `${k.color}33`; badge.style.color = k.color;
+  badge.innerHTML = kindSvg(i.kind);
+  const kind = document.createElement("span");
+  kind.className = "flex-1 text-[11px] font-semibold text-ink";
+  kind.textContent = k.label;
+  const sev = document.createElement("span");
+  sev.className = `mr-5 rounded-full border px-1.5 py-px text-[10px] font-semibold ${SEVERITY[i.severity]!.className}`;
+  sev.textContent = SEVERITY[i.severity]!.label;
+  head.append(badge, kind, sev);
   const title = document.createElement("div");
   title.className = "text-[13px] font-semibold text-ink";
   title.textContent = i.title;

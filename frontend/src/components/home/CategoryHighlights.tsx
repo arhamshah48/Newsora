@@ -20,7 +20,7 @@ export default function CategoryHighlights({ highlights, order }: { highlights: 
               <Link href={`/category/${slug}`} className="text-xs font-medium text-accent hover:underline">View all →</Link>
             </div>
             <Link href={lead.storyId ? `/story/${lead.storyId}` : `/article/${lead.id}`} className="group block">
-              <span className="lift mb-2 block overflow-hidden rounded-xl">
+              <span className="pic-lift mb-2 block overflow-hidden rounded-xl">
                 <SafeImage src={lead.imageUrl} alt="" category={slug} label={lead.publisher}
                            className="aspect-[16/9] w-full transition-transform duration-700 group-hover:scale-[1.03]" />
               </span>

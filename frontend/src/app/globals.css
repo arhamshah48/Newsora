@@ -171,7 +171,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 }
 
 /* MapLibre popup restyle */
-.maplibregl-popup-content { background: rgb(var(--surface)) !important; color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 6px !important; padding: 10px 12px !important; box-shadow: 0 8px 24px rgb(0 0 0 / .35) !important; font-family: var(--font-sans); }
+.maplibregl-popup-content { background: rgb(var(--surface)) !important; color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 14px !important; padding: 10px 12px !important; overflow: hidden; animation: mapPop .24s cubic-bezier(.2,.7,.2,1); box-shadow: 0 8px 24px rgb(0 0 0 / .35) !important; font-family: var(--font-sans); }
 .maplibregl-popup-tip { display: none !important; }
 .maplibregl-popup-close-button { color: rgb(var(--muted)); font-size: 16px; right: 4px !important; top: 2px !important; }
 .maplibregl-ctrl-group { background: rgb(var(--surface)) !important; border: 1px solid rgb(var(--line)); box-shadow: none !important; }
@@ -246,8 +246,8 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .rise { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(min(var(--i, 0), 10) * 55ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* Cards: the picture lifts a little on hover. */
-.lift { transition: transform .25s ease, box-shadow .25s ease; }
-.group:hover .lift { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(var(--ink) / .35); }
+.pic-lift { transition: transform .25s ease, box-shadow .25s ease; }
+.group:hover .pic-lift { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(var(--ink) / .35); }
 /* Soft tinted panel used for page heroes. */
 .hero-panel { background:
   radial-gradient(90% 140% at 0% 0%, rgb(var(--signal) / .10), transparent 60%),
@@ -258,11 +258,16 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 @media (prefers-reduced-motion: reduce) {
   .rise, .float-y { animation: none; }
   .img-fade { opacity: 1; transition: none; }
-  .lift, .cover-icon { transition: none; }
-  .group:hover .lift, .group:hover .cover-icon { transform: none; }
+  .pic-lift, .cover-icon { transition: none; }
+  .group:hover .pic-lift, .group:hover .cover-icon { transform: none; }
   .group:hover .cover-icon { transform: translateY(-50%); }
 }
 .ill-ring { transform-box: fill-box; transform-origin: center; animation: illRing 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
 .ill-ring-late { animation-delay: 1.2s; }
 @keyframes illRing { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ill-ring { animation: none; transform: scale(1.6); opacity: .5; } }
+
+/* Map pop-up header: a wash of the incident type's colour. */
+.pop-head { background: linear-gradient(90deg, color-mix(in srgb, var(--k) 18%, transparent), transparent); border-bottom: 1px solid rgb(var(--line)); }
+@media (prefers-reduced-motion: reduce) { .maplibregl-popup-content { animation: none; } }
+@keyframes mapPop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
