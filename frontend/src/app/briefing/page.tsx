@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PageHeader from "@/components/pages/PageHeader";
+import Illustration from "@/components/ui/Illustration";
 import BriefingComposer from "@/components/briefing/BriefingComposer";
 import { RequireSignIn } from "@/components/auth/SignIn";
 
@@ -8,10 +8,16 @@ export const metadata: Metadata = { title: "Daily Briefing", robots: { index: fa
 export default function BriefingPage() {
   return (
     <div>
-      <PageHeader eyebrow="Weather · local news · disruptions" title="Daily Briefing">
-        Today&apos;s email for your locations, drafted from Environment Canada, local publishers and live incident feeds.
-        Edit anything, then copy it and paste it into your email.
-      </PageHeader>
+      <header className="hero-panel rise mb-6 flex items-center gap-6 overflow-hidden rounded-2xl border border-line px-5 py-6 md:px-8">
+        <div className="min-w-0 flex-1">
+          <h1 className="headline text-3xl md:text-4xl">Daily Briefing</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            A ready-to-send email for your locations: the weather, local news and anything disrupting the day.
+            Check it, change anything you like, then copy it into your email.
+          </p>
+        </div>
+        <Illustration kind="briefing" className="hidden w-40 shrink-0 md:block" />
+      </header>
       <RequireSignIn title="Sign in to use the daily briefing">
         <BriefingComposer />
       </RequireSignIn>

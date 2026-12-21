@@ -8,9 +8,10 @@ import { BRAND } from "@/lib/brand";
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 const POINTS = [
-  { text: "News from the countries you choose, led by the sources people there read and trust most", color: KINDS[0].color },
-  { text: "A live map of incidents near the places you save, with alerts on your phone", color: KINDS[2].color },
-  { text: "A daily briefing for your locations, ready to send", color: KINDS[1].color },
+  { text: "Top stories from the countries you pick, from outlets people there trust", color: KINDS[0].color },
+  { text: "A live map of police calls, weather warnings, road closures and wildfires", color: KINDS[2].color },
+  { text: "Alerts when something happens near a place you save", color: KINDS[4].color },
+  { text: "A daily briefing for your locations, ready to share", color: KINDS[1].color },
 ];
 
 function Points({ dark }: { dark?: boolean }) {
@@ -26,7 +27,7 @@ function Points({ dark }: { dark?: boolean }) {
 }
 
 /*
- * Split screen. Left (top on phones): the night panel where the logo reveal plays once, then the promise
+ * Split screen. Left (top on phones): the night panel where the logo draws itself once, then the promise
  * fades in beneath it. Right: the form, alone, with About and the publisher note at its edges.
  */
 export default function SignInPage() {
@@ -36,10 +37,10 @@ export default function SignInPage() {
         <Link href="/about" className="absolute right-4 top-4 rounded-md px-3 py-1.5 text-sm text-[#C9C3BA] hover:text-white lg:hidden">About</Link>
         <div className="mx-auto w-full max-w-[560px]">
           <h1 className="sr-only">Sign in to {BRAND.name}</h1>
-          <LogoReveal className="aspect-[16/9] w-full" />
-          <div className="reveal-after -mt-2 lg:-mt-4">
+          <LogoReveal className="w-full py-8 lg:py-10" />
+          <div className="reveal-after">
             <p className="text-center font-display text-[1.35rem] leading-snug md:text-[1.6rem]">
-              The news where you are, ranked by the sources people there trust.
+              Your news and what&apos;s happening near you, in one place.
             </p>
             <div className="mx-auto mt-8 hidden max-w-md lg:block"><Points dark /></div>
           </div>

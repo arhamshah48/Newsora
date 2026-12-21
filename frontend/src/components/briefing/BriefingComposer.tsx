@@ -6,8 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
-  Building2, Check, ClipboardCopy, CloudSun, ExternalLink, Loader2, Newspaper, Plus, RefreshCw, RotateCcw, Settings2, TriangleAlert, X,
+  Building2, Check, ClipboardCopy, CloudSun, ExternalLink, Loader2, Monitor, Newspaper, Plus, RefreshCw, RotateCcw, Settings2, Smartphone,
+  TriangleAlert, X, type LucideIcon,
 } from "lucide-react";
+import Segmented from "@/components/ui/Segmented";
 import { useOffices } from "@/lib/officeStore";
 import type { Office } from "@/lib/alerts";
 import type { Briefing, BriefingLink, BriefingOffice } from "@/lib/types";
@@ -95,13 +97,15 @@ function fillRow(row: BriefingRow, b: BriefingOffice): BriefingRow {
 
 // ---------------------------------------------------------------- component
 
-const input = "w-full rounded-md border border-line bg-bg px-2 py-1.5 text-sm text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none";
+const input = "w-full rounded-lg border border-line bg-bg px-2 py-1.5 text-sm text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none";
 
 export default function BriefingComposer() {
   const { offices, loading: officesLoading, source } = useOffices();
   const [state, setState] = useState<Stored | null>(null);
   const [copied, setCopied] = useState<"html" | "text" | null>(null);
   const [showTemplate, setShowTemplate] = useState(false);
+  const [pane, setPane] = useState<"edit" | "preview">("edit");
+  const [width, setWidth] = useState<"wide" | "phone">("wide");
 
   // Load today's draft (or start one from the saved template) after mount, to avoid hydration mismatches.
   useEffect(() => {
@@ -188,38 +192,67 @@ export default function BriefingComposer() {
   }
 
   const d = state.draft;
+  const ready = d.rows.filter(isReady).length;
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-lg md:border">
-        <div className="mr-auto min-w-0">
-          <div className="text-sm font-semibold text-ink">
-            {new Date().toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+      {/* Toolbar: the date, how far along today's email is, and the copy buttons. */}
+      <div className="z-10 -mx-4 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:sticky md:top-0 md:mx-0 md:rounded-2xl md:border md:bg-surface/95">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="mr-auto min-w-0">
+            <div className="text-sm font-semibold text-ink">
+              {new Date().toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" })}
+            </div>
+            <div className="text-xs text-muted">
+              {q.isFetching ? "Gathering weather, news and disruptions…"
+                : q.error ? <span className="text-developing">{(q.error as Error).message}</span>
+                : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} />, saved {source === "account" ? "to your account" : "in this browser"}</> : null}
+            </div>
           </div>
-          <div className="text-xs text-muted">
-            {q.isFetching ? "Gathering weather, news and disruptions…"
-              : q.error ? <span className="text-developing">{(q.error as Error).message}</span>
-              : q.data ? <>Suggestions from <TimeAgo iso={q.data.generatedAt} /> · {offices.length} location{offices.length === 1 ? "" : "s"}{source === "account" ? " (your account)" : " (this browser)"}</> : null}
-          </div>
+          <button className="btn press h-9 rounded-full text-xs" onClick={() => q.refetch()} disabled={q.isFetching} title="Fetch the latest weather, news and disruptions">
+            <RefreshCw className={clsx("h-3.5 w-3.5", q.isFetching && "animate-spin")} /> Refresh
+          </button>
+          <button className="btn h-9 rounded-full text-xs" onClick={startOver}><RotateCcw className="h-3.5 w-3.5" /> Start over</button>
+          <button className="btn press h-9 rounded-full text-xs" onClick={() => copy("text")}>
+            {copied === "text" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn text-accent" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+            {copied === "text" ? "Copied" : "Copy as text"}
+          </button>
+          <button className={clsx("btn-primary press h-9 rounded-full text-xs transition-colors duration-300", copied === "html" && "bg-emerald-500")} onClick={() => copy("html")}>
+            {copied === "html" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+            <span aria-live="polite">{copied === "html" ? "Copied. Paste it into your email" : "Copy email"}</span>
+          </button>
         </div>
-        <button className="btn press h-9 text-xs" onClick={() => q.refetch()} disabled={q.isFetching}>
-          <RefreshCw className={clsx("h-3.5 w-3.5", q.isFetching && "animate-spin")} /> Refresh suggestions
-        </button>
-        <button className="btn h-9 text-xs" onClick={startOver}><RotateCcw className="h-3.5 w-3.5" /> Start over</button>
-        <button className="btn press h-9 text-xs" onClick={() => copy("text")}>
-          {copied === "text" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn text-accent" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
-          {copied === "text" ? "Copied" : "Copy as text"}
-        </button>
-        <button className={clsx("btn-primary press h-9 text-xs transition-colors duration-300", copied === "html" && "bg-emerald-500")} onClick={() => copy("html")}>
-          {copied === "html" ? <Check key="ok" className="h-3.5 w-3.5 animate-popIn" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
-          <span aria-live="polite">{copied === "html" ? "Copied. Paste it into your email" : "Copy email"}</span>
-        </button>
+        {d.rows.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex min-w-[160px] flex-1 items-center gap-2 text-xs text-muted">
+              <span className="shrink-0 tabular-nums">{ready} of {d.rows.length} ready</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden>
+                <span className="block h-full rounded-full bg-emerald-500 transition-[width] duration-500 ease-out" style={{ width: `${(ready / d.rows.length) * 100}%` }} />
+              </span>
+            </div>
+            {d.rows.length > 1 && (
+              <nav aria-label="Jump to a location" className="scrollbar-none flex max-w-full gap-1.5 overflow-x-auto">
+                {d.rows.map((r) => (
+                  <a key={r.officeId} href={`#loc-${r.officeId}`} onClick={() => setPane("edit")}
+                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] text-muted hover:border-faint hover:text-ink">
+                    <span aria-hidden className={clsx("h-1.5 w-1.5 rounded-full", isReady(r) ? "bg-emerald-500" : "bg-developing")} />
+                    {r.name || "Untitled"}
+                  </a>
+                ))}
+              </nav>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Phones and tablets: one pane at a time. */}
+      <div className="xl:hidden">
+        <Segmented label="Show" value={pane} onChange={setPane} options={[{ value: "edit", label: "Edit" }, { value: "preview", label: "Preview" }]} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* Editor */}
-        <div className="min-w-0 space-y-4">
-          <section className="rounded-lg border border-line bg-surface">
+        <div className={clsx("min-w-0 space-y-4", pane !== "edit" && "max-xl:hidden")}>
+          <section className="rounded-2xl border border-line bg-surface">
             <button className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-ink" onClick={() => setShowTemplate(!showTemplate)}>
               <Settings2 className="h-4 w-4 text-accent" aria-hidden /> Greeting, intro and reference links
               <span className="ml-auto text-xs text-faint">{showTemplate ? "Hide" : "Edit"}</span>
@@ -260,31 +293,56 @@ export default function BriefingComposer() {
                           onReset={() => { const b = byOffice.get(row.officeId); if (b) updateRow(row.officeId, fillRow(row, b)); }} />
           ))}
 
-          <section className="lift animate-riseIn rounded-lg border border-line bg-surface p-4" style={{ boxShadow: "inset 0 3px 0 0 rgb(var(--accent) / .7)" }}>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink"><Newspaper className="h-4 w-4 text-accent" aria-hidden /> National news</h2>
+          <section className="rise rounded-2xl border border-line bg-surface p-4 md:p-5">
+            <h2 className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-ink">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-accent"><Newspaper className="h-4 w-4" aria-hidden /></span>
+              National news
+            </h2>
             <ItemsEditor items={d.national} onChange={(national) => update((x) => ({ ...x, national }))}
                          suggestions={q.data?.national ?? []} placeholder="Topic: what happened." emptyHint="No national stories picked." />
           </section>
         </div>
 
         {/* Preview */}
-        <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
-          <div className="mb-2 flex items-center justify-between text-xs text-muted">
-            <span>Preview — this is what pastes into your email</span>
+        <div className={clsx("min-w-0 xl:sticky xl:top-20 xl:self-start", pane !== "preview" && "max-xl:hidden")}>
+          <div className="rounded-2xl border border-line bg-raised/60 p-3">
+            <div className="mb-3 flex items-center justify-between gap-3 px-1">
+              <div>
+                <p className="text-sm font-semibold text-ink">Preview</p>
+                <p className="text-xs text-muted">What pastes into your email</p>
+              </div>
+              <div className="w-44">
+                <Segmented label="Preview width" value={width} onChange={setWidth}
+                           options={[{ value: "wide", label: "Desktop" }, { value: "phone", label: "Phone" }]} />
+              </div>
+            </div>
+            <div className={clsx("mx-auto overflow-hidden rounded-xl border border-line bg-white shadow-sm transition-[max-width] duration-300 ease-out",
+              width === "phone" ? "max-w-[390px]" : "max-w-full")}>
+              <div className="flex items-center gap-2 border-b border-black/10 px-4 py-2.5 text-xs text-neutral-500">
+                {width === "phone" ? <Smartphone className="h-3.5 w-3.5" aria-hidden /> : <Monitor className="h-3.5 w-3.5" aria-hidden />}
+                <span className="truncate">Daily briefing, {new Date().toLocaleDateString("en-CA", { month: "long", day: "numeric" })}</span>
+              </div>
+              <iframe title="Email preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${html}</body>`}
+                      className="h-[68vh] w-full bg-white" />
+            </div>
           </div>
-          <iframe title="Email preview" sandbox="" srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#fff">${html}</body>`}
-                  className="h-[70vh] w-full rounded-lg border border-line bg-white" />
         </div>
       </div>
     </div>
   );
 }
 
-function Field({ label, color, children }: { label: string; color?: string; children: React.ReactNode }) {
+const isReady = (r: BriefingRow) => !!r.weather.trim() && !!r.disruptions.trim();
+
+function Field({ label, color, icon: Icon, children }: { label: string; color?: string; icon?: LucideIcon; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted">
-        {color && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 0 3px ${color}33` }} />}
+      <span className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+        {Icon && color && (
+          <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: `${color}22`, color }}>
+            <Icon className="h-3.5 w-3.5" />
+          </span>
+        )}
         {label}
       </span>
       {children}
@@ -309,18 +367,44 @@ function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, lo
   const append = (s: string) => onChange({ disruptions: row.disruptions.trim() ? `${row.disruptions.trim()} ${s}` : s });
 
   return (
-    <section className="lift animate-riseIn rounded-lg border border-line bg-surface p-4" style={{ boxShadow: "inset 0 3px 0 0 rgb(var(--accent) / .7)" }}>
-      <div className="mb-3 flex items-start gap-2">
-        <Building2 className="mt-2 h-4 w-4 shrink-0 text-accent" aria-hidden />
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-          <input className={clsx(input, "font-semibold")} value={row.name} maxLength={80} aria-label="Location name" onChange={(e) => onChange({ name: e.target.value })} />
-          <input className={input} value={row.addressLine} maxLength={200} placeholder="Street address" aria-label="Address line" onChange={(e) => onChange({ addressLine: e.target.value })} />
+    <section id={`loc-${row.officeId}`} className="rise scroll-mt-40 rounded-2xl border border-line bg-surface p-4 md:p-5">
+      <div className="mb-4 flex items-start gap-3">
+        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+          <Building2 className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <input className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-lg font-semibold text-ink hover:border-line focus:border-accent/60 focus:outline-none"
+                 value={row.name} maxLength={80} aria-label="Location name" onChange={(e) => onChange({ name: e.target.value })} />
+          <input className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xs text-muted placeholder:text-faint hover:border-line focus:border-accent/60 focus:outline-none"
+                 value={row.addressLine} maxLength={200} placeholder="Street address" aria-label="Address line" onChange={(e) => onChange({ addressLine: e.target.value })} />
         </div>
+        <span className={clsx("mt-1 shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+          loading ? "bg-raised text-faint" : isReady(row) ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-developing/15 text-developing")}>
+          {loading ? "Loading" : isReady(row) ? "Ready" : !row.weather.trim() ? "Needs weather" : "Needs disruptions"}
+        </span>
         {data && <IconButton label="Refill this location from the latest suggestions" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></IconButton>}
       </div>
+      {w && (w.temperatureC != null || w.condition) && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl bg-sky-500/10 px-3 py-2.5">
+          <CloudSun className="h-7 w-7 shrink-0 text-sky-500" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-sm text-ink">
+              {w.temperatureC != null && <span className="mr-2 font-display text-2xl font-semibold leading-none">{Math.round(w.temperatureC)}°</span>}
+              {w.condition}
+            </p>
+            {(w.windKmh != null || w.forecastSummary) && (
+              <p className="truncate text-[11px] text-muted">
+                {w.windKmh != null && `Wind ${w.windDir ?? ""} ${w.windKmh} km/h${w.gustKmh ? `, gusts ${w.gustKmh}` : ""}`.trim()}
+                {w.windKmh != null && w.forecastSummary && ". "}{w.forecastSummary}
+              </p>
+            )}
+          </div>
+          {w.warnings.length > 0 && <span className="ml-auto shrink-0 rounded-full bg-breaking/15 px-2 py-0.5 text-[11px] font-medium text-breaking">{w.warnings.length} warning{w.warnings.length === 1 ? "" : "s"}</span>}
+        </div>
+      )}
 
       <div className="space-y-4">
-        <Field label="Weather" color="#38bdf8">
+        <Field label="Weather" color="#0ea5e9" icon={CloudSun}>
           <textarea className={input} rows={2} value={row.weather} maxLength={500} placeholder={loading ? "Loading…" : "e.g. 0°C, Cloudy\nNW 17 km/h"}
                     onChange={(e) => onChange({ weather: e.target.value })} />
           {w && (
@@ -334,18 +418,18 @@ function OfficeEditor({ row, data, office, roadSources, xAccounts, utilities, lo
           {data && !w && <span className="mt-1 block text-[11px] text-developing">Weather isn&apos;t available for this spot right now.</span>}
         </Field>
 
-        <Field label="Local news" color="#a78bfa">
+        <Field label="Local news" color="#8b5cf6" icon={Newspaper}>
           <ItemsEditor items={row.news} onChange={(news) => onChange({ news })} suggestions={data?.news ?? []} loading={loading}
                        placeholder="What happened, in one line." emptyHint="Nothing picked — the email will say “No notable local news.”" />
         </Field>
 
-        <Field label="Disruptions" color="#fb923c">
+        <Field label="Disruptions" color="#f97316" icon={TriangleAlert}>
           <textarea className={input} rows={2} value={row.disruptions} maxLength={2000} placeholder="e.g. Possible flurries. No major closures reported."
                     onChange={(e) => onChange({ disruptions: e.target.value })} />
           <span className="mt-1.5 flex flex-wrap gap-1.5">
             {chips.map((c) => (
               <button key={c} type="button" onClick={() => append(c)}
-                      className="inline-flex max-w-full items-center gap-1 truncate rounded-md border border-line px-2 py-0.5 text-[11px] text-muted hover:border-accent/50 hover:text-ink">
+                      className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted hover:border-accent/50 hover:text-ink">
                 <Plus className="h-3 w-3 shrink-0" /> <span className="truncate">{c}</span>
               </button>
             ))}
@@ -395,7 +479,7 @@ function ItemsEditor({ items, onChange, suggestions, loading, placeholder, empty
     <div className="space-y-2" ref={listRef}>
       {items.length === 0 && <p className="text-xs text-faint">{emptyHint}</p>}
       {items.map((it, i) => (
-        <div key={i} className="rounded-md border border-line bg-bg p-2">
+        <div key={i} className="rounded-xl border border-line bg-bg p-2">
           <div className="flex gap-2">
             <textarea className={clsx(input, "resize-y border-transparent bg-transparent px-1")} rows={2} value={it.text} maxLength={600} placeholder={placeholder}
                       aria-label="Summary line" onChange={(e) => set(i, { text: e.target.value })} />
@@ -414,8 +498,8 @@ function ItemsEditor({ items, onChange, suggestions, loading, placeholder, empty
       </button>
 
       {(rest.length > 0 || loading) && (
-        <div className="rounded-md border border-dashed border-line p-2">
-          <div className="mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-faint">Suggestions</div>
+        <div className="rounded-xl border border-dashed border-line p-2">
+          <div className="mb-1 px-1 text-[11px] font-medium text-faint">Suggestions</div>
           {loading && !rest.length && <p className="px-1 text-xs text-faint"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Looking for stories…</p>}
           <ul className="space-y-0.5">
             {(showAll ? rest : rest.slice(0, 4)).map((s) => (

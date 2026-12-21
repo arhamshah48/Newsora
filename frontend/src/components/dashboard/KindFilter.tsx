@@ -39,10 +39,10 @@ export default function KindFilter({ kinds, setKinds, counts }: {
     setKinds(KINDS.some((k) => next[k.kind]) ? next : ALL_KINDS);
   };
   return (
-    <div role="group" aria-label="Filter by category" className="grid grid-cols-3 gap-1.5">
+    <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-1.5">
       <button onClick={() => setKinds(ALL_KINDS)} aria-pressed={all}
-              className={clsx("press flex h-8 items-center justify-center rounded-full border px-2 text-[11px] font-medium transition-colors",
-                all ? "border-accent/60 bg-accent/10 text-accent" : "border-line text-muted hover:text-ink")}>
+              className={clsx("press flex h-7 items-center justify-center rounded-full border px-3 text-[11px] font-medium transition-colors",
+                all ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink")}>
         All
       </button>
       {KINDS.map((k) => {
@@ -51,10 +51,10 @@ export default function KindFilter({ kinds, setKinds, counts }: {
         return (
           <button key={k.kind} onClick={() => tap(k.kind)} aria-pressed={selected} title={k.label}
                   style={selected ? { borderColor: `${k.color}aa`, backgroundImage: `linear-gradient(${k.color}2e, ${k.color}2e)` } : undefined}
-                  className={clsx("press flex h-8 min-w-0 items-center justify-center gap-1 rounded-full border px-1.5 text-[11px] font-medium transition-colors",
+                  className={clsx("press flex h-7 items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors",
                     selected ? "text-ink" : all ? "border-line text-muted hover:text-ink" : "border-line text-faint hover:text-muted")}>
             <Icon className="h-3 w-3 shrink-0" style={{ color: all || selected ? k.color : undefined }} aria-hidden />
-            <span className="truncate">{k.short}</span>
+            <span>{k.short}</span>
             <span className="shrink-0 tabular-nums text-faint">{counts[k.kind]}</span>
           </button>
         );
