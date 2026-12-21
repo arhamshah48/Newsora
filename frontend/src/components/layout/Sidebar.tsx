@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
+import CountryEditor, { useCountrySave } from "./CountryEditor";
 import Logo from "@/components/ui/Logo";
 import { usePrefs } from "@/lib/storage";
 import { useAuth } from "@/lib/officeStore";
@@ -12,10 +14,17 @@ import { ADMIN_NAV, CATEGORY_NAV, EXTRA_NAV, type NavItem as Item } from "./nav"
 import { useMainNav, useRegionNav } from "./useMainNav";
 import { useIsAdmin, useLinkOn } from "@/lib/useFeatures";
 
-function NavGroup({ title, items, collapsed, path }: { title?: string; items: Item[]; collapsed: boolean; path: string }) {
+function NavGroup({ title, items, collapsed, path, action, note }:
+  { title?: string; items: Item[]; collapsed: boolean; path: string; action?: ReactNode; note?: string | null }) {
   return (
     <div className="py-2">
-      {title && !collapsed && <p className="eyebrow px-3 pb-1.5 pt-2 text-faint">{title}</p>}
+      {title && !collapsed && (
+        <div className="flex items-center justify-between px-3 pb-1.5 pt-2">
+          <p className="eyebrow text-faint">{title}</p>
+          {action}
+        </div>
+      )}
+      {note && !collapsed && <p className="px-3 pb-1.5 text-[11px] leading-snug text-developing" role="alert">{note}</p>}
       {title && collapsed && <div className="mx-3 my-2 border-t border-line" />}
       <ul className="space-y-0.5">
         {items.map(({ href, label, icon: Icon, flag: country }) => {
@@ -57,6 +66,8 @@ export default function Sidebar() {
   const regions = keep(useRegionNav());
   const main = keep(useMainNav().filter((i) => !i.signedIn || signedIn));
   const you = keep(admin ? [...EXTRA_NAV, ADMIN_NAV] : EXTRA_NAV);
+  const [editing, setEditing] = useState(false);
+  const countrySave = useCountrySave();
   return (
     <aside
       className={clsx(
@@ -76,7 +87,13 @@ export default function Sidebar() {
       <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pb-4">
         <NavGroup items={main} collapsed={collapsed} path={path} />
         <NavGroup title="Categories" items={keep(CATEGORY_NAV)} collapsed={collapsed} path={path} />
-        <NavGroup title="Regions" items={regions} collapsed={collapsed} path={path} />
+        <NavGroup title="Regions" items={regions} collapsed={collapsed} path={path} note={countrySave.error}
+                  action={signedIn && (
+                    <button onClick={() => { countrySave.clear(); setEditing(true); }} title="Change your countries"
+                            className="-mr-1 rounded p-1 text-faint hover:bg-raised hover:text-ink" aria-label="Change your countries">
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                    </button>
+                  )} />
         <NavGroup title="You" items={you} collapsed={collapsed} path={path} />
       </nav>
       {configured && (
@@ -99,6 +116,7 @@ export default function Sidebar() {
           <PanelLeftOpen className="h-4 w-4" />
         </button>
       )}
+      {editing && <CountryEditor onClose={() => setEditing(false)} onSave={countrySave.save} />}
     </aside>
   );
 }

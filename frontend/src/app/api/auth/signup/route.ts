@@ -1,8 +1,9 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { handler, json } from "@/server/http";
 import { authConfigured, LIMIT_MINUTES, recordAttempt, sameOrigin, siteOrigin, supabase, throttled, tooMany } from "@/server/auth";
 import { authMessage, NewAccount } from "@/server/authFlows";
 import { logActivity, signupsOpen } from "@/server/entitlements";
+import { sendWelcome } from "@/server/welcome";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -31,6 +32,11 @@ export const POST = handler(async (req: NextRequest) => {
   }
   await logActivity({ id: data.user?.id, email: parsed.data.email }, "signup");
   // With email confirmation turned off, Supabase signs the person in straight away.
+  if (data.session && data.user) {
+    const u = data.user;
+    // After the reply, so the person isn't kept waiting on the mail server.
+    after(() => sendWelcome({ id: u.id, email: u.email, createdAt: u.created_at }));
+  }
   if (data.session) return json({ signedIn: true, user: { email: data.user?.email ?? null } }, { status: 201 });
   return json({ signedIn: false, checkEmail: true }, { status: 201 });
 });

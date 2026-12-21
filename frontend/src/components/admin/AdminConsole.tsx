@@ -34,6 +34,7 @@ const KINDS: Record<string, { label: string; with?: string; tone: Tone }> = {
   locations_imported: { label: "imported", tone: "change" },
   alerts_on: { label: "turned on phone alerts", tone: "change" },
   alerts_off: { label: "turned off phone alerts", tone: "change" },
+  welcome_sent: { label: "was sent the welcome email", tone: "acct" },
   admin_site_switch: { label: "switched", tone: "admin" },
   admin_person_switch: { label: "changed", tone: "admin" },
   admin_person_group: { label: "changed a group:", tone: "admin" },

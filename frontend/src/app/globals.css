@@ -201,3 +201,33 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
   .globe-loader-ring, .globe-loader-dot { animation: none; opacity: 1; }
   .globe-loader-ping { animation: none; }
 }
+
+/* ---------------------------------------------------------------- soft sign-in
+ * A raised-and-pressed ("soft") surface for the sign-in card: one base colour, a light shadow from the top
+ * left and a dark one from the bottom right. Raised parts sit on the surface; pressed parts are sunk into it.
+ */
+.soft {
+  --soft-bg: #ECE9E4; --soft-hi: #FFFFFF; --soft-lo: #CBC5BC; --soft-ink: #24272C; --soft-muted: #8A857D;
+  background: var(--soft-bg); color: var(--soft-ink);
+}
+.dark .soft { --soft-bg: #25262B; --soft-hi: #303137; --soft-lo: #16171A; --soft-ink: #ECEAE6; --soft-muted: #8E8C88; }
+.soft-raised  { background: var(--soft-bg); box-shadow: 9px 9px 20px var(--soft-lo), -9px -9px 20px var(--soft-hi); }
+.soft-raised-sm { background: var(--soft-bg); box-shadow: 4px 4px 9px var(--soft-lo), -4px -4px 9px var(--soft-hi); }
+.soft-pressed { background: var(--soft-bg); box-shadow: inset 4px 4px 9px var(--soft-lo), inset -4px -4px 9px var(--soft-hi); }
+.soft-muted { color: var(--soft-muted); }
+.soft-btn { transition: box-shadow .18s ease, transform .18s ease; }
+.soft-btn:active:not(:disabled) { box-shadow: inset 3px 3px 7px var(--soft-lo), inset -3px -3px 7px var(--soft-hi); transform: scale(.98); }
+.soft-btn:focus-visible { outline: 2px solid #E65127; outline-offset: 3px; }
+.soft-field:focus-within { box-shadow: inset 4px 4px 9px var(--soft-lo), inset -4px -4px 9px var(--soft-hi), 0 0 0 1.5px rgb(230 81 39 / .45); }
+.soft input::placeholder { color: var(--soft-muted); opacity: .55; }
+.soft-arc { transition: stroke-dashoffset .55s cubic-bezier(.3,.7,.2,1); }
+.soft-spin { animation: softSpin 1s linear infinite; transform-origin: center; }
+.soft-pop { animation: softPop .45s cubic-bezier(.2,.9,.3,1.4) both; }
+.soft-step { animation: softStep .3s ease both; }
+@keyframes softSpin { to { transform: rotate(360deg); } }
+@keyframes softPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes softStep { from { transform: translateX(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .soft-arc, .soft-btn { transition: none; }
+  .soft-spin, .soft-pop, .soft-step { animation: none; }
+}

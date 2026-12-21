@@ -13,11 +13,11 @@ const POINTS = [
   { text: "A daily briefing for your locations, ready to send", color: KINDS[1].color },
 ];
 
-function Points({ dark }: { dark?: boolean }) {
+function Points({ dark, soft }: { dark?: boolean; soft?: boolean }) {
   return (
     <ul className="space-y-3">
       {POINTS.map((p) => (
-        <li key={p.text} className={dark ? "flex gap-3 text-[0.95rem] text-[#C9C3BA]" : "flex gap-3 text-[0.95rem] text-ink"}>
+        <li key={p.text} className={dark ? "flex gap-3 text-[0.95rem] text-[#C9C3BA]" : soft ? "flex gap-3 text-[0.95rem]" : "flex gap-3 text-[0.95rem] text-ink"}>
           <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: p.color }} aria-hidden />{p.text}
         </li>
       ))}
@@ -46,22 +46,18 @@ export default function SignInPage() {
         </div>
       </section>
 
-      <section className="flex flex-col bg-bg px-6 pb-6 lg:px-14 lg:pt-6">
+      <section className="soft flex flex-col px-6 pb-6 lg:px-14 lg:pt-6">
         <nav aria-label="Site" className="hidden justify-end text-sm lg:flex">
-          <Link href="/about" className="rounded-md px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink">About {BRAND.name}</Link>
+          <Link href="/about" className="soft-muted rounded-full px-3 py-1.5 transition-colors hover:text-[var(--soft-ink)]">About {BRAND.name}</Link>
         </nav>
-        <div className="flex flex-1 flex-col justify-center py-8">
-          <div className="mx-auto w-full max-w-sm">
-            <h2 className="headline text-[1.9rem] leading-tight">Welcome</h2>
-            <p className="mt-1 mb-6 text-sm text-muted">Sign in or create a free account. No ads.</p>
-            <SignInPanel />
-          </div>
-          <div className="mx-auto mt-10 w-full max-w-sm lg:hidden">
-            <p className="mb-3 text-sm font-medium text-ink">One account gives you:</p>
-            <Points />
+        <div className="flex flex-1 flex-col justify-center py-10">
+          <SignInPanel />
+          <div className="mx-auto mt-12 w-full max-w-sm lg:hidden">
+            <p className="mb-3 text-sm font-medium">One account gives you:</p>
+            <Points soft />
           </div>
         </div>
-        <p className="mx-auto max-w-sm text-center text-xs text-faint">
+        <p className="soft-muted mx-auto max-w-sm text-center text-xs">
           {BRAND.name} shows headlines and short excerpts with links to the original publishers.
         </p>
       </section>

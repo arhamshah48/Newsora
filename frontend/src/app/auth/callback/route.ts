@@ -1,8 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { authConfigured, siteOrigin, supabase } from "@/server/auth";
 import { safeNext } from "@/server/authFlows";
 import { logActivity, signupsOpen } from "@/server/entitlements";
+import { sendWelcome } from "@/server/welcome";
 import type { User } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
       return fail("closed");
     }
     await logActivity({ id: user.id, email: user.email }, isNew && how === "Google" ? "signup" : "signin", how);
+    // New Google accounts, and email accounts confirmed by link: the welcome email (sent once per account).
+    const u = user;
+    after(() => sendWelcome({ id: u.id, email: u.email, createdAt: u.created_at }));
   }
   return NextResponse.redirect(new URL(next, origin), { status: 303 });
 }

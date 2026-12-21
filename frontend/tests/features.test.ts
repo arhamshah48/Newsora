@@ -37,3 +37,12 @@ test("site settings are validated", () => {
   assert.equal(bannerLive({ ...DEFAULT_SITE.banner, active: true, text: "x", endsAt: "2000-01-01T00:00:00Z" }), false);
   assert.equal(hexToTriplet("#E65127"), "230 81 39");
 });
+
+test("welcome email escapes the address and has a plain-text part", async () => {
+  const { welcomeEmail } = await import("../src/lib/welcomeEmail.ts");
+  const m = welcomeEmail({ name: "Newsora", url: "https://newsora-app.vercel.app/", email: "a<b>@x.test" });
+  assert.equal(m.subject, "Welcome to Newsora");
+  assert.ok(m.html.includes("a&lt;b&gt;@x.test") && !m.html.includes("a<b>"));
+  assert.ok(m.html.includes('href="https://newsora-app.vercel.app/"'));
+  assert.ok(m.text.includes("https://newsora-app.vercel.app/"));
+});

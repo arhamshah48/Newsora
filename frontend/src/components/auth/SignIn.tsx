@@ -5,6 +5,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Eye, EyeOff, Loader2, Lock, MailCheck } from "lucide-react";
 import { useAuth } from "@/lib/officeStore";
+import SoftAuth from "./SoftAuth";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -192,6 +193,10 @@ const NOTICES: Record<string, string> = {
 /** The /signin page body: sign in, then go back to where the person came from (a same-site path only). */
 export function SignInPanel() {
   const { signedIn, user, loading, logout } = useAuth();
+  // Whether the person was already signed in when the page opened. Signing in here keeps the form on screen
+  // so its "You're in" moment can play before it moves on.
+  const [wasSignedIn, setWasSignedIn] = useState<boolean | null>(null);
+  useEffect(() => { if (!loading && wasSignedIn === null) setWasSignedIn(signedIn); }, [loading, signedIn, wasSignedIn]);
   const [notice, setNotice] = useState<string | null>(null);
   const [initial, setInitial] = useState<Mode>("signin");
   useEffect(() => {
@@ -199,21 +204,16 @@ export function SignInPanel() {
     setNotice(NOTICES[p.get("notice") ?? ""] ?? null);
     if (p.get("mode") === "signup") setInitial("signup");
   }, []);
-  if (!loading && signedIn) {
+  if (!loading && signedIn && wasSignedIn !== false) {
     return (
-      <div className="space-y-3 text-sm text-muted">
-        <p>You&apos;re signed in{user?.email ? <> as <strong className="text-ink">{user.email}</strong></> : null}. Saved locations, alerts and the daily briefing are on.</p>
+      <div className="soft-raised mx-auto max-w-[370px] space-y-4 rounded-[36px] p-7 text-sm">
+        <p>You&apos;re signed in{user?.email ? <> as <strong>{user.email}</strong></> : null}. Saved locations, alerts and the daily briefing are on.</p>
         <div className="flex gap-2">
-          <Link href="/" className="btn-primary">Go to the live map</Link>
-          <button className="btn" onClick={() => logout.mutate()}>Sign out</button>
+          <Link href="/" className="soft-btn soft-raised-sm rounded-full px-4 py-2 font-medium">Go to the live map</Link>
+          <button className="soft-btn soft-raised-sm soft-muted rounded-full px-4 py-2" onClick={() => logout.mutate()}>Sign out</button>
         </div>
       </div>
     );
   }
-  return (
-    <div className="space-y-4">
-      {notice && <p className="max-w-sm rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink" role="status">{notice}</p>}
-      <AuthForm key={initial} initial={notice === NOTICES.expired ? "reset" : initial} onDone={() => window.location.assign(nextPath())} />
-    </div>
-  );
+  return <SoftAuth key={initial} initial={notice === NOTICES.expired ? "reset" : initial} next={nextPath()} notice={notice} />;
 }
