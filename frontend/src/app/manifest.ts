@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: BRAND.name,
     short_name: BRAND.name,
-    description: `${BRAND.tagline} Global news, breaking developments and live incident alerts for the places you care about.`,
+    description: `${BRAND.tagline} Global news from trusted sources, breaking developments and an interactive map of events.`,
     start_url: "/",
     display: "standalone",
     background_color: BRAND.colors.navy,
