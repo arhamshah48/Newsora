@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -23,6 +23,7 @@ import TrendingClusters from "@/components/news/TrendingClusters";
 import { FeaturedStory, StoryCard } from "@/components/news/StoryCards";
 import { StatusBadge } from "@/components/ui/Badges";
 import TimeAgo from "@/components/ui/TimeAgo";
+import CountUp from "@/components/ui/CountUp";
 import LinkList from "@/components/ui/LinkList";
 import { EmptyState, ErrorState, SectionHeader, Skeleton } from "@/components/ui/States";
 
@@ -121,6 +122,7 @@ function News() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
+          {!filtered && <Greeting />}
           <h1 className="headline text-[1.75rem] leading-tight md:text-[2.1rem]">{filtered ? scope : mine.countries ? `Today in ${countryList(mine.countries)}` : "Today’s world briefing"}</h1>
           <p className="mt-1 text-sm text-muted">
             {home.data
@@ -160,7 +162,7 @@ function News() {
               <FeaturedStory story={lead} />
               {rest.length > 0 && (
                 <div className="mt-6 grid gap-x-6 gap-y-5 border-t border-line pt-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {rest.slice(0, 3).map((s) => <StoryCard key={s.id} story={s} showImage={false} />)}
+                  {rest.slice(0, 3).map((s, i) => <StoryCard key={s.id} story={s} showImage={false} i={i + 1} />)}
                 </div>
               )}
             </>
@@ -169,7 +171,7 @@ function News() {
 
         <aside className="min-w-0 space-y-5" aria-label="Briefing">
           {!filtered && home.data && (
-            <div className="card p-4">
+            <div className="card hero-panel rise rounded-xl p-4">
               <h2 className="headline text-base">At a glance</h2>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                 {[
@@ -180,7 +182,7 @@ function News() {
                 ].map((s) => (
                   <div key={s.label}>
                     <dt className="text-2xs text-faint">{s.label}</dt>
-                    <dd className="font-display text-2xl font-semibold tabular-nums text-ink">{s.value.toLocaleString()}</dd>
+                    <dd className="font-display text-2xl font-semibold tabular-nums text-ink"><CountUp value={s.value} /></dd>
                   </div>
                 ))}
               </dl>
@@ -197,7 +199,7 @@ function News() {
             </div>
           )}
 
-          <div className="card p-4">
+          <div className="card rise rounded-xl p-4" style={{ "--i": 2 } as React.CSSProperties}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="headline flex items-center gap-2 text-base">
                 <span aria-hidden className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:hidden" /><span className="relative h-2 w-2 rounded-full bg-signal" /></span>
@@ -242,13 +244,27 @@ function News() {
         <section aria-label="More top stories">
           <SectionHeader title={filtered ? `More from ${scope}` : "More top stories"} href={filtered ? undefined : "/top"} />
           <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {rest.slice(3, 11).map((s) => <StoryCard key={s.id} story={s} />)}
+            {rest.slice(3, 11).map((s, i) => <StoryCard key={s.id} story={s} i={i} />)}
           </div>
         </section>
       )}
 
       {!filtered && home.data && <CategoryHighlights highlights={home.data.highlights} order={order} />}
     </div>
+  );
+}
+
+/** "Good morning" by the reader's own clock, with today's date. Rendered on the client so the hour is theirs. */
+function Greeting() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+  if (!now) return <p className="mb-1 h-5" aria-hidden />;
+  const h = now.getHours();
+  const part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return (
+    <p className="rise mb-1 text-sm font-medium text-muted">
+      {part}. It&apos;s {now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}.
+    </p>
   );
 }
 

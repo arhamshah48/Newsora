@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Illustration from "@/components/ui/Illustration";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
@@ -110,13 +111,13 @@ function AlertsTab({ alerts, onOpen, selectedId, goOffices, offices, onOffice, f
   }, [shown]);
   if (!offices.length) {
     return (
-      <div className="rounded-md border border-dashed border-line p-5 text-center">
-        <Building2 className="mx-auto h-8 w-8 text-accent" aria-hidden />
+      <div className="rise rounded-xl border border-line bg-surface p-5 text-center">
+        <Illustration kind="watch" className="mx-auto w-36" />
         <h3 className="mt-2 text-sm font-semibold text-ink">Watch your locations</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           Add a location and a radius. Police calls, weather warnings, road closures and earthquakes that reach it show up here, and can notify you.
         </p>
-        <button onClick={goOffices} className="btn-primary mt-4 text-xs">Add a location</button>
+        <button onClick={goOffices} className="btn-primary mt-4 rounded-lg text-xs">Add a location</button>
       </div>
     );
   }

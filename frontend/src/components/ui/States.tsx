@@ -21,8 +21,8 @@ export function RowsSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function EmptyState({ title, children, className }: { title: string; children?: ReactNode; className?: string }) {
   return (
-    <div className={clsx("flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line px-6 py-10 text-center", className)}>
-      <Inbox className="h-6 w-6 text-faint" aria-hidden />
+    <div className={clsx("rise flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-10 text-center", className)}>
+      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-raised"><Inbox className="h-5 w-5 text-muted" aria-hidden /></span>
       <p className="text-sm font-medium text-ink">{title}</p>
       {children && <div className="max-w-md text-sm text-muted">{children}</div>}
     </div>

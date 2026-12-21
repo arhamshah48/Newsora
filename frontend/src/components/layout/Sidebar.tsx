@@ -1,5 +1,6 @@
 "use client";
 
+import { catStyle } from "@/lib/taxonomy";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -29,22 +30,24 @@ function NavGroup({ title, items, collapsed, path, action, note }:
       <ul className="space-y-0.5">
         {items.map(({ href, label, icon: Icon, flag: country }) => {
           const active = href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
+          const cat = href.startsWith("/category/") ? href.slice(10) : null;
           return (
             <li key={href}>
               <Link
                 href={href}
                 title={collapsed ? label : undefined}
                 aria-current={active ? "page" : undefined}
+                style={cat ? catStyle(cat) : undefined}
                 className={clsx(
-                  "group relative flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] transition-colors",
+                  "group relative flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[0.84rem] transition-colors", cat && "cat",
                   active ? "bg-raised font-medium text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
                   collapsed && "justify-center px-0",
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] bg-brand" />}
+                {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand" />}
                 {country
                   ? <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none" aria-hidden>{flag(country)}</span>
-                  : <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-accent" : "text-faint group-hover:text-muted")} aria-hidden />}
+                  : <Icon className={clsx("h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110", cat ? "cat-text" : active ? "text-accent" : "text-faint group-hover:text-muted")} aria-hidden />}
                 {!collapsed && <span className="truncate">{label}</span>}
               </Link>
             </li>

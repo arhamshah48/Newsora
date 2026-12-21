@@ -47,7 +47,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div>
-          {article.imageUrl && <SafeImage priority src={article.imageUrl} alt="" className="mb-5 aspect-[16/9] w-full rounded-md" />}
+          <SafeImage priority src={article.imageUrl} alt="" category={article.category} className="rise mb-5 aspect-[16/9] w-full rounded-xl" />
           <Summary text={summary} type={summaryType} className="text-[1.05rem] leading-relaxed" />
           {description && description !== article.summary && (
             <div className="mt-4 rounded border border-line bg-surface p-3">

@@ -23,9 +23,10 @@ function Meta({ publisher, time, extra }: { publisher?: string | null; time?: st
 /** Large lead story: image, headline, summary, attribution, coverage count. */
 export function FeaturedStory({ story, priority = true }: { story: Story; priority?: boolean }) {
   return (
-    <article className="cat group grid gap-4 md:grid-cols-5" style={catStyle(story.category)}>
-      <Link href={`/story/${story.id}`} className="cat-ring relative block overflow-hidden rounded-md md:col-span-3" tabIndex={-1}>
-        <SafeImage priority={priority} src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
+    <article className="cat rise group grid gap-4 md:grid-cols-5" style={catStyle(story.category)}>
+      <Link href={`/story/${story.id}`} className="cat-ring lift relative block overflow-hidden rounded-xl md:col-span-3" tabIndex={-1}>
+        <SafeImage priority={priority} src={story.imageUrl} alt="" category={story.category} label={story.lead?.publisher}
+                   className="aspect-[16/9] w-full transition-transform duration-700 group-hover:scale-[1.03]" />
       </Link>
       <div className="flex flex-col gap-2 md:col-span-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -47,12 +48,13 @@ export function FeaturedStory({ story, priority = true }: { story: Story; priori
 }
 
 /** Medium story card used in grids. */
-export function StoryCard({ story, showImage = true }: { story: Story; showImage?: boolean }) {
+export function StoryCard({ story, showImage = true, i = 0 }: { story: Story; showImage?: boolean; /** Position, for the entrance stagger. */ i?: number }) {
   return (
-    <article className="cat group flex flex-col gap-2" style={catStyle(story.category)}>
+    <article className="cat rise group flex flex-col gap-2" style={{ ...catStyle(story.category), "--i": i } as React.CSSProperties}>
       {showImage && (
-        <Link href={`/story/${story.id}`} className="cat-ring block overflow-hidden rounded-md" tabIndex={-1}>
-          <SafeImage src={story.imageUrl} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
+        <Link href={`/story/${story.id}`} className="cat-ring lift block overflow-hidden rounded-xl" tabIndex={-1}>
+          <SafeImage src={story.imageUrl} alt="" category={story.category} label={story.lead?.publisher}
+                     className="aspect-[16/9] w-full transition-transform duration-700 group-hover:scale-[1.03]" />
         </Link>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -78,8 +80,8 @@ export function ArticleRow({ article, compact = false, showSummary = true }: { a
   return (
     <article className={clsx("cat group flex gap-3", compact ? "py-2.5" : "py-3.5")} style={catStyle(article.category)}>
       {!compact && (
-        <Link href={href} className="cat-ring hidden shrink-0 overflow-hidden rounded sm:block" tabIndex={-1}>
-          <SafeImage src={article.imageUrl} alt="" className="h-[72px] w-[112px]" />
+        <Link href={href} className="cat-ring lift hidden shrink-0 overflow-hidden rounded-lg sm:block" tabIndex={-1}>
+          <SafeImage src={article.imageUrl} alt="" category={article.category} className="h-[72px] w-[112px] transition-transform duration-500 group-hover:scale-[1.04]" />
         </Link>
       )}
       <div className="min-w-0 flex-1">

@@ -231,3 +231,38 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
   .ed-sweep, .ed-ping { animation: none; }
   .ed-ping { opacity: .5; transform: scale(1.4); }
 }
+
+/* ---- Pictures and motion (app-wide refresh) ---- */
+/* Cover for stories without a photo: a wash of the category colour. */
+.cover { background:
+  radial-gradient(120% 90% at 85% 60%, color-mix(in srgb, var(--c) 26%, transparent), transparent 70%),
+  linear-gradient(135deg, rgb(var(--raised)), color-mix(in srgb, var(--c) 10%, rgb(var(--raised)))); }
+.cover-icon { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.group:hover .cover-icon { transform: translateY(-50%) rotate(-6deg) scale(1.06); }
+/* Photos fade in once they've loaded instead of popping. */
+.img-fade { opacity: 0; transition: opacity .45s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+.img-fade.is-loaded { opacity: 1; }
+/* One staggered entrance per page: give each item --i (0, 1, 2…). */
+.rise { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(min(var(--i, 0), 10) * 55ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Cards: the picture lifts a little on hover. */
+.lift { transition: transform .25s ease, box-shadow .25s ease; }
+.group:hover .lift { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(var(--ink) / .35); }
+/* Soft tinted panel used for page heroes. */
+.hero-panel { background:
+  radial-gradient(90% 140% at 0% 0%, rgb(var(--signal) / .10), transparent 60%),
+  radial-gradient(80% 120% at 100% 100%, rgb(var(--accent) / .08), transparent 60%),
+  rgb(var(--surface)); }
+.float-y { animation: floatY 3.2s ease-in-out infinite; }
+@keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .float-y { animation: none; }
+  .img-fade { opacity: 1; transition: none; }
+  .lift, .cover-icon { transition: none; }
+  .group:hover .lift, .group:hover .cover-icon { transform: none; }
+  .group:hover .cover-icon { transform: translateY(-50%); }
+}
+.ill-ring { transform-box: fill-box; transform-origin: center; animation: illRing 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+.ill-ring-late { animation-delay: 1.2s; }
+@keyframes illRing { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ill-ring { animation: none; transform: scale(1.6); opacity: .5; } }

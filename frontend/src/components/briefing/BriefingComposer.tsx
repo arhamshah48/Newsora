@@ -1,5 +1,6 @@
 "use client";
 
+import Illustration from "@/components/ui/Illustration";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -177,11 +178,11 @@ export default function BriefingComposer() {
 
   if (!officesLoading && offices.length === 0) {
     return (
-      <div className="mx-auto max-w-lg rounded-lg border border-dashed border-line p-8 text-center">
-        <Building2 className="mx-auto mb-3 h-8 w-8 text-accent" aria-hidden />
+      <div className="hero-panel rise mx-auto max-w-lg rounded-2xl border border-line p-8 text-center">
+        <Illustration kind="briefing" className="mx-auto mb-3 w-48" />
         <h2 className="text-lg font-semibold text-ink">Add your locations first</h2>
         <p className="mt-2 text-sm text-muted">The briefing is built around your locations: their weather, local news and nearby disruptions.</p>
-        <Link href="/" className="btn-primary mt-4">Add locations on the Live Map</Link>
+        <Link href="/" className="btn-primary mt-4 rounded-lg px-4 py-2">Add locations on the Live Map</Link>
       </div>
     );
   }

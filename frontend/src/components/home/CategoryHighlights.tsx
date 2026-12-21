@@ -11,17 +11,20 @@ export default function CategoryHighlights({ highlights, order }: { highlights: 
   if (keys.length === 0) return null;
   return (
     <section aria-label="Category highlights" className="grid gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
-      {keys.map((slug) => {
+      {keys.map((slug, i) => {
         const [lead, ...rest] = highlights[slug];
         return (
-          <div key={slug}>
+          <div key={slug} className="rise" style={{ "--i": i } as React.CSSProperties}>
             <div className="mb-2 flex items-end justify-between border-b border-line pb-1.5">
               <h3 className="headline text-base">{HOME_SECTION_TITLES[slug] ?? slug}</h3>
               <Link href={`/category/${slug}`} className="text-xs font-medium text-accent hover:underline">View all →</Link>
             </div>
             <Link href={lead.storyId ? `/story/${lead.storyId}` : `/article/${lead.id}`} className="group block">
-              {lead.imageUrl && <SafeImage src={lead.imageUrl} alt="" className="mb-2 aspect-[16/9] w-full rounded" />}
-              <p className="font-display text-[17px] font-semibold leading-snug text-ink group-hover:underline">{lead.title}</p>
+              <span className="lift mb-2 block overflow-hidden rounded-xl">
+                <SafeImage src={lead.imageUrl} alt="" category={slug} label={lead.publisher}
+                           className="aspect-[16/9] w-full transition-transform duration-700 group-hover:scale-[1.03]" />
+              </span>
+              <p className="font-display text-[17px] font-semibold leading-snug text-ink decoration-signal/60 underline-offset-4 group-hover:underline">{lead.title}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-2xs text-faint">
                 <span>{lead.publisher}</span><TimeAgo iso={lead.publishedAt} />
                 {lead.coverage > 1 && <CoverageBadge count={lead.coverage} />}
