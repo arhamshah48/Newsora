@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { config } from "./config";
+import { CountriesInput } from "./profile";
 
 /** Inputs and error wording shared by the account routes. */
 
 export const Email = z.string().trim().toLowerCase().email().max(254);
 export const Password = z.string().min(8, "Use at least 8 characters").max(72, "Use at most 72 characters");
 export const Credentials = z.object({ email: Email, password: z.string().min(1).max(200) });
-export const NewAccount = z.object({ email: Email, password: Password });
+/** A new account; the countries chosen on the Join form are optional (the welcome page asks for them otherwise). */
+export const NewAccount = z.object({ email: Email, password: Password, countries: CountriesInput.shape.countries.optional() });
 
 /** A same-site path to return to after a redirect, or "/". */
 export function safeNext(v: unknown): string {

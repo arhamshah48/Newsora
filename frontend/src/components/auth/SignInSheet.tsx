@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { useAuth } from "@/lib/officeStore";
 import { LogoMark } from "@/components/ui/Logo";
+import JoinCountries from "./JoinCountries";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -12,7 +13,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const HEAD: Record<Mode, [string, string]> = {
   signin: ["Welcome back", "Sign in to see your news, map and alerts."],
-  signup: ["Join Newsora", "It's free. You'll pick your countries next."],
+  signup: ["Join Newsora", "It's free. Pick the countries whose news you want."],
   reset: ["Forgot your password?", "Enter your email and we'll send you a link to set a new one."],
 };
 
@@ -54,6 +55,7 @@ export default function SignInSheet({ initial = "signin", next, notice }: { init
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [sent, setSent] = useState<"confirm" | "reset" | null>(null);
+  const [countries, setCountries] = useState<string[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
   useEffect(() => { emailRef.current?.focus(); }, [mode]);
 
@@ -71,10 +73,13 @@ export default function SignInSheet({ initial = "signin", next, notice }: { init
     if (mode !== "reset" && !password) { setError("Enter your password."); return; }
     if (mode === "signup" && password.length < 8) { setError("Use at least 8 characters for your password."); return; }
     if (mode === "signup" && confirm !== password) { setError("The passwords don't match."); return; }
+    if (mode === "signup" && !countries.length) { setError("Choose at least one country to follow."); return; }
     try {
       if (mode === "reset") { await auth.reset.mutateAsync(addr); setSent("reset"); }
       else if (mode === "signup") {
-        const r = await auth.signUp.mutateAsync({ email: addr, password });
+        // Kept in this browser too, so the welcome page can start from them if the account needs an email link first.
+        try { localStorage.setItem("wnp.pendingCountries", JSON.stringify(countries)); } catch { /* storage off */ }
+        const r = await auth.signUp.mutateAsync({ email: addr, password, countries });
         if (r.signedIn) finish(); else setSent("confirm");
       } else { await auth.signIn.mutateAsync({ email: addr, password }); setPassword(""); finish(); }
     } catch (e) {
@@ -164,6 +169,8 @@ export default function SignInSheet({ initial = "signin", next, notice }: { init
                        aria-invalid={!!error} aria-describedby={describedBy} className={field} />
               </div>
             )}
+
+            {mode === "signup" && <JoinCountries value={countries} onChange={setCountries} />}
 
             {error && <p id="auth-error" role="alert" className="text-[13px] text-developing">{error}</p>}
 

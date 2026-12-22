@@ -4,6 +4,8 @@ import { authConfigured, LIMIT_MINUTES, recordAttempt, sameOrigin, siteOrigin, s
 import { authMessage, NewAccount } from "@/server/authFlows";
 import { logActivity, signupsOpen } from "@/server/entitlements";
 import { sendWelcome } from "@/server/welcome";
+import { sql } from "@/server/db";
+import { saveCountries } from "@/server/profile";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -18,22 +20,27 @@ export const POST = handler(async (req: NextRequest) => {
   const parsed = NewAccount.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     const pw = parsed.error.issues.find((i) => i.path[0] === "password");
-    return json({ error: pw ? pw.message : "Enter a valid email address." }, { status: 400 });
+    const bad = parsed.error.issues.some((i) => i.path[0] === "countries");
+    return json({ error: pw ? pw.message : bad ? "Choose up to 12 countries from the list." : "Enter a valid email address." }, { status: 400 });
   }
   if (!(await signupsOpen())) return json({ error: "New accounts are closed for now." }, { status: 403 });
   await recordAttempt(req, "signup");
+  const { email, password, countries } = parsed.data;
   const { data, error } = await (await supabase()).auth.signUp({
-    ...parsed.data, options: { emailRedirectTo: `${siteOrigin(req)}/auth/callback?next=/` },
+    email, password, options: { emailRedirectTo: `${siteOrigin(req)}/auth/callback?next=/` },
   });
   if (error) {
     const m = authMessage(error);
     if (m.status === 503) console.error("Sign-up email failed", error.code ?? error.message);
     return json({ error: m.error }, { status: m.status });
   }
-  await logActivity({ id: data.user?.id, email: parsed.data.email }, "signup");
+  await logActivity({ id: data.user?.id, email }, "signup");
   // With email confirmation turned off, Supabase signs the person in straight away.
   if (data.session && data.user) {
     const u = data.user;
+    // The countries picked on the Join form, so the new account goes straight to its news. If this fails, the
+    // welcome page asks for them instead.
+    if (countries?.length) await saveCountries(sql(), u.id, countries).catch((e) => console.error("Saving countries at sign-up failed", (e as Error).message));
     // After the reply, so the person isn't kept waiting on the mail server.
     after(() => sendWelcome({ id: u.id, email: u.email, createdAt: u.created_at }));
   }

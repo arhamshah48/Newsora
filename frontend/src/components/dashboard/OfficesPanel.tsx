@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { Building2, ChevronRight, Crosshair, Loader2, LogOut, MapPin, Search, ShieldCheck, Trash2, Upload, X } from "lucide-react";
-import { api } from "@/lib/api";
-import type { GeocodeResult } from "@/lib/types";
+import { Building2, ChevronRight, Crosshair, Loader2, LogOut, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import AddressSearch from "./AddressSearch";
 import { newOfficeId, useAuth, useOffices } from "@/lib/officeStore";
 import type { Office } from "@/lib/alerts";
 import Select from "@/components/ui/Select";
@@ -30,26 +29,12 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
   alertCounts: Map<string, number>;
 }) {
   const { offices, add, update, remove, importLocal, localCount } = useOffices();
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<GeocodeResult[] | null>(null);
-  const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchKey, setSearchKey] = useState(0);
   const [name, setName] = useState("");
   const [radius, setRadius] = useState(2);
   const [city, setCity] = useState("");
   const [saving, setSaving] = useState(false);
-
-  const search = async () => {
-    if (q.trim().length < 3) return;
-    setSearching(true); setError(null); setResults(null);
-    try {
-      const r = await api.geocode(q.trim());
-      setResults(r.results);
-      if (!r.results.length) setError("No match. Try a fuller address, or pick the spot on the map.");
-    } catch {
-      setError("Address lookup isn't available right now. Pick the spot on the map instead.");
-    } finally { setSearching(false); }
-  };
 
   useEffect(() => { setCity(pending?.city ?? ""); }, [pending]);
   const choose = (p: PendingOffice) => setPending(p);
@@ -63,7 +48,7 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
     setSaving(true); setError(null);
     try {
       const saved = await add(office);
-      setPending(null); setName(""); setCity(""); setQ(""); setResults(null); setPickMode(false);
+      setPending(null); setName(""); setCity(""); setSearchKey((k) => k + 1); setPickMode(false);
       onFocusOffice(saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save the location");
@@ -75,34 +60,14 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
       <AccountBox localCount={localCount} importLocal={importLocal} />
       <section className="rounded-md border border-line bg-surface p-3">
         <h3 className="mb-2 text-sm font-semibold text-ink">Add a location</h3>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
-          <label className="relative flex-1">
-            <span className="sr-only">Location address</span>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="Street address or place"
-                   className="h-8 w-full rounded-md border border-line bg-bg pl-8 pr-2 text-xs text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none" />
-          </label>
-          <button type="submit" className="btn h-8 px-2.5 text-xs" disabled={searching || q.trim().length < 3}>
-            {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Find"}
-          </button>
-        </form>
-        <button onClick={() => { setPickMode(!pickMode); setResults(null); }}
+        <AddressSearch key={searchKey} variant="panel" label="Location address" placeholder="Start typing an address or place" submitLabel="Find"
+                       hasValue={!!pending} onClear={() => setPending(null)}
+                       onPick={(r) => { setError(null); choose({ lat: r.lat, lon: r.lon, label: r.label, city: r.city ?? null }); }} />
+        <button onClick={() => setPickMode(!pickMode)}
                 className={clsx("mt-2 inline-flex items-center gap-1.5 text-xs", pickMode ? "text-accent" : "text-muted hover:text-ink")}>
           <Crosshair className="h-3.5 w-3.5" /> {pickMode ? "Click the map to place the location… (cancel)" : "Or pick the spot on the map"}
         </button>
         {error && <p className="mt-2 text-xs text-developing">{error}</p>}
-        {results && results.length > 0 && (
-          <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto">
-            {results.map((r) => (
-              <li key={`${r.lat},${r.lon}`}>
-                <button onClick={() => { choose({ lat: r.lat, lon: r.lon, label: r.label, city: r.city ?? null }); setResults(null); }}
-                        className="w-full rounded px-2 py-1.5 text-left text-xs text-muted hover:bg-raised hover:text-ink">
-                  <MapPin className="mr-1 inline h-3 w-3" />{r.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         {pending && (
           <div className="mt-3 space-y-2 border-t border-line pt-3">
             <p className="text-xs text-muted">{pending.label ?? `Map point ${pending.lat.toFixed(4)}, ${pending.lon.toFixed(4)}`}</p>
@@ -127,7 +92,7 @@ export default function OfficesPanel({ pending, setPending, pickMode, setPickMod
           </div>
         )}
         <p className="mt-3 text-[11px] leading-relaxed text-faint">
-          Locations are saved to your account, so they appear in any browser where you sign in. Typed addresses are looked up through OpenStreetMap.
+          Locations are saved to your account, so they appear in any browser where you sign in. Typed addresses are looked up through OpenStreetMap, Natural Resources Canada (contains information licensed under the Open Government Licence – Canada) and the US Census Bureau.
         </p>
       </section>
 

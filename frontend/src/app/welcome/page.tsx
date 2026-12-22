@@ -38,7 +38,16 @@ function Welcome() {
 
   // Start from what the account already has.
   useEffect(() => {
-    if (picked === null && profile.data) setPicked(profile.data.countries ?? []);
+    if (picked !== null || !profile.data) return;
+    let start = profile.data.countries ?? [];
+    // Countries chosen on the Join form, if the account was created before they could be saved.
+    if (!start.length) {
+      try {
+        const kept = JSON.parse(localStorage.getItem("wnp.pendingCountries") ?? "[]");
+        if (Array.isArray(kept)) start = kept.filter((c): c is string => typeof c === "string" && /^[A-Z]{2}$/.test(c)).slice(0, MAX);
+      } catch { /* nothing kept */ }
+    }
+    setPicked(start);
   }, [profile.data, picked]);
 
   const rated = useMemo(() => (profile.data?.coverage ?? []).filter((c) => c.rated > 0)
@@ -49,7 +58,10 @@ function Welcome() {
   const toggle = (iso: string) =>
     setPicked((p) => (p ?? []).includes(iso) ? (p ?? []).filter((c) => c !== iso) : (p ?? []).length >= MAX ? p : [...(p ?? []), iso]);
 
-  const save = () => profile.save.mutate(chosen, { onSuccess: () => router.push(editing ? next : next) });
+  const save = () => profile.save.mutate(chosen, { onSuccess: () => {
+    try { localStorage.removeItem("wnp.pendingCountries"); } catch { /* storage off */ }
+    router.push(next);
+  } });
 
   return (
     <div className="mx-auto max-w-4xl py-2">

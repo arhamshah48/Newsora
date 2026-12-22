@@ -74,7 +74,7 @@ export function useAuth() {
   };
   const signIn = useMutation({ mutationFn: (c: { email: string; password: string }) => post<unknown>("/auth/signin", c), onSuccess: changed });
   const signUp = useMutation({
-    mutationFn: (c: { email: string; password: string }) => post<{ signedIn: boolean; checkEmail?: boolean }>("/auth/signup", c),
+    mutationFn: (c: { email: string; password: string; countries?: string[] }) => post<{ signedIn: boolean; checkEmail?: boolean }>("/auth/signup", c),
     onSuccess: (r) => { if (r.signedIn) void changed(); },
   });
   const google = useMutation({

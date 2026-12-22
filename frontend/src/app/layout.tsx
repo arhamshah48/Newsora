@@ -13,6 +13,7 @@ import { hexToTriplet } from "@/lib/siteConfig";
 import { siteConfig } from "@/server/entitlements";
 import { currentUser } from "@/server/auth";
 import PublicShell from "@/components/layout/PublicShell";
+import AfterHydration from "@/components/layout/AfterHydration";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 // Newsreader (editorial serif) for headlines and section titles; Inter for interface, the wordmark and figures.
@@ -61,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="flex min-w-0 flex-1 flex-col">
               <Header />
               <BreakingTicker />
-              <main id="main" className="flex-1 px-4 pb-24 pt-5 md:px-6 lg:pb-10">{children}</main>
+              <main id="main" className="flex-1 px-4 pb-24 pt-5 md:px-6 lg:pb-10"><AfterHydration>{children}</AfterHydration></main>
               <footer className="hidden border-t border-line px-6 py-4 text-xs text-faint lg:block">
                 {BRAND.name} shows headlines and short excerpts with links to the original publishers. Stories belong to their publishers.
                 {" "}<a href="/about" className="underline hover:text-ink">How it works</a>

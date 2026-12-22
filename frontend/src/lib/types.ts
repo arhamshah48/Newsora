@@ -103,7 +103,8 @@ export interface Incident {
   country: string | null;
 }
 export interface IncidentFeed { incidents: Incident[]; generatedAt: string; sources: { name: string; healthy: boolean; lastSuccessAt: string | null }[] }
-export interface GeocodeResult { label: string; lat: number; lon: number; city?: string | null }
+/** An address match. `approx` marks a street found without the typed house number (the point is mid-street). */
+export interface GeocodeResult { label: string; lat: number; lon: number; city?: string | null; approx?: boolean }
 
 // ---------------------------------------------------------------- daily briefing
 export interface BriefingWeather {

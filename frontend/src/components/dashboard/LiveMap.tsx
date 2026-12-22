@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Globe2, Map as MapIcon } from "lucide-react";
 import { KIND, KINDS, SEVERITY, weatherTier } from "./kinds";
-import { incidentSearchTerms, xAccountsAt, xIncidentUrl } from "@/lib/xAccounts";
+import { xAccountsAt, xUrl } from "@/lib/xAccounts";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
 
@@ -212,17 +212,17 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
     a.textContent = "Official source ↗";
     root.append(a);
   }
-  // Police and road incidents: link to the area's official X account, searched for this incident's streets.
+  // Police and road incidents: link to the area's official X account, whose newest posts are at the top. (X search
+  // links only work for people signed in to X and often found nothing, so the app links to the account itself.)
   const accounts = i.kind === "POLICE" || i.kind === "ROAD" ? xAccountsAt(i.lat, i.lon, { kind: i.kind, title: i.title }) : [];
   if (accounts.length) {
-    const terms = incidentSearchTerms(i.area, i.title);
     const row = document.createElement("div");
     row.className = "mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-1.5 text-faint";
-    row.append(terms.length ? `Posts on X about ${terms.join(" & ")}:` : "Updates on X:");
+    row.append("Latest updates on X:");
     for (const acc of accounts) {
       const x = document.createElement("a");
-      x.href = xIncidentUrl(acc.handle, terms, i.startsAt ?? i.firstSeen); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
-      x.title = terms.length ? `Search ${acc.name}'s posts for ${terms.join(" and ")} (sign in to X to see results)` : acc.name;
+      x.href = xUrl(acc.handle); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
+      x.title = `${acc.name} on X`;
       x.className = "font-medium text-ink hover:text-accent";
       x.textContent = `@${acc.handle}`;
       row.append(x);
