@@ -1,4 +1,4 @@
-import { sql } from "./db";
+import { sql, type Sql } from "./db";
 import type { Incident, IncidentFeed } from "@/lib/types";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -12,21 +12,50 @@ function shape(g: unknown): Incident["geometry"] {
 }
 const HAZARD_SEVERITY: Record<string, Incident["severity"]> = { red: 4, orange: 3, yellow: 2, green: 1 };
 
+interface IncidentRow {
+  id: number; kind: Incident["kind"]; subtype: string | null; title: string; description: string | null; severity: number;
+  latitude: number; longitude: number; geometry: unknown; min_lat: number | null; min_lon: number | null;
+  max_lat: number | null; max_lon: number | null; area: string | null; province: string | null; url: string | null;
+  publisher: string; starts_at: Date | null; ends_at: Date | null; updated_at: Date | null; first_seen: Date; active: boolean;
+}
+const ROW_COLS = "id, kind, subtype, title, description, severity, latitude, longitude, geometry, min_lat, min_lon, max_lat, max_lon, area, province, url, publisher, starts_at, ends_at, updated_at, first_seen, active";
+
+/** Incidents this instance has already downloaded, with the version (a hash of the row) each one had. */
+const known = new Map<number, { v: string; row: IncidentRow }>();
+
+/**
+ * Incident rows, downloading only the ones this instance does not have yet or that changed. Map shapes make a
+ * full read about 2 MB while little changes between reads, so ids and versions are read first.
+ */
+async function incidentRows(db: Sql, hours: number, since: Date): Promise<IncidentRow[]> {
+  const wanted = await db<{ id: number; v: string }[]>`
+    select id, left(md5(row(${db.unsafe(ROW_COLS)})::text), 16) as v
+    from incident
+    where active or (${hours > 0} and last_seen > ${since})
+    order by severity desc, coalesce(updated_at, first_seen) desc
+    limit 3000`;
+  const local = new Map<number, IncidentRow>();
+  const missing: number[] = [];
+  for (const w of wanted) {
+    const k = known.get(w.id);
+    if (k?.v === w.v) local.set(w.id, k.row); else missing.push(w.id);
+  }
+  if (missing.length) {
+    const rows = await db<(IncidentRow & { v: string })[]>`
+      select ${db.unsafe(ROW_COLS)}, left(md5(row(${db.unsafe(ROW_COLS)})::text), 16) as v
+      from incident where id = any(${missing}::bigint[])`;
+    for (const { v, ...row } of rows) { known.set(row.id, { v, row }); local.set(row.id, row); }
+  }
+  if (known.size > 6000) for (const id of known.keys()) if (!local.has(id)) known.delete(id);
+  return wanted.map((w) => local.get(w.id)).filter((r): r is IncidentRow => r != null);
+}
+
 /** Active incidents (plus, with `hours` > 0, ones that ended within that window) and recent verified hazards. */
 export async function incidents(hours: number): Promise<IncidentFeed> {
   const db = sql();
   const since = new Date(Date.now() - hours * 3600_000);
   const [rows, hazards, sources] = await Promise.all([
-    db<{ id: number; kind: Incident["kind"]; subtype: string | null; title: string; description: string | null; severity: number;
-      latitude: number; longitude: number; geometry: Incident["geometry"]; min_lat: number | null; min_lon: number | null;
-      max_lat: number | null; max_lon: number | null; area: string | null; province: string | null; url: string | null;
-      publisher: string; starts_at: Date | null; ends_at: Date | null; updated_at: Date | null; first_seen: Date; active: boolean }[]>`
-      select id, kind, subtype, title, description, severity, latitude, longitude, geometry, min_lat, min_lon, max_lat, max_lon,
-             area, province, url, publisher, starts_at, ends_at, updated_at, first_seen, active
-      from incident
-      where active or (${hours > 0} and last_seen > ${since})
-      order by severity desc, coalesce(updated_at, first_seen) desc
-      limit 3000`,
+    incidentRows(db, hours, since),
     db<{ id: number; title: string; latitude: number; longitude: number; severity: string | null; event_time: Date | null;
       source_url: string | null; created_at: Date; external_key: string; country: string | null }[]>`
       select id, title, latitude, longitude, severity, event_time, source_url, created_at, external_key, country
