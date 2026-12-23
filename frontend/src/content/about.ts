@@ -7,7 +7,7 @@ export const MAKER = {
   name: "Arham Shah",
   initials: "AS",
   /** Path under /public to a photo, e.g. "/arham.jpg". null shows the initials instead. */
-  photo: null as string | null,
+  photo: "/arham.webp" as string | null,
   headline: "Cybersecurity professional",
   basedIn: "Toronto" as string | null,
   /** Two-sentence introduction shown beside the photo. */

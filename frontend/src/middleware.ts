@@ -126,6 +126,6 @@ export const config = {
   runtime: "nodejs",
   // Skip Next's own assets, icons, the service worker, the manifest and social images.
   matcher: [
-    "/((?!_next/static|_next/image|brand/|geo/|favicon.ico|icon|apple-icon|manifest|sw.js|opengraph-image|twitter-image|robots.txt|sitemap.xml).*)",
+    "/((?!_next/static|_next/image|brand/|geo/|favicon.ico|icon|apple-icon|manifest|sw.js|arham.webp|opengraph-image|twitter-image|robots.txt|sitemap.xml).*)",
   ],
 };

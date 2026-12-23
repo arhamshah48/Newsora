@@ -37,6 +37,8 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // The service worker must always be re-checked so fixes reach browsers promptly.
+      // The developer photo on About changes rarely.
+      { source: "/arham.webp", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },
