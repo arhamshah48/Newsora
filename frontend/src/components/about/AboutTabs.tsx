@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Code2, Newspaper } from "lucide-react";
+import { Newspaper, UserRound } from "lucide-react";
 
 type Part = "app" | "developer";
 const PARTS: { id: Part; label: string; hint: string; icon: typeof Newspaper }[] = [
   { id: "app", label: "The app", hint: "What Newsora does and where its news comes from", icon: Newspaper },
-  { id: "developer", label: "The developer", hint: "Who made it, and how it came together", icon: Code2 },
+  { id: "developer", label: "The developer", hint: "Arham Shah: background, experience and skills", icon: UserRound },
 ];
 
 /**
