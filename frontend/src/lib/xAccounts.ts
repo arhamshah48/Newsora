@@ -24,6 +24,8 @@ export function xAccountsAt(lat: number, lon: number, opts: { kind?: string; tit
     const [s, w, n, e] = a.box;
     if (lat < s || lat > n || lon < w || lon > e) continue;
     if (a.kinds && opts.kind && !a.kinds.includes(opts.kind)) continue;
+    // Police accounts don't post about road closures and construction; only highway patrols are shown for roads.
+    if (!a.kinds && opts.kind === "ROAD") continue;
     if (a.roadsOnly && !a.roadsOnly.test(opts.title ?? "")) continue;
     for (const acc of a.accounts) if (!out.some((o) => o.handle === acc.handle)) out.push(acc);
   }

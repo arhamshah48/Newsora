@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Globe2, Map as MapIcon } from "lucide-react";
 import { KIND, KINDS, SEVERITY, weatherTier } from "./kinds";
 import { xAccountsAt, xUrl } from "@/lib/xAccounts";
+import { incidentDetails } from "@/lib/incidentDetails";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
 
@@ -143,7 +144,7 @@ function kindSvg(kind: Incident["kind"]) {
 /** Popup content built with DOM APIs only: feed text is never interpreted as HTML. */
 function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], onLocate?: () => void): HTMLElement {
   const root = document.createElement("div");
-  root.className = "max-w-[260px] text-xs leading-snug";
+  root.className = "max-w-[300px] text-xs leading-snug";
   const k = KIND[i.kind];
   // Header band in the incident type's colour, with its icon (our own static SVG, never feed text).
   const head = document.createElement("div");
@@ -164,13 +165,34 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
   title.className = "text-[13px] font-semibold text-ink";
   title.textContent = i.title;
   root.append(head, title);
-  if (i.area) { const a = document.createElement("div"); a.className = "mt-0.5 text-muted"; a.textContent = i.area; root.append(a); }
-  if (i.description) {
-    const d = document.createElement("div");
-    d.className = "mt-1.5 text-muted";
-    d.textContent = i.description.length > 220 ? `${i.description.slice(0, 220)}…` : i.description;
-    root.append(d);
+  const info = incidentDetails(i);
+  const text = (cls: string, value: string) => { const d = document.createElement("div"); d.className = cls; d.textContent = value; root.append(d); return d; };
+  if (i.area && !info.summary && i.kind !== "WEATHER") text("mt-0.5 text-muted", i.area);
+  if (info.summary) text("mt-1.5 text-ink", info.summary);
+  if (info.meaning) text("mt-1.5 text-muted", info.meaning);
+  if (info.facts.length) {
+    const dl = document.createElement("dl");
+    dl.className = "mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-lg bg-bg px-2.5 py-1.5";
+    for (const f of info.facts) {
+      const dt = document.createElement("dt"); dt.className = "text-faint"; dt.textContent = f.label;
+      const dd = document.createElement("dd"); dd.className = "font-medium tabular-nums text-ink"; dd.textContent = f.value;
+      dl.append(dt, dd);
+    }
+    root.append(dl);
   }
+  if (info.body) {
+    // The feed's full text, folded after a few lines when long.
+    const long = info.body.length > 260;
+    const d = text("mt-1.5 whitespace-pre-line text-muted", long ? `${info.body.slice(0, 240).trimEnd()}…` : info.body);
+    if (long) {
+      const more = document.createElement("button");
+      more.type = "button"; more.className = "font-medium text-accent hover:underline";
+      more.textContent = "Show full text";
+      more.addEventListener("click", () => { d.textContent = info.body; more.remove(); });
+      root.append(more);
+    }
+  }
+  if (info.note) text("mt-1.5 text-[10.5px] text-faint", info.note);
   const meta = document.createElement("div");
   meta.className = "mt-1.5 text-faint";
   const when = i.updatedAt ?? i.startsAt ?? i.firstSeen;
@@ -212,13 +234,15 @@ function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], on
     a.textContent = "Official source ↗";
     root.append(a);
   }
-  // Police and road incidents: link to the area's official X account, whose newest posts are at the top. (X search
-  // links only work for people signed in to X and often found nothing, so the app links to the account itself.)
-  const accounts = i.kind === "POLICE" || i.kind === "ROAD" ? xAccountsAt(i.lat, i.lon, { kind: i.kind, title: i.title }) : [];
+  // Police and road incidents: link to the area's official X account, whose newest posts are at the top. A link to the
+  // post about this incident would need X's paid API or scraping X, which its terms forbid, and most calls get no
+  // post at all, so the account is shown only for the serious calls it usually posts about.
+  const xWorthy = i.kind === "ROAD" || (i.kind === "POLICE" && i.severity >= 3);
+  const accounts = xWorthy ? xAccountsAt(i.lat, i.lon, { kind: i.kind, title: i.title }) : [];
   if (accounts.length) {
     const row = document.createElement("div");
     row.className = "mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-1.5 text-faint";
-    row.append("Latest updates on X:");
+    row.append(i.kind === "POLICE" ? "Major calls are posted on X by" : "Road updates on X:");
     for (const acc of accounts) {
       const x = document.createElement("a");
       x.href = xUrl(acc.handle); x.target = "_blank"; x.rel = "noopener noreferrer nofollow";
@@ -384,7 +408,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     prev?.remove();
     openRef.current = { i, at };
     const locate = !youRef.current && geoRef.current ? () => geoRef.current?.trigger() : undefined;
-    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "280px" })
+    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "320px" })
       .setLngLat(at ?? [i.lon, i.lat]).setDOMContent(popupContent(i, distanceLines(i), locate)).addTo(map);
     popupRef.current = popup;
     popup.on("close", () => {

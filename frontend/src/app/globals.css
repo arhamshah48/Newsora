@@ -171,7 +171,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 }
 
 /* MapLibre popup restyle */
-.maplibregl-popup-content { background: rgb(var(--surface)) !important; color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 14px !important; padding: 10px 12px !important; overflow: hidden; animation: mapPop .24s cubic-bezier(.2,.7,.2,1); box-shadow: 0 8px 24px rgb(0 0 0 / .35) !important; font-family: var(--font-sans); }
+.maplibregl-popup-content { background: rgb(var(--surface)) !important; color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 14px !important; padding: 10px 12px !important; max-height: min(70vh, 540px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; animation: mapPop .24s cubic-bezier(.2,.7,.2,1); box-shadow: 0 8px 24px rgb(0 0 0 / .35) !important; font-family: var(--font-sans); }
 .maplibregl-popup-tip { display: none !important; }
 .maplibregl-popup-close-button { color: rgb(var(--muted)); font-size: 16px; right: 4px !important; top: 2px !important; }
 .maplibregl-ctrl-group { background: rgb(var(--surface)) !important; border: 1px solid rgb(var(--line)); box-shadow: none !important; }
