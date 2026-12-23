@@ -48,7 +48,7 @@ export function SectionHeader({ title, href, action, eyebrow }: { title: string;
         {eyebrow && <p className="eyebrow mb-0.5">{eyebrow}</p>}
         <h2 className="headline flex items-center gap-2 text-lg"><span aria-hidden className="h-4 w-[3px] bg-brand" />{title}</h2>
       </div>
-      {action ?? (href && <a href={href} className="text-xs font-medium text-accent hover:underline">View all →</a>)}
+      {action ?? (href && <a href={href} className="tap text-xs font-medium text-accent hover:underline">View all →</a>)}
     </div>
   );
 }

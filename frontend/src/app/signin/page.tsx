@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignInPanel } from "@/components/auth/SignIn";
 import LogoReveal from "@/components/brand/LogoReveal";
+import { Byline } from "@/components/ui/Logo";
 import WorldKey from "@/components/brand/WorldKey";
 import { BRAND } from "@/lib/brand";
 
@@ -19,6 +20,7 @@ export default function SignInPage() {
         <Link href="/about" className="absolute right-4 top-4 rounded-md px-3 py-1.5 text-sm text-[#C9C3BA] hover:text-white lg:hidden">About</Link>
         <div className="mx-auto w-full max-w-[600px]">
           <LogoReveal className="mx-auto w-full max-w-[420px] py-4 lg:max-w-[330px] lg:py-0" />
+          <Byline tone="night" className="reveal-after -mt-1 text-center text-xs lg:-mt-2" />
           <div className="reveal-after mt-8 text-center lg:mt-7">
             <h1 className="font-display text-[2.1rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-[2.6rem] lg:text-[3rem]">
               Stay informed.<br />See the bigger picture.

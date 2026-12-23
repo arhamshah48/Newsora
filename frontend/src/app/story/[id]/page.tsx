@@ -40,7 +40,7 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
         <StatusBadge status={story.status} />
         <CategoryTag slug={story.category} />
         <CountryTag iso={story.country} name={story.countryName} />
-        {story.region && <span className="text-xs text-faint">{regionName(story.region)}</span>}
+        {story.region && regionName(story.region) !== story.countryName && <span className="text-xs text-faint">{regionName(story.region)}</span>}
       </div>
       <h1 className="headline max-w-4xl text-balance text-3xl leading-[1.12] md:text-[2.8rem]">{story.headline}</h1>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
@@ -105,7 +105,7 @@ export default function StoryPage({ params }: { params: Promise<{ id: string }> 
                         <Link href={`/article/${article.id}`} className="link-quiet">{article.title}</Link>
                       </p>
                       {article.summary && <Summary text={article.summary} type={article.summaryType} clamp={2} showLabel={false} className="mt-1 text-sm" />}
-                      {href && <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">Read at {article.publisher} <ExternalLink className="h-3 w-3" /></a>}
+                      {href && <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="tap mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">Read at {article.publisher} <ExternalLink className="h-3 w-3" /></a>}
                     </div>
                   </li>
                 );

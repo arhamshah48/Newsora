@@ -17,7 +17,7 @@ export default function CategoryHighlights({ highlights, order }: { highlights: 
           <div key={slug} className="rise" style={{ "--i": i } as React.CSSProperties}>
             <div className="mb-2 flex items-end justify-between border-b border-line pb-1.5">
               <h3 className="headline text-base">{HOME_SECTION_TITLES[slug] ?? slug}</h3>
-              <Link href={`/category/${slug}`} className="text-xs font-medium text-accent hover:underline">View all →</Link>
+              <Link href={`/category/${slug}`} className="tap text-xs font-medium text-accent hover:underline">View all →</Link>
             </div>
             <Link href={lead.storyId ? `/story/${lead.storyId}` : `/article/${lead.id}`} className="group block">
               <span className="pic-lift mb-2 block overflow-hidden rounded-xl">

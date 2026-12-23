@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { useId } from "react";
 import clsx from "clsx";
+import Byline from "./Byline";
+
+export { Byline };
 import {
   EMBLEMS, WORDMARK_DOT_PATH, WORDMARK_DOT_SHIFT, WORDMARK_HEIGHT, WORDMARK_PATH, WORDMARK_TRANSFORM, WORDMARK_WIDTH,
 } from "./brandPaths";
@@ -47,12 +50,22 @@ export function Wordmark({ className }: { className?: string }) {
   );
 }
 
-/** The horizontal logo (emblem + wordmark) linking home; `compact` shows the emblem only. */
+/** The horizontal logo (emblem + wordmark) linking home, with the byline; `compact` shows the emblem only. */
 export default function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
+  if (compact) {
+    return (
+      <Link href="/" aria-label="Newsora home" className={clsx("inline-flex items-center select-none", className)}>
+        <LogoMark className="h-8 w-8" />
+      </Link>
+    );
+  }
   return (
-    <Link href="/" aria-label="Newsora home" className={clsx("inline-flex items-center gap-2 select-none", className)}>
-      <LogoMark className="h-8 w-8" />
-      {!compact && <Wordmark className="h-[15px] w-auto" />}
-    </Link>
+    <span className={clsx("inline-flex items-center gap-2 select-none", className)}>
+      <Link href="/" aria-label="Newsora home" className="shrink-0"><LogoMark className="h-8 w-8" /></Link>
+      <span className="flex flex-col items-start gap-[5px]">
+        <Link href="/" tabIndex={-1} aria-hidden="true"><Wordmark className="h-[15px] w-auto" /></Link>
+        <Byline />
+      </span>
+    </span>
   );
 }

@@ -22,7 +22,7 @@ export default function ScopeSwitch({ className }: { className?: string }) {
           Everywhere
         </button>
       </div>
-      <Link href="/welcome?edit=1" className="text-xs text-accent hover:underline">Change countries</Link>
+      <Link href="/welcome?edit=1" className="tap text-xs text-accent hover:underline">Change countries</Link>
     </div>
   );
 }

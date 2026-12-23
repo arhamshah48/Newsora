@@ -44,7 +44,7 @@ export function CategoryTag({ slug, className }: { slug: string | null | undefin
 export function CountryTag({ iso, name, className }: { iso: string | null | undefined; name: string | null | undefined; className?: string }) {
   if (!iso || !name) return null;
   return (
-    <Link href={`/country/${iso.toLowerCase()}`} className={clsx("inline-flex items-center gap-1 text-xs text-muted hover:text-ink", className)}>
+    <Link href={`/country/${iso.toLowerCase()}`} className={clsx("tap inline-flex items-center gap-1 text-xs text-muted hover:text-ink", className)}>
       <span aria-hidden>{flag(iso)}</span>{name}
     </Link>
   );

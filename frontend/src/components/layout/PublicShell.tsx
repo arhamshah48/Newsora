@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { LogoMark, Wordmark } from "@/components/ui/Logo";
+import { Byline, LogoMark, Wordmark } from "@/components/ui/Logo";
 import { BRAND } from "@/lib/brand";
 
 /**
@@ -16,8 +16,9 @@ export default function PublicShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 md:px-8">
-        <span className="inline-flex items-center gap-2 select-none" aria-label={BRAND.name}>
-          <LogoMark className="h-8 w-8" /><Wordmark className="h-[15px] w-auto" />
+        <span className="inline-flex items-center gap-2 select-none">
+          <LogoMark className="h-8 w-8" title={BRAND.name} />
+          <span className="flex flex-col items-start gap-[5px]"><Wordmark className="h-[15px] w-auto" /><Byline /></span>
         </span>
         <nav aria-label="Site" className="flex items-center gap-1 text-sm">
           <Link href="/about" className="rounded-md px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-ink">About</Link>

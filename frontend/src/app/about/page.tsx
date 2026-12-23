@@ -1,4 +1,6 @@
 import AboutHero from "@/components/about/AboutHero";
+import AboutTabs from "@/components/about/AboutTabs";
+import Developer from "@/components/about/Developer";
 import { KINDS } from "@/components/dashboard/kinds";
 import { MAKER } from "@/content/about";
 import { sql } from "@/server/db";
@@ -8,6 +10,15 @@ import { flag } from "@/lib/format";
 export const metadata = { title: "About Newsora", description: `Newsora is an independent project by ${MAKER.name}: live news and incidents from the people who report them.` };
 export const dynamic = "force-dynamic";
 
+
+const FEATURES = [
+  { title: "Watch the live map", text: "Police calls, road closures, weather warnings, wildfires, outages and earthquakes, as the agencies report them." },
+  { title: "Get alerts for your places", text: "Save your home, office or anywhere else, and see what's happening nearby as it's reported." },
+  { title: "Read news ranked by trust", text: "Stories grouped across publishers and ordered by how widely they're read and trusted in each country." },
+  { title: "Start the day with a briefing", text: "Weather, local news and disruptions for your locations, ready to copy into an email." },
+  { title: "Follow your countries", text: "Your news, briefing and map lean to the countries you choose, with the rest of the world a tap away." },
+  { title: "Explore the world", text: "A map of where the news is coming from, with official hazard alerts placed where they happen." },
+];
 
 const REACH = "#E65127"; // brand coral
 const TRUST = "#2563EB";
@@ -35,32 +46,23 @@ async function ratedSources(): Promise<Map<string, Rated[]>> {
 
 export default async function AboutPage() {
   const rated = await ratedSources();
-  return (
-    <div className="mx-auto max-w-5xl">
+  const app = (
+    <>
       <AboutHero />
 
-      <div className="mx-auto max-w-3xl">
-        <section className="mt-12 flex flex-col gap-5 sm:flex-row sm:items-center" aria-labelledby="maker">
-          <Monogram initials={MAKER.initials} />
-          <div className="min-w-0">
-            <h2 id="maker" className="headline text-2xl">Made by {MAKER.name}</h2>
-            <p className="mt-1 text-sm text-muted">
-              Designed and built as an independent project{MAKER.basedIn ? <>, in {MAKER.basedIn}</> : null}. No ads, no trackers, no paid feeds.
-            </p>
-            {MAKER.note && <p className="mt-3 text-[0.95rem] leading-relaxed text-ink">{MAKER.note}</p>}
-            {MAKER.links.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {MAKER.links.map((l) => (
-                  <li key={l.href}><a className="btn h-8 text-xs" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      </div>
-
+      <section className="mx-auto mt-14 max-w-3xl" aria-labelledby="features-title">
+        <h2 id="features-title" className="headline text-3xl">What you can do</h2>
+        <ul className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="border-l-[3px] pl-4" style={{ borderColor: KINDS[i % KINDS.length].color }}>
+              <h3 className="font-semibold text-ink">{f.title}</h3>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted">{f.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
       {rated.size > 0 && (
-        <section id="sources" className="mt-20 scroll-mt-20" aria-labelledby="sources-title">
+        <section id="sources" className="mt-16 scroll-mt-20" aria-labelledby="sources-title">
           <div className="mx-auto max-w-3xl">
             <h2 id="sources-title" className="headline text-3xl">Whose news comes first</h2>
             <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">
@@ -123,6 +125,11 @@ export default async function AboutPage() {
           features on or off. There are no ads or trackers, and other preferences stay in your browser.
         </Section>
       </div>
+    </>
+  );
+  return (
+    <div className="mx-auto max-w-5xl">
+      <AboutTabs app={app} developer={<Developer />} />
     </div>
   );
 }
@@ -134,20 +141,6 @@ function Bar({ value, color, label }: { value: number | null; color: string; lab
         {value != null && <span className="block h-full rounded-full" style={{ width: `${value}%`, background: color }} />}
       </span>
       <span className="w-16 shrink-0 text-right text-[11px] tabular-nums text-faint">{value == null ? `no ${label}` : `${value}% ${label}`}</span>
-    </div>
-  );
-}
-
-/** Initials inside a ring with one orbiting dot, echoing the Newsora globe mark. */
-function Monogram({ initials }: { initials: string }) {
-  return (
-    <div className="relative h-20 w-20 shrink-0" aria-hidden>
-      <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full">
-        <circle cx="32" cy="32" r="29" fill="none" stroke="rgb(var(--accent))" strokeOpacity="0.35" strokeWidth="2" />
-        <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="rgb(var(--accent))" strokeOpacity="0.6" strokeWidth="1.5" transform="rotate(-24 32 32)" />
-        <circle cx="57" cy="20" r="3.5" fill="rgb(var(--brand))" />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-display text-xl font-semibold text-ink">{initials}</span>
     </div>
   );
 }

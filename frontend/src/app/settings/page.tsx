@@ -134,7 +134,7 @@ export default function SettingsPage() {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-3 last:border-0">
       <div><p className="text-sm text-ink">{label}</p>{hint && <p className="text-xs text-faint">{hint}</p>}</div>
       {children}
     </div>
@@ -143,10 +143,10 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function Segmented({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
-    <div className="inline-flex rounded-md border border-line p-0.5" role="radiogroup">
+    <div className="inline-flex max-w-full flex-wrap rounded-md border border-line p-0.5" role="radiogroup">
       {options.map(([v, l]) => (
         <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-                className={clsx("rounded px-3 py-1 text-xs font-medium", value === v ? "bg-accent/15 text-accent" : "text-muted hover:text-ink")}>{l}</button>
+                className={clsx("min-h-8 rounded px-3 py-1 text-xs font-medium", value === v ? "bg-accent/15 text-accent" : "text-muted hover:text-ink")}>{l}</button>
       ))}
     </div>
   );

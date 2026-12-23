@@ -322,3 +322,16 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 
 /* Phones: keep the small map uncluttered. The scale bar goes; distances are in the incident details. */
 @media (max-width: 767px) { .maplibregl-ctrl-scale { display: none; } }
+
+/* Touch screens: small text links get a bigger invisible hit area (at least about 32 px tall) without changing how
+   they look. Category pills already use ::before for their colour square, so the hit area is ::after. */
+@media (pointer: coarse) {
+  .tap, .cat-pill, .link-quiet { position: relative; }
+  .tap::after, .cat-pill::after { content: ""; position: absolute; inset: -8px -6px; }
+  .link-quiet::after { content: ""; position: absolute; inset: -4px 0; }
+}
+
+/* About the developer: the press pass hangs at a slight angle and straightens when you point at it. */
+.press-pass { transform: rotate(-2.5deg); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.press-pass:hover { transform: none; }
+@media (prefers-reduced-motion: reduce) { .press-pass, .press-pass:hover { transform: none; transition: none; } }

@@ -141,7 +141,7 @@ function News() {
           <button type="button" onClick={() => setTerm(null)} className="inline-flex items-center gap-1.5 rounded-md border border-signal bg-signal/10 px-2 py-0.5 font-medium text-ink">
             {term} <X className="h-3.5 w-3.5" aria-label="Clear focus" />
           </button>
-          <Link href={`/search?q=${encodeURIComponent(term)}`} className="text-xs text-accent hover:underline">Search all coverage</Link>
+          <Link href={`/search?q=${encodeURIComponent(term)}`} className="tap text-xs text-accent hover:underline">Search all coverage</Link>
         </div>
       )}
 
@@ -205,7 +205,7 @@ function News() {
                 <span aria-hidden className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:hidden" /><span className="relative h-2 w-2 rounded-full bg-signal" /></span>
                 Live developments
               </h2>
-              <Link href="/breaking" className="text-xs text-accent hover:underline">All</Link>
+              <Link href="/breaking" className="tap text-xs text-accent hover:underline">All</Link>
             </div>
             {!view ? <Skeleton className="mt-3 h-40" /> : developments.length === 0 ? (
               <p className="mt-2 text-sm text-muted">Nothing in this view is flagged as breaking or developing.</p>

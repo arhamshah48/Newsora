@@ -61,9 +61,9 @@ export default function OtherCountriesPage() {
       <div className="mt-6 space-y-8">
         {groups.map((g) => (
           <section key={g.id}>
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <SectionHeader title={g.title} />
-              {g.region && <Link href={g.region} className="shrink-0 text-sm text-accent hover:underline">All {g.title.split(" &")[0]} news</Link>}
+              {g.region && <Link href={g.region} className="tap shrink-0 text-sm text-accent hover:underline">All {g.title.split(" &")[0]} news</Link>}
             </div>
             <LinkList columns={2} items={g.items.map((c) => ({ href: `/country/${c.iso2.toLowerCase()}`, label: c.name, country: c.iso2 }))} />
           </section>

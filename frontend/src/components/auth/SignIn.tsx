@@ -121,7 +121,7 @@ export function AuthForm({ onDone, initial = "signin" }: { onDone?: () => void; 
             <div className="mb-1 flex items-baseline justify-between">
               <label className="block text-xs font-medium text-muted" htmlFor="auth-password">Password</label>
               {mode === "signin" && (
-                <button type="button" className="text-xs text-accent hover:underline" onClick={() => { setMode("reset"); setError(null); }}>
+                <button type="button" className="tap text-xs text-accent hover:underline" onClick={() => { setMode("reset"); setError(null); }}>
                   Forgot password?
                 </button>
               )}
