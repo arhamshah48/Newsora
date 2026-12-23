@@ -347,8 +347,15 @@ export default function Dashboard() {
     return d.inside || d.km <= 2;
   }).length : 0), [place, all, kinds]);
 
+  const mapBox = useRef<HTMLDivElement>(null);
   const open = (i: Incident) => {
     setSelectedId(i.id);
+    // Phones and tablets: the list sits under the map, so bring the map back into view with the details sheet.
+    const box = mapBox.current?.getBoundingClientRect();
+    const head = Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0);
+    if (box && window.matchMedia("(max-width: 1023px)").matches && box.top < head) {
+      window.scrollBy({ top: box.top - head, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
     setFocus({ lat: i.lat, lon: i.lon, zoom: i.kind === "WEATHER" ? 7 : i.kind === "FIRE" ? 10 : 13.5, incidentId: i.id, nonce: Date.now() });
   };
   const focusOffice = (o: Office) => setFocus({ lat: o.lat, lon: o.lon, zoom: 12, nonce: Date.now() });
@@ -388,13 +395,13 @@ export default function Dashboard() {
   return (
     <div className="-mx-4 -mt-5 flex flex-col md:-mx-6 lg:h-[calc(100dvh-5.75rem)] lg:flex-row">
       <h1 className="sr-only">{signedIn ? "Live incident map and location alerts" : "Live incident map"}</h1>
-      <div className="relative h-[58vh] min-h-[360px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
+      <div ref={mapBox} className="relative h-[58vh] min-h-[360px] shrink-0 scroll-mt-16 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink">
         {scope.ready && <LiveMap key={`${theme}-${home ? home.center.join(",") : "ca"}`} place={place} theme={theme} incidents={mapIncidents} offices={offices} originId={officeId} selectedId={selectedId} onSelect={setSelectedId}
                  onOffice={(id) => { const o = offices.find((x) => x.id === id); if (o) openOffice(o); }}
                  pickMode={signedIn && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} home={home} />}
         {kinds.WEATHER && (
-          <div className="pointer-events-none absolute bottom-10 left-3 z-10 flex items-center gap-2 rounded-md border border-line/70 bg-surface/90 px-2 py-1 text-[11px] text-muted shadow-sm backdrop-blur"
+          <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 rounded-md border border-line/70 bg-surface/90 px-1.5 py-0.5 text-[10px] text-muted shadow-sm backdrop-blur md:bottom-10 md:left-3 md:gap-2 md:px-2 md:py-1 md:text-[11px]"
                aria-label="Weather alert colours">
             {WEATHER_TIERS.map((w) => (
               <span key={w.key} className="inline-flex items-center gap-1">

@@ -12,6 +12,7 @@ import { Globe2, Map as MapIcon } from "lucide-react";
 import { KIND, KINDS, SEVERITY, weatherTier } from "./kinds";
 import { xAccountsAt, xUrl } from "@/lib/xAccounts";
 import { incidentDetails } from "@/lib/incidentDetails";
+import { IncidentSheet, sheetMode } from "./incidentSheet";
 
 const STYLE = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/liberty" };
 
@@ -144,7 +145,7 @@ function kindSvg(kind: Incident["kind"]) {
 /** Popup content built with DOM APIs only: feed text is never interpreted as HTML. */
 function popupContent(i: Incident, dist: { text: string; drive?: boolean }[], onLocate?: () => void): HTMLElement {
   const root = document.createElement("div");
-  root.className = "max-w-[300px] text-xs leading-snug";
+  root.className = "pop-root max-w-[300px] text-xs leading-snug";
   const k = KIND[i.kind];
   // Header band in the incident type's colour, with its icon (our own static SVG, never feed text).
   const head = document.createElement("div");
@@ -321,7 +322,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
-  const popupRef = useRef<maplibregl.Popup | null>(null);
+  const popupRef = useRef<{ remove(): unknown; setDOMContent(el: HTMLElement): unknown } | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const byId = useRef(new Map<string, Incident>());
@@ -399,6 +400,15 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     });
   };
 
+  /** How much of the map the sheet covers, so the map can centre things in the part still showing. */
+  const sheetOverlap = () => {
+    const el = document.querySelector<HTMLElement>(".inc-sheet");
+    const box = container.current?.getBoundingClientRect();
+    if (!el || !box) return 0;
+    const top = window.innerHeight - (parseFloat(el.style.bottom) || 0) - el.offsetHeight;
+    return Math.max(0, Math.min(box.height * 0.7, box.bottom - top));
+  };
+
   const openPopup = (i: Incident, at?: [number, number], fit: boolean | "force" = true) => {
     const map = mapRef.current;
     if (!map) return;
@@ -408,15 +418,24 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     prev?.remove();
     openRef.current = { i, at };
     const locate = !youRef.current && geoRef.current ? () => geoRef.current?.trigger() : undefined;
-    const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "320px" })
-      .setLngLat(at ?? [i.lon, i.lat]).setDOMContent(popupContent(i, distanceLines(i), locate)).addTo(map);
+    const content = popupContent(i, distanceLines(i), locate);
+    // Phones and tablets: a sheet from the bottom of the screen; the map keeps the incident in view above it.
+    const sheet = sheetMode();
+    const popup = sheet ? new IncidentSheet(content)
+      : new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 10, maxWidth: "320px" })
+        .setLngLat(at ?? [i.lon, i.lat]).setDOMContent(content).addTo(map);
     popupRef.current = popup;
     popup.on("close", () => {
       if (popupRef.current !== popup) return;
       openRef.current = null;
       drawDistance(null, false);
       cb.current.onSelect(null);
+      if (sheet) map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 });
     });
+    if (sheet) {
+      map.setPadding({ top: 0, bottom: sheetOverlap(), left: 0, right: 0 });
+      if (fit === true) map.easeTo({ center: at ?? [i.lon, i.lat], duration: 450 });
+    }
     drawDistance(i, fit);
     measureDriving(i, locate);
   };
@@ -637,6 +656,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     // A point incident with somewhere to measure from: frame both ends of the distance line.
     const o = i && !focus.radiusKm && !isArea(i) ? originsFor(i)[0] : undefined;
     if (i && o && distanceKm(o, i).km <= 400) { openPopup(i, undefined, "force"); return; }
+    if (i && sheetMode()) openPopup(i, undefined, false);
     if (focus.radiusKm) {
       const dLat = focus.radiusKm / 110.57, dLon = focus.radiusKm / (111.32 * Math.cos((focus.lat * Math.PI) / 180));
       map.fitBounds([[focus.lon - dLon, focus.lat - dLat], [focus.lon + dLon, focus.lat + dLat]], { padding: 40, duration: 900 });
@@ -645,7 +665,7 @@ export default function LiveMap({ theme, incidents, offices, originId, place, se
     } else {
       map.flyTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), focus.zoom ?? 13), duration: 900 });
     }
-    if (i) openPopup(i, undefined, false);
+    if (i && !sheetMode()) openPopup(i, undefined, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus?.nonce]);
 

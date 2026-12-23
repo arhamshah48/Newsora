@@ -302,3 +302,23 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 @keyframes pinIn { from { opacity: 0; } to { opacity: 1; } }
 .pin-card { animation: pinIn .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pin-card { animation: none; } }
+
+/* Incident details sheet on phones and tablets (see incidentSheet.ts). */
+.inc-sheet { position: fixed; left: 0; right: 0; z-index: 35; display: flex; flex-direction: column; max-height: min(48vh, 460px);
+  background: rgb(var(--surface)); color: rgb(var(--ink)); border-top: 1px solid rgb(var(--line)); border-radius: 18px 18px 0 0;
+  box-shadow: 0 -10px 30px rgb(0 0 0 / .18); font-family: var(--font-sans); transition: transform .2s ease-out; touch-action: pan-y; }
+.inc-sheet[hidden] { display: none; }
+.inc-sheet-enter { animation: sheetUp .28s cubic-bezier(.2,.7,.2,1); }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.inc-sheet-handle { width: 40px; height: 4px; margin: 7px auto 0; flex-shrink: 0; border-radius: 9999px; background: rgb(var(--line)); }
+.inc-sheet-close { position: absolute; top: 12px; right: 10px; z-index: 1; width: 36px; height: 36px; border-radius: 9999px;
+  font-size: 22px; line-height: 1; color: rgb(var(--muted)); }
+.inc-sheet-close:hover { color: rgb(var(--ink)); background: rgb(var(--raised)); }
+.inc-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(14px + env(safe-area-inset-bottom) * 0); }
+.inc-sheet .pop-root { max-width: none; font-size: 13.5px; line-height: 1.45; }
+.inc-sheet .pop-head { margin-left: -16px; margin-right: -16px; margin-top: 0; padding-left: 16px; padding-right: 56px; }
+.inc-sheet .pop-root a, .inc-sheet .pop-root button { min-height: 32px; display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .inc-sheet-enter { animation: none; } .inc-sheet { transition: none; } }
+
+/* Phones: keep the small map uncluttered. The scale bar goes; distances are in the incident details. */
+@media (max-width: 767px) { .maplibregl-ctrl-scale { display: none; } }
