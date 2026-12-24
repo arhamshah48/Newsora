@@ -540,6 +540,9 @@ async function scoreChanged(db: Sql, since: Date) {
  * Re-scores stories updated in the last 72h and their articles, and sets breaking/developing status from real
  * coverage. Runs inside the database: only stories whose reports changed are downloaded (see scoreChanged).
  */
+/** How far a score must move before it's written back. Small enough not to change any visible order that matters. */
+const SCORE_STEP = 0.1;
+
 async function rerank(db: Sql) {
   const now = new Date();
   const since = new Date(now.getTime() - 72 * HOUR);
@@ -567,7 +570,12 @@ async function rerank(db: Sql) {
       status = case when s.breaking then 'BREAKING' when s.developing then 'DEVELOPING' else 'NORMAL' end,
       breaking_since = case when not s.breaking then null
         when c.status = 'BREAKING' and c.breaking_since is not null then c.breaking_since else ${now}::timestamptz end
-    from scored s where c.id = s.id`;
+    from scored s where c.id = s.id
+      -- Scores fade a little every run; rewriting every story each time was most of the database's disk writes.
+      -- Write only when the score moves noticeably or the status changes.
+      and (c.importance_score is null or abs(s.score - c.importance_score) >= ${SCORE_STEP}
+        or c.status is distinct from (case when s.breaking then 'BREAKING' when s.developing then 'DEVELOPING' else 'NORMAL' end)
+        or (s.breaking and c.breaking_since is null))`;
   await db`
     with scored as (
       select a.id, c.importance_score + 0.3 * n.credibility_weight
@@ -576,7 +584,7 @@ async function rerank(db: Sql) {
       where c.last_updated_at > ${since} and c.score_base is not null
     )
     update article a set importance_score = s.score from scored s
-    where a.id = s.id and abs(s.score - a.importance_score) > 0.001`;
+    where a.id = s.id and (a.importance_score is null or abs(s.score - a.importance_score) >= ${SCORE_STEP})`;
 }
 
 // ---------------------------------------------------------------- AI summaries

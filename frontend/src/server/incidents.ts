@@ -525,11 +525,18 @@ export async function storeIncidents(db: Sql, source: SourceRow, items: Incident
         geometry = excluded.geometry, min_lat = excluded.min_lat, min_lon = excluded.min_lon, max_lat = excluded.max_lat,
         max_lon = excluded.max_lon, area = excluded.area, url = excluded.url, ends_at = excluded.ends_at,
         updated_at = excluded.updated_at, last_seen = now(), active = true
+      -- Feeds list the same incidents on every poll. Rewrite a row only when it changed, came back, or hasn't been
+      -- confirmed for 30 minutes: rewriting every row each poll was a large share of the database's disk writes.
+      where not incident.active or incident.last_seen < now() - interval '30 minutes'
+        or (incident.title, incident.description, incident.severity, incident.subtype, incident.latitude, incident.longitude,
+            incident.geometry, incident.area, incident.url, incident.ends_at, incident.updated_at)
+          is distinct from (excluded.title, excluded.description, excluded.severity, excluded.subtype, excluded.latitude,
+            excluded.longitude, excluded.geometry, excluded.area, excluded.url, excluded.ends_at, excluded.updated_at)
       returning (xmax = 0) as inserted`;
     inserted += res.filter((r) => r.inserted).length;
   }
   await db`
-    update incident set active = false
+    update incident set active = false, last_seen = now()
     where source_id = ${source.id} and active and not (external_key = any(${[...seen]}::text[]))`;
   return inserted;
 }
