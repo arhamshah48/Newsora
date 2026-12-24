@@ -122,7 +122,7 @@ function LookForm({ look }: { look: LookConfig }) {
               return (
                 <button key={c} type="button" role="radio" aria-checked={on} aria-label={c}
                         onClick={() => setV({ ...v, highlight: c === "#E65127" ? null : c })}
-                        className={clsx("h-8 w-8 rounded-full border-2 transition-transform", on ? "scale-110 border-ink" : "border-transparent")}
+                        className={clsx("tap h-8 w-8 rounded-full border-2 transition-transform", on ? "scale-110 border-ink" : "border-transparent")}
                         style={{ background: c }} />
               );
             })}

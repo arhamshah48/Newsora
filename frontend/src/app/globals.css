@@ -335,3 +335,7 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 .press-pass { transform: rotate(-2.5deg); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .press-pass:hover { transform: none; }
 @media (prefers-reduced-motion: reduce) { .press-pass, .press-pass:hover { transform: none; transition: none; } }
+
+/* Horizontally scrolling bars that hint at more with a fade instead of a scrollbar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

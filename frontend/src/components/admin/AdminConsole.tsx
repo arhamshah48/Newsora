@@ -1,7 +1,7 @@
 "use client";
 
 import Select from "@/components/ui/Select";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ChevronDown, RefreshCw, Search, X } from "lucide-react";
@@ -83,7 +83,7 @@ function ActivityTab({ person, clearPerson }: { person: Person | null; clearPers
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[200px] flex-1">
+        <label className="relative min-w-[200px] basis-full sm:basis-auto sm:flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
           <span className="sr-only">Search activity</span>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Email, page or detail"
@@ -270,6 +270,18 @@ type Tab = "activity" | "people" | "groups" | "features" | "look";
 
 export default function AdminConsole({ me }: { me: string }) {
   const [tab, setTab] = useState<Tab>("activity");
+  // On narrow screens the tab bar scrolls; fade its right edge while more tabs are hidden there.
+  const tabBar = useRef<HTMLDivElement>(null);
+  const [tabsMore, setTabsMore] = useState(false);
+  const fadeTabs = useCallback(() => {
+    const el = tabBar.current;
+    if (el) setTabsMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    fadeTabs();
+    window.addEventListener("resize", fadeTabs);
+    return () => window.removeEventListener("resize", fadeTabs);
+  }, [fadeTabs]);
   const [person, setPerson] = useState<Person | null>(null);
   const ov = useQuery({ queryKey: ["admin", "overview"], queryFn: () => call<Overview>("overview"), refetchInterval: 60_000 });
   const c = ov.data?.counts;
@@ -289,9 +301,11 @@ export default function AdminConsole({ me }: { me: string }) {
         <Stat n={c?.failed24h} label="Failed sign-ins today" warn />
       </div>
 
-      <div role="tablist" className="mt-8 flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" ref={tabBar} onScroll={fadeTabs}
+           className={clsx("no-scrollbar mt-8 flex gap-1 overflow-x-auto border-b border-line", tabsMore && "[mask-image:linear-gradient(to_right,black_80%,transparent)]")}>
         {tabs.map(([t, l]) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+          <button key={t} role="tab" aria-selected={tab === t}
+                  onClick={(e) => { setTab(t); e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }}
                   className={clsx("-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
                     tab === t ? "border-signal font-medium text-ink" : "border-transparent text-muted hover:text-ink")}>
             {l}

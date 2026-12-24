@@ -47,10 +47,10 @@ export default function GroupsTab({ groups, site }: { groups: Group[]; site: Rec
 
 function ColorPick({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 items-center gap-1.5">
+    <div role="radiogroup" aria-label={label} className="flex min-h-9 flex-wrap items-center gap-2">
       {GROUP_COLORS.map((c) => (
         <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={c} onClick={() => onChange(c)}
-                className={clsx("h-6 w-6 rounded-full border-2 transition-transform", value === c ? "scale-110 border-ink" : "border-transparent")}
+                className={clsx("tap h-7 w-7 rounded-full border-2 transition-transform", value === c ? "scale-110 border-ink" : "border-transparent")}
                 style={{ background: c }} />
       ))}
     </div>

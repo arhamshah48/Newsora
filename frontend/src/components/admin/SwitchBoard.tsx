@@ -13,7 +13,7 @@ import { FEATURE_GROUPS, featureLabel, parentOf } from "@/lib/features";
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
-            className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40", on ? "bg-accent" : "bg-line")}>
+            className={clsx("tap relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40", on ? "bg-accent" : "bg-line")}>
       <span className={clsx("absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform", on ? "translate-x-[22px]" : "translate-x-0.5")} />
     </button>
   );
@@ -74,8 +74,8 @@ export function SwitchBoard({ levels, level, from, onChange, disabled, nameFor, 
               const p = parentOf(f.key);
               const blocked = p && !result(p);
               return (
-                <li key={f.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
-                  <div className="min-w-0">
+                <li key={f.key} className={clsx("flex items-center justify-between gap-x-4 gap-y-2 py-2.5", level > 0 && "flex-wrap")}>
+                  <div className={clsx("min-w-0", level === 0 && "flex-1")}>
                     <p className={clsx("text-sm", blocked ? "text-faint" : "text-ink")}>{f.label}</p>
                     {(f.help || blocked) && (
                       <p className="text-xs text-faint">{blocked ? `Off because ${featureLabel(p!)} is off` : f.help}</p>
