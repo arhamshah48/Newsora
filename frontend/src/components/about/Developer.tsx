@@ -1,4 +1,5 @@
-import { EDUCATION, EXPERIENCE, MAKER, PROJECTS, SKILLS } from "@/content/about";
+import { ArrowUpRight, Globe } from "lucide-react";
+import { MAKER } from "@/content/about";
 
 /** Bars from the letters of the name: decoration only, like the code on an access badge. */
 function Barcode({ text }: { text: string }) {
@@ -46,10 +47,6 @@ function Badge() {
   );
 }
 
-function Heading({ id, children }: { id: string; children: React.ReactNode }) {
-  return <h2 id={id} className="headline text-3xl">{children}</h2>;
-}
-
 export default function Developer() {
   return (
     <div className="space-y-16">
@@ -63,7 +60,7 @@ export default function Developer() {
           <p className="mt-5 max-w-2xl text-[1.02rem] leading-relaxed text-ink">{MAKER.intro}</p>
           {MAKER.links.length > 0 && (
             <ul className="mt-6 flex flex-wrap gap-2">
-              {MAKER.links.map((l) => (
+              {[{ label: "Website", href: MAKER.website.href }, ...MAKER.links].map((l) => (
                 <li key={l.href}><a className="btn h-10" href={l.href} target="_blank" rel="noopener noreferrer">{l.label} ↗</a></li>
               ))}
             </ul>
@@ -71,66 +68,19 @@ export default function Developer() {
         </div>
       </section>
 
-      <section aria-labelledby="exp-title" className="mx-auto max-w-3xl">
-        <Heading id="exp-title">Experience</Heading>
-        <ol className="mt-6 border-l-2 border-line">
-          {EXPERIENCE.map((r, i) => (
-            <li key={r.org + r.from} className="relative pb-8 pl-6 last:pb-0">
-              <span aria-hidden className={i === 0 ? "absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-brand ring-4 ring-bg" : "absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-line bg-bg"} />
-              <p className="text-xs font-medium text-faint">{r.from} to {r.to}</p>
-              <h3 className="mt-0.5 font-semibold leading-snug text-ink">{r.title}</h3>
-              <p className="text-sm text-muted">{r.org}, {r.place}</p>
-              <ul className="mt-2 space-y-1.5">
-                {r.points.map((p) => <li key={p} className="text-sm leading-relaxed text-muted">{p}</li>)}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="proj-title" className="mx-auto max-w-3xl">
-        <Heading id="proj-title">Training and projects</Heading>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-          {PROJECTS.map((p) => (
-            <li key={p.title} className="flex flex-col rounded-2xl border border-line bg-surface p-5">
-              <p className="text-xs text-faint">{p.where}, {p.when}</p>
-              <h3 className="mt-1 font-semibold text-ink">{p.title}</h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{p.text}</p>
-              <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Tools">
-                {p.tools.map((t) => <li key={t} className="rounded-md bg-raised px-2 py-0.5 text-xs text-muted">{t}</li>)}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="skills-title" className="mx-auto max-w-3xl">
-        <Heading id="skills-title">Skills</Heading>
-        <dl className="mt-5 space-y-5">
-          {SKILLS.map((s) => (
-            <div key={s.group}>
-              <dt className="text-sm font-semibold text-ink">{s.group}</dt>
-              <dd className="mt-2 flex flex-wrap gap-1.5">
-                {s.items.map((it) => <span key={it} className="rounded-full border border-line px-3 py-1 text-sm text-muted">{it}</span>)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="edu-title" className="mx-auto max-w-3xl">
-        <Heading id="edu-title">Education</Heading>
-        <ul className="mt-5 divide-y divide-line border-y border-line">
-          {EDUCATION.map((e) => (
-            <li key={e.award} className="flex flex-col gap-0.5 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-              <span>
-                <span className="block font-semibold text-ink">{e.award}</span>
-                <span className="block text-sm text-muted">{e.school}, {e.place}</span>
-              </span>
-              <span className="shrink-0 text-sm text-faint">{e.when}</span>
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="site-title" className="mx-auto max-w-3xl">
+        <a href={MAKER.website.href} target="_blank" rel="noopener noreferrer"
+           className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-accent/60 sm:p-6">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
+            <Globe className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span id="site-title" className="headline block text-2xl text-ink group-hover:text-accent">More about Arham</span>
+            <span className="mt-1 block text-sm leading-relaxed text-muted">Experience, projects and skills on his own website.</span>
+            <span className="mt-2 block truncate text-sm font-medium text-accent">{MAKER.website.label}</span>
+          </span>
+          <ArrowUpRight className="h-5 w-5 shrink-0 text-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+        </a>
       </section>
     </div>
   );
