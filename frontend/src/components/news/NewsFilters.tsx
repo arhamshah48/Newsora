@@ -93,7 +93,7 @@ export default function NewsFilters(props: Props) {
       {open && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Filter stories">
           <button type="button" aria-label="Close filters" className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-lg border-t border-line bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto glass glass-menu rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="headline text-lg">Filter stories</h2>
               <button ref={closeRef} type="button" className="rounded p-1.5 text-muted hover:bg-raised hover:text-ink" onClick={() => setOpen(false)} aria-label="Close">

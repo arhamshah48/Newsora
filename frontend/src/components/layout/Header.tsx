@@ -56,7 +56,7 @@ function RefreshButton() {
       <button onClick={onClick} disabled={busy} className="press rounded-md p-2 text-muted hover:bg-raised hover:text-ink" aria-label="Refresh news" title="Refresh">
         <RefreshCw className={clsx("h-4 w-4", busy && "animate-spin")} />
       </button>
-      {msg && <div role="status" className="absolute right-0 top-10 z-50 w-64 rounded-md border border-line bg-surface p-2 text-xs text-muted shadow-lg">{msg}</div>}
+      {msg && <div role="status" className="glass glass-menu absolute right-0 top-10 z-50 w-64 rounded-xl p-2 text-xs text-muted">{msg}</div>}
     </div>
   );
 }

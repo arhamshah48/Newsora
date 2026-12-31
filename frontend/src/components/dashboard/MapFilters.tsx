@@ -151,7 +151,7 @@ export function FilterPanel({ f, open, onClose }: { f: FilterState; open: boolea
     <>
       <div className="fixed inset-0 z-[60] bg-black/30 md:hidden" onClick={onClose} aria-hidden />
       <div ref={panel} role="dialog" aria-label="Map filters" tabIndex={-1}
-           className="filter-panel pointer-events-auto fixed inset-x-0 bottom-0 z-[61] max-h-[85dvh] overflow-y-auto rounded-t-2xl border border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl outline-none
+           className="filter-panel pointer-events-auto fixed inset-x-0 bottom-0 z-[61] max-h-[85dvh] overflow-y-auto glass glass-menu rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none
                       md:absolute md:z-30 md:inset-x-auto md:bottom-auto md:left-3 md:top-[calc(100%+8px)] md:w-[360px] md:rounded-2xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">Filters</h2>

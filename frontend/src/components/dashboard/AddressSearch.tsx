@@ -130,7 +130,7 @@ export default function AddressSearch({ onPick, onClear, placeholder, label, sub
         </div>
       </form>
       {(open || error) && (
-        <div className="sel-panel absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-line bg-surface text-sm shadow-lg" aria-live="polite">
+        <div className="sel-panel glass glass-menu absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl text-sm" aria-live="polite">
           {error && <p className="px-3 py-2 text-xs text-muted">{error}</p>}
           {open && (
             <ul id={`${uid}-list`} role="listbox" aria-label="Suggested addresses" className="max-h-80 overflow-y-auto">

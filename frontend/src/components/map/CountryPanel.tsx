@@ -25,7 +25,7 @@ export default function CountryPanel({ iso, onClose }: { iso: string; onClose: (
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Country news">
       <button className="absolute inset-0 bg-black/50" onClick={onClose} aria-label="Close panel" />
-      <aside className="relative flex h-full w-full max-w-md flex-col border-l border-line bg-bg shadow-2xl">
+      <aside className="glass glass-menu relative flex h-full w-full max-w-md flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-line p-4">
           <div>
             <p className="eyebrow">{data ? regionName(data.country.region) : "Loading"}</p>

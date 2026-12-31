@@ -29,7 +29,7 @@ export default function ThemeMenu() {
         <Palette className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" aria-label="Theme" className="absolute right-0 top-10 z-50 w-56 animate-popIn rounded-md border border-line bg-bg p-1 shadow-lg">
+        <div role="menu" aria-label="Theme" className="glass glass-menu absolute right-0 top-10 z-50 w-56 animate-popIn rounded-xl p-1">
           {THEMES.map((t) => (
             <button key={t.id} role="menuitemradio" aria-checked={t.id === theme}
                     onClick={() => { setTheme(t.id); setOpen(false); }}

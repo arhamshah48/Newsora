@@ -74,12 +74,15 @@ export default function Sidebar() {
   return (
     <aside
       className={clsx(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-bg lg:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-bg lg:flex",
         collapsed ? "w-[64px]" : "w-[236px]",
       )}
       aria-label="Main navigation"
     >
-      <div className={clsx("flex h-14 items-center border-b border-line", collapsed ? "justify-center" : "justify-between px-4")}>
+      {/* Nothing scrolls under the sidebar, so soft brand-coloured glows sit behind its glass for it to frost. */}
+      <span aria-hidden className="sidebar-glow pointer-events-none absolute inset-0" />
+      <span aria-hidden className="glass-bar pointer-events-none absolute inset-0" />
+      <div className={clsx("relative flex h-14 items-center border-b border-line", collapsed ? "justify-center" : "justify-between px-4")}>
         <Logo compact={collapsed} />
         {!collapsed && (
           <button onClick={() => update({ sidebarCollapsed: true })} className="rounded p-1 text-faint hover:text-ink" aria-label="Collapse sidebar">
@@ -87,7 +90,7 @@ export default function Sidebar() {
           </button>
         )}
       </div>
-      <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pb-4">
+      <nav className="scrollbar-none relative flex-1 overflow-y-auto px-2 pb-4">
         <NavGroup items={main} collapsed={collapsed} path={path} />
         <NavGroup title="Categories" items={keep(CATEGORY_NAV)} collapsed={collapsed} path={path} />
         <NavGroup title="Regions" items={regions} collapsed={collapsed} path={path} note={countrySave.error}
@@ -100,7 +103,7 @@ export default function Sidebar() {
         <NavGroup title="You" items={you} collapsed={collapsed} path={path} />
       </nav>
       {configured && (
-        <div className="border-t border-line px-2 py-2">
+        <div className="relative border-t border-line px-2 py-2">
           {signedIn ? (
             <button onClick={() => logout.mutate()} title={collapsed ? "Sign out" : undefined}
                     className={clsx("flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-[0.84rem] text-muted hover:bg-raised/60 hover:text-ink", collapsed && "justify-center px-0")}>
@@ -115,7 +118,7 @@ export default function Sidebar() {
         </div>
       )}
       {collapsed && (
-        <button onClick={() => update({ sidebarCollapsed: false })} className="flex h-10 items-center justify-center border-t border-line text-faint hover:text-ink" aria-label="Expand sidebar">
+        <button onClick={() => update({ sidebarCollapsed: false })} className="relative flex h-10 items-center justify-center border-t border-line text-faint hover:text-ink" aria-label="Expand sidebar">
           <PanelLeftOpen className="h-4 w-4" />
         </button>
       )}

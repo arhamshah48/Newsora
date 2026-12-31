@@ -374,12 +374,21 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 }
 /* Full-width bars keep the borders their markup sets; only the colour and the rim change. */
 .glass-bar { border-color: rgb(var(--glass-edge) / var(--glass-edge-a)); box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--glass-rim) * .6)); }
+/* Bars hold menus. An element with a backdrop blur stops its descendants' blur from reaching the page, so a bar's
+   blur lives on a layer behind its content instead, and the menus inside it frost the page properly. */
+.glass-bar { position: relative; isolation: isolate; background-color: transparent; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glass-bar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background-color: rgb(var(--glass-tint) / var(--glass-a));
+  background-image: linear-gradient(165deg, rgb(255 255 255 / calc(var(--glass-sheen) * .55)) 0%, rgb(255 255 255 / 0) 38%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
+}
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-bar, .glass-chip { background-color: rgb(var(--surface)); background-image: none; }
+  .glass, .glass-chip, .glass-bar::before { background-color: rgb(var(--surface)); background-image: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .glass, .glass-bar, .glass-chip { background-color: rgb(var(--surface)); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .glass-chip, .glass-bar::before { background-color: rgb(var(--surface)); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 }
 
@@ -407,5 +416,21 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .maplibregl-popup-content, .inc-sheet, .maplibregl-ctrl-group { background-color: rgb(var(--surface)) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-/* Menus carry dense text, so they're frostier than the bars. */
-.sel-panel.glass { --glass-a: .88; }
+/* Menus and panels carry dense text, so they're frostier than the bars. */
+.sel-panel.glass, .glass-menu { --glass-a: .9; }
+[data-theme="dark"] .glass-menu, [data-theme="dark"] .sel-panel.glass { --glass-a: .92; }
+
+/* Behind the sidebar's glass: two soft glows in the brand and accent colours. */
+.sidebar-glow {
+  background:
+    radial-gradient(60% 34% at 0% 6%, rgb(var(--signal) / .2), transparent 70%),
+    radial-gradient(70% 40% at 100% 72%, rgb(var(--accent) / .14), transparent 70%),
+    radial-gradient(50% 30% at 20% 100%, rgb(var(--signal) / .1), transparent 70%);
+}
+[data-theme="editorial"] .sidebar-glow, [data-theme="warm-editorial"] .sidebar-glow, :root:not([data-theme]) .sidebar-glow {
+  background:
+    radial-gradient(60% 34% at 0% 6%, rgb(var(--signal) / .18), transparent 70%),
+    radial-gradient(70% 40% at 100% 72%, rgb(59 130 246 / .12), transparent 70%),
+    radial-gradient(50% 30% at 20% 100%, rgb(var(--signal) / .09), transparent 70%);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .sidebar-glow { display: none; } }

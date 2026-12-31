@@ -60,7 +60,7 @@ export default function CountryEditor({ onClose, onSave }: { onClose: () => void
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/30 p-0 sm:items-center sm:p-4"
          onMouseDown={(e) => { if (!box.current?.contains(e.target as Node)) onClose(); }}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="country-editor-title"
-           className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-xl border border-line bg-surface shadow-xl sm:rounded-xl">
+           className="glass glass-menu flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl sm:rounded-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 id="country-editor-title" className="text-base font-semibold text-ink">Your countries</h2>
