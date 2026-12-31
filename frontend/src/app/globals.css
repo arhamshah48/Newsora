@@ -434,3 +434,44 @@ select.field { -webkit-appearance: none; appearance: none; padding-right: 2rem;
     radial-gradient(50% 30% at 20% 100%, rgb(var(--signal) / .09), transparent 70%);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .sidebar-glow { display: none; } }
+
+/*
+ * Glass everywhere. A fixed wash of soft colour sits behind every page, so the panels and cards above it have
+ * something to frost. Cards, buttons and bordered surfaces become lighter glass than the bars and menus, with a
+ * smaller blur so long lists stay smooth to scroll. Form fields stay solid so typing is easy to read.
+ */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42vmax 34vmax at 8% 4%, rgb(var(--signal) / var(--wash-a, .16)), transparent 70%),
+    radial-gradient(46vmax 38vmax at 96% 38%, rgb(59 130 246 / calc(var(--wash-a, .16) * .8)), transparent 70%),
+    radial-gradient(40vmax 32vmax at 30% 100%, rgb(168 85 247 / calc(var(--wash-a, .16) * .6)), transparent 70%),
+    radial-gradient(30vmax 26vmax at 70% 92%, rgb(var(--signal) / calc(var(--wash-a, .16) * .5)), transparent 70%);
+}
+[data-theme="dark"] { --wash-a: .22; }
+[data-theme="warm-editorial"] { --wash-a: .14; }
+
+.card, .btn, .chip,
+.bg-surface.border:not(input):not(textarea):not(select),
+.bg-surface.border-line:not(input):not(textarea):not(select),
+.bg-surface\/70.border, .bg-surface\/60.border, .bg-bg\/60.border, .bg-bg\/60.border-t {
+  background-color: rgb(var(--glass-tint) / calc(var(--glass-a) * .9));
+  background-image: linear-gradient(165deg, rgb(255 255 255 / calc(var(--glass-sheen) * .45)) 0%, rgb(255 255 255 / 0) 42%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  border-color: rgb(var(--glass-edge) / calc(var(--glass-edge-a) + .03));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--glass-rim) * .8)), 0 8px 24px -16px rgb(0 0 0 / var(--glass-shadow));
+}
+.chip { box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--glass-rim) * .6)); }
+/* Hover keeps working on glass: a brighter, slightly more solid pane. */
+.btn:hover, .chip:hover, .bg-surface.hover\:bg-raised:hover, .bg-surface.hover\:bg-raised\/60:hover, a.bg-surface.border:hover, button.bg-surface.border:hover {
+  background-color: rgb(var(--raised) / .78);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .btn, .chip, .bg-surface.border, .bg-surface.border-line { background-color: rgb(var(--surface)); background-image: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body::before { display: none; }
+  .card, .btn, .chip, .bg-surface.border, .bg-surface.border-line, .bg-surface\/70.border, .bg-surface\/60.border, .bg-bg\/60.border, .bg-bg\/60.border-t {
+    background-color: rgb(var(--surface)); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}

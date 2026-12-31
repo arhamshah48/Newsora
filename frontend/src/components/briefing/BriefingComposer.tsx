@@ -479,7 +479,7 @@ function ItemsEditor({ items, onChange, suggestions, loading, placeholder, empty
     <div className="space-y-2" ref={listRef}>
       {items.length === 0 && <p className="text-xs text-faint">{emptyHint}</p>}
       {items.map((it, i) => (
-        <div key={i} className="rounded-xl border border-line bg-bg p-2">
+        <div key={i} className="rounded-xl border border-line bg-surface p-2">
           <div className="flex gap-2">
             <textarea className={clsx(input, "resize-y border-transparent bg-transparent px-1")} rows={2} value={it.text} maxLength={600} placeholder={placeholder}
                       aria-label="Summary line" onChange={(e) => set(i, { text: e.target.value })} />

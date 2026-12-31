@@ -38,7 +38,7 @@ export default function CountryView({ iso }: { iso: string }) {
               { label: "Reports", value: data.articles24h },
               { label: "Developing", value: data.breaking.length },
             ].map((s) => (
-              <div key={s.label} className="flex flex-col-reverse rounded-xl bg-bg/80 px-4 py-2.5 text-center sm:min-w-[104px]">
+              <div key={s.label} className="glass-chip flex flex-col-reverse rounded-xl px-4 py-2.5 text-center sm:min-w-[104px]">
                 <dt className="text-2xs text-faint">{s.label}</dt>
                 <dd className="font-display text-2xl font-semibold tabular-nums text-ink"><CountUp value={s.value} /></dd>
               </div>

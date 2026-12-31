@@ -411,7 +411,7 @@ export default function Dashboard() {
           </div>
         )}
         <div className="absolute inset-x-0 top-0 z-10 md:pointer-events-none">
-        <div className="relative z-20 bg-surface/95 px-3 pt-2 backdrop-blur md:bg-transparent md:px-3 md:pt-3 md:backdrop-blur-none">
+        <div className="glass-bar relative z-20 px-3 pt-2 md:px-3 md:pt-3 md:before:hidden">
           {searchOn && <MapSearch place={place} nearby={placeNearby} onPlace={setPlace} />}
         </div>
         <div className="relative px-3 py-2 md:p-3">
@@ -439,7 +439,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <aside className="flex min-h-0 flex-col border-line bg-bg lg:w-[400px] lg:border-l" aria-label="Alerts and incidents">
+      <aside className="glass-bar flex min-h-0 flex-col border-line lg:w-[400px] lg:border-l" aria-label="Alerts and incidents">
         <div className="border-b border-line px-4 py-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink">

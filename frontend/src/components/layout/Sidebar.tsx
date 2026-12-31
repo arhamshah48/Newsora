@@ -74,7 +74,7 @@ export default function Sidebar() {
   return (
     <aside
       className={clsx(
-        "sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-bg lg:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line lg:flex",
         collapsed ? "w-[64px]" : "w-[236px]",
       )}
       aria-label="Main navigation"
