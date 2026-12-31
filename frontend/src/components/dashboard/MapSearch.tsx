@@ -20,7 +20,7 @@ export default function MapSearch({ place, nearby, onPlace }: {
       <AddressSearch label="Find an address on the map" placeholder="Find an address or place" hasValue={!!place}
                      onPick={(r, name) => onPlace({ lat: r.lat, lon: r.lon, label: r.label, name })} onClear={() => onPlace(null)} />
       {place && (
-        <p className={clsx("mt-1 flex items-center gap-1.5 truncate text-xs md:rounded-md md:bg-surface/95 md:px-2 md:py-1 md:shadow-sm md:backdrop-blur", nearby ? "text-ink" : "text-muted")}
+        <p className={clsx("mt-1 flex items-center gap-1.5 truncate text-xs md:rounded-lg md:px-2 md:py-1 md:glass-chip", nearby ? "text-ink" : "text-muted")}
            aria-live="polite">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D93025]" aria-hidden />
           <span className="truncate">

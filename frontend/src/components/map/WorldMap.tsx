@@ -242,16 +242,16 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
       {!ready && <div className="skeleton absolute inset-0" aria-hidden />}
 
       <div className="absolute left-3 top-3 flex gap-2">
-        <button onClick={reset} className="btn bg-surface/90 px-2 py-1 text-xs backdrop-blur" title="Reset to global view">
+        <button onClick={reset} className="btn glass-chip px-2 py-1 text-xs" title="Reset to global view">
           <LocateFixed className="h-3.5 w-3.5" /> Global view
         </button>
-        <button onClick={() => setShowLayers((s) => !s)} className="btn bg-surface/90 px-2 py-1 text-xs backdrop-blur" aria-expanded={showLayers}>
+        <button onClick={() => setShowLayers((s) => !s)} className="btn glass-chip px-2 py-1 text-xs" aria-expanded={showLayers}>
           <Layers className="h-3.5 w-3.5" /> Layers
         </button>
       </div>
 
       {showLayers && (
-        <div className="absolute left-3 top-12 z-10 w-64 rounded-md border border-line bg-surface/95 p-3 shadow-xl backdrop-blur">
+        <div className="absolute left-3 top-12 z-10 w-64 glass rounded-xl p-3">
           <p className="eyebrow mb-2">Map layers</p>
           <ul className="space-y-1.5">
             {MAP_LAYERS.map((l) => (
@@ -273,7 +273,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-2 left-3 hidden max-w-[calc(100%-13rem)] flex-wrap sm:flex items-center gap-x-3 gap-y-1 rounded bg-surface/80 px-2 py-1 text-2xs text-muted backdrop-blur">
+      <div className="pointer-events-none absolute bottom-2 left-3 hidden max-w-[calc(100%-13rem)] flex-wrap sm:flex items-center gap-x-3 gap-y-1 glass-chip rounded-lg px-2 py-1 text-2xs text-muted">
         {MAP_LAYERS.filter((l) => enabled[l.type]).map((l) => (
           <span key={l.type} className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: l.color }} />{l.label.replace(" news", "").replace(" events", "")}</span>
         ))}
@@ -281,7 +281,7 @@ export default function WorldMap({ onSelectCountry, selected, className, interac
         <span className="hidden sm:inline">· Other markers are country-level</span>
       </div>
       {interactiveHint && ready && (
-        <p className="pointer-events-none absolute right-3 top-[84px] hidden rounded bg-surface/80 px-2 py-1 text-2xs text-faint backdrop-blur md:block">
+        <p className="pointer-events-none absolute right-3 top-[84px] hidden glass-chip rounded-lg px-2 py-1 text-2xs text-faint md:block">
           Click a country for its news
         </p>
       )}

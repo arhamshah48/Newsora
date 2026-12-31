@@ -196,7 +196,7 @@ export default function BriefingComposer() {
   return (
     <div className="space-y-4">
       {/* Toolbar: the date, how far along today's email is, and the copy buttons. */}
-      <div className="z-10 -mx-4 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:sticky md:top-0 md:mx-0 md:rounded-2xl md:border md:bg-surface/95">
+      <div className="glass-bar z-10 -mx-4 border-b px-4 py-3 md:sticky md:top-0 md:mx-0 md:rounded-2xl md:border">
         <div className="flex flex-wrap items-center gap-2">
           <div className="mr-auto min-w-0">
             <div className="text-sm font-semibold text-ink">

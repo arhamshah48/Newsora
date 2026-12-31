@@ -15,7 +15,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
   if (pathname === "/signin") return <main id="main">{children}</main>;
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 md:px-8">
+      <header className="glass-bar sticky top-0 z-40 flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8">
         <span className="inline-flex items-center gap-2 select-none">
           <LogoMark className="h-8 w-8" title={BRAND.name} />
           <span className="flex flex-col items-start gap-[5px]"><Wordmark className="h-[15px] w-auto" /><Byline /></span>

@@ -401,7 +401,7 @@ export default function Dashboard() {
                  pickMode={signedIn && pickMode} onPick={(lat, lon) => { setPending({ lat, lon, label: null }); setPickMode(false); setTab("offices"); }}
                  focus={focus} fitOffices={fitOffices} home={home} />}
         {kinds.WEATHER && (
-          <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 rounded-md border border-line/70 bg-surface/90 px-1.5 py-0.5 text-[10px] text-muted shadow-sm backdrop-blur md:bottom-10 md:left-3 md:gap-2 md:px-2 md:py-1 md:text-[11px]"
+          <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 glass-chip rounded-lg px-1.5 py-0.5 text-[10px] text-muted md:bottom-10 md:left-3 md:gap-2 md:px-2 md:py-1 md:text-[11px]"
                aria-label="Weather alert colours">
             {WEATHER_TIERS.map((w) => (
               <span key={w.key} className="inline-flex items-center gap-1">
@@ -426,14 +426,14 @@ export default function Dashboard() {
         </div>
         </div>
         {office && !pickMode && (
-          <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 rounded-md border border-accent/50 bg-surface/95 px-3 py-1.5 text-xs text-ink shadow-lg backdrop-blur">
+          <div className="absolute inset-x-0 bottom-9 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] animate-popIn items-center gap-2 glass rounded-xl px-3 py-1.5 text-xs text-ink">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
             <span className="truncate">Within {officeRange} km of {office.name}</span>
             <button className="shrink-0 font-medium text-accent hover:underline" onClick={() => setOfficeId(null)}>Show all</button>
           </div>
         )}
         {pickMode && (
-          <div className="absolute inset-x-0 bottom-10 mx-auto w-fit rounded-md border border-accent/50 bg-surface/95 px-4 py-2 text-xs text-ink shadow-lg">
+          <div className="absolute inset-x-0 bottom-10 mx-auto w-fit glass rounded-xl px-4 py-2 text-xs text-ink">
             Click the map where the location is · <button className="text-accent" onClick={() => setPickMode(false)}>Cancel</button>
           </div>
         )}

@@ -118,7 +118,7 @@ export default function AddressSearch({ onPick, onClear, placeholder, label, sub
                aria-activedescendant={open && active >= 0 ? `${uid}-opt-${active}` : undefined}
                enterKeyHint="search" placeholder={placeholder}
                className={clsx("w-full border border-line pl-8 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none",
-                 map ? "h-9 rounded-xl bg-surface/95 pr-16 shadow-sm backdrop-blur" : "h-9 rounded-lg bg-bg pr-20")} />
+                 map ? "glass-chip h-9 rounded-xl pr-16" : "h-9 rounded-lg bg-bg pr-20")} />
         <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center">
           {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin text-faint" aria-label="Searching" />}
           {(q || hasValue) && !busy && (

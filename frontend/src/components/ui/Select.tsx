@@ -112,7 +112,7 @@ export default function Select<V extends string | number>({
         <ChevronDown aria-hidden className={clsx("shrink-0 text-faint transition-transform duration-200", size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4", open && "rotate-180")} />
       </button>
       {open && pos && createPortal(
-        <div className={clsx("sel-panel fixed z-[70] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_16px_40px_-12px_rgb(0_0_0/.35)]", pos.up && "sel-up")}
+        <div className={clsx("sel-panel glass fixed z-[70] overflow-hidden rounded-xl", pos.up && "sel-up")}
              style={{ left: pos.left, minWidth: Math.max(pos.width, 180), maxWidth: "min(92vw, 360px)",
                       ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}>
           {searchable && (

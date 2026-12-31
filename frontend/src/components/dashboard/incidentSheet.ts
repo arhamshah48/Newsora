@@ -60,7 +60,8 @@ function ensureHost() {
 /** Leaves room for the phone tab bar, whatever its height with the home indicator. */
 function placeAboveNav() {
   const nav = document.querySelector<HTMLElement>('nav[aria-label="Primary"]');
-  const h = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().height : 0;
+  // The tab bar floats a little above the bottom edge, so sit above its top, not just its height.
+  const h = nav && getComputedStyle(nav).display !== "none" ? window.innerHeight - nav.getBoundingClientRect().top : 0;
   host!.style.bottom = `${Math.round(h)}px`;
 }
 

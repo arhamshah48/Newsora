@@ -120,7 +120,7 @@ function Welcome() {
             )}
           </div>
 
-          <div className="sticky bottom-20 z-10 mt-6 lg:static flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-bg/95 p-3 shadow-sm backdrop-blur lg:bottom-4">
+          <div className="sticky bottom-24 z-10 mt-6 lg:static flex flex-wrap items-center justify-between gap-3 glass rounded-2xl p-3 lg:bottom-4">
             <p className="text-sm text-muted" aria-live="polite">
               {chosen.length === 0 ? "Choose at least one country." : `${chosen.length} of ${MAX} chosen: ${chosen.map(flag).join(" ")}`}
             </p>

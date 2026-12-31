@@ -44,7 +44,7 @@ export function FilterBar({ f, onOpen, open, extra }: { f: FilterState; onOpen: 
   return (
     <div className="space-y-1.5">
       <div role="toolbar" aria-label="Map filters"
-           className="scrollbar-none pointer-events-auto flex touch-pan-x items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line/70 bg-surface/95 p-1 shadow-[0_8px_24px_-12px_rgb(0_0_0/.35)] backdrop-blur md:w-fit md:max-w-full">
+           className="scrollbar-none pointer-events-auto flex touch-pan-x items-center gap-1 overflow-x-auto overscroll-x-contain glass rounded-2xl p-1 md:w-fit md:max-w-full">
         <button type="button" onClick={onOpen} aria-expanded={open} aria-haspopup="dialog" data-filter-trigger
                 className={clsx("press relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors",
                   open || n ? "bg-ink text-bg" : "text-ink hover:bg-raised")}>
@@ -88,7 +88,7 @@ export function FilterBar({ f, onOpen, open, extra }: { f: FilterState; onOpen: 
 
 function Chip({ children, onClear }: { children: ReactNode; onClear: () => void }) {
   return (
-    <span className="rise inline-flex items-center gap-1 rounded-full border border-signal/40 bg-surface/95 py-0.5 pl-2.5 pr-1 text-[11px] font-medium text-ink shadow-sm backdrop-blur">
+    <span className="rise inline-flex items-center gap-1 rounded-full glass-chip py-0.5 pl-2.5 pr-1 text-[11px] font-medium text-ink">
       {children}
       <button type="button" onClick={onClear} aria-label="Remove this filter" className="rounded-full p-0.5 text-muted hover:bg-raised hover:text-ink">
         <X className="h-3 w-3" />
